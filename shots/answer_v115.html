@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#e8e2d5;font-family:"Microsoft YaHei",sans-serif;display:flex;justify-content:center;padding:28px 0}
+.page{width:880px;background:#fbf7ee;border-radius:22px;overflow:hidden;box-shadow:0 18px 50px rgba(60,40,10,.22)}
+.head{background:linear-gradient(150deg,#a63428,#3c0a08);padding:44px 50px 34px;color:#f6e6c8}
+.head .tag{display:inline-block;font-size:12px;letter-spacing:3px;border:1px solid rgba(217,180,92,.6);color:#d9b45c;padding:4px 14px;border-radius:20px;margin-bottom:14px}
+.head h1{font-family:"KaiTi","STKaiti",serif;font-size:34px;letter-spacing:2px;color:#f9edd0}
+.head p{margin-top:10px;font-size:13.5px;line-height:1.8;color:#e8d6b8;font-family:"KaiTi","STKaiti",serif}
+.sec{padding:30px 50px 6px}
+.sec h2{font-family:"KaiTi","STKaiti",serif;font-size:20px;color:#7a201a;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.sec h2::before{content:"";width:8px;height:22px;border-radius:4px;background:linear-gradient(180deg,#d9b45c,#a63428)}
+table{width:100%;border-collapse:collapse;margin:6px 0 18px;font-size:13px;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 10px rgba(80,50,20,.08)}
+th{background:#f3e6cf;color:#6b3a12;padding:10px 12px;text-align:left;font-family:"KaiTi","STKaiti",serif;font-size:13.5px;letter-spacing:1px;border-bottom:2px solid #dfc9a0}
+td{padding:9px 12px;border-bottom:1px solid #f0e6d2;color:#3a2f20;line-height:1.65;vertical-align:top}
+tr:last-child td{border-bottom:none}
+td b{color:#a63428}
+.y{color:#1d7a3e;font-weight:800}
+.n{color:#b03020;font-weight:800}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:6px 0 18px}
+.card{background:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 2px 10px rgba(80,50,20,.08);font-size:12.8px;line-height:1.75;color:#3a2f20}
+.card h3{font-family:"KaiTi","STKaiti",serif;font-size:15px;color:#7a201a;margin-bottom:8px}
+.card img{width:100%;border-radius:10px;display:block;margin-bottom:10px;border:1px solid #e8dcc2}
+.note{background:#fdf3dd;border:1px solid #ecd9a8;border-radius:12px;padding:14px 18px;font-size:12.5px;line-height:1.8;color:#6b4a12;margin:4px 0 24px}
+.foot{background:#2b1a10;color:#c9b28a;text-align:center;font-size:11.5px;letter-spacing:2px;padding:16px;font-family:"KaiTi","STKaiti",serif}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="head">
+    <div class="tag">v9.31 · 按 pack-lab 规格书原样落地</div>
+    <h1>卡包改版 · 塑料膜质感</h1>
+    <p>铝箔是磨砂漫反射，塑料膜是镜面锐利反射——技术路线完全不同。本版按 SPEC-plastic-pack.md 的层结构与数值逐条落地，朱砂红传统配色 + 金色印花 + 拖拽撕开。</p>
+  </div>
+
+  <div class="sec">
+    <h2>实机效果（线上截图）</h2>
+    <div class="grid2">
+      <div class="card"><img src="../shots_pack_red.png"><h3>经典人物包 · 朱砂</h3>弯曲双高光条带、橘皮纹、云纹印花 + 回纹边带、开光「笑」字、热压齿条封边，膜内隐约见卡轮廓。</div>
+      <div class="card"><img src="../shots_pack_gold.png"><h3>闪卡特典包 · 鎏金</h3>换肤只改 --ink 变量，结构不动；overlay 橘皮在金膜上呈鎏金斑驳。</div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>规格判据对照</h2>
+    <table>
+      <tr><th style="width:230px">规格书判据</th><th>落地情况</th></tr>
+      <tr><td>① 弯曲有机高光条带（宽柔光+窄亮核）</td><td class="y">✓</td> SVG 贝塞尔双条、两条弯曲路径不同，screen 混合，禁 blur</td></tr>
+      <tr><td>② 高光随指针滑动</td><td class="y">✓</td> pointermove → rAF 节流写 --mx/--tilt，p-streak 平移跟随，静态包零成本</td></tr>
+      <tr><td>③ 膜内隐约见卡轮廓</td><td class="y">✓</td> p-inside 暗块 + 掠射亮边（blur 8px 静态层），撕开时卡上浮 -14%</td></tr>
+      <tr><td>④ 热压齿条封边 2.5~3.3px</td><td class="y">✓</td> 重复渐变细纹 + 横向大尺度明暗斑（防百叶窗），偏亮不偏黑</td></tr>
+      <tr><td>⑤ 菲涅尔掠射亮边</td><td class="y">✓</td> 四边 1.5px inset 亮边 + 内圈压暗</td></tr>
+      <tr><td>拖拽撕开（禁点击弹出）</td><td class="y">✓</td> 状态机 IDLE→ARMED(10px)→DRAGGING→SETTLE；阻尼 140·(1-e^(-dy/90))；42% 阈值；回弹 300ms / 完成 420ms</td></tr>
+      <tr><td>组件与抽卡流程解耦</td><td class="y">✓</td> 撕开补间到位后派发 <b>pack:opened</b> 事件，由现有 reveal 流程接管，卡牌表现不在此组件内</td></tr>
+      <tr><td>性能硬约束</td><td class="y">✓</td> contain:layout paint；will-change 仅拖拽时挂载；rAF 节流；低端机 p-lite 关倾斜；prefers-reduced-motion 降级</td></tr>
+      <tr><td>换肤只改变量</td><td class="y">✓</td> 15 种包色 → RGB 三元组写 --ink-1/2/3，结构与 HTML 完全一致（规格书膜色原为硬编码，此处为接入 15 包种的必要适配）</td></tr>
+    </table>
+  </div>
+
+  <div class="sec">
+    <h2>交互说明</h2>
+    <div class="grid2">
+      <div class="card"><h3>正常开包</h3>按住卡包向上拖，越撕越沉（阻尼曲线），撕过 42% 松手即完全撕开出卡；不足则锯齿撕口回弹归位。轻点仍可直接开封（老习惯不变）。</div>
+      <div class="card"><h3>快捷场景</h3>一键开包 / ×N 连开仍是即时出结果，不强迫拖拽；staged 逐张开包模式下撕开=开下一张。15 种包面各自换色，题字显示包种印（笑/双/段/春/承/史/津/京/游/闪/叁/伍/拾/金/帼）。</div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>自查抓出的两个真 bug</h2>
+    <table>
+      <tr><th style="width:230px">问题</th><th>根因与修复</th></tr>
+      <tr><td>向上拖不进撕开状态</td><td class="n">方向符号反了</td>——向上移动 clientY 减小，e.clientY-sy 恒为负；改为 dy=sy-e.clientY（向上为正）</td></tr>
+      <tr><td>撕满后无反应不出卡</td><td class="n">派发事件丢失</td>——精简代码时把 tween 完成回调里的 pack:opened 派发删了，接口断链；补回</td></tr>
+    </table>
+  </div>
+
+  <div class="note">回归：<b>11 项全过、0 报错</b>（本地 + 线上各一轮）——层结构 / 换肤 / 齿条封边 / 小拖回弹 / 撕开出卡 / 锯齿撕口 / 快速模式 / 闪包换肤 / 连开。单文件离线版已同步（2831344 字节），线上链接不变。历史包动画（float/packout/quickfx）与成就、高稀有反馈全部保留。</div>
+
+  <div class="foot">笑林集卡 · v9.31 塑料膜卡包 · 2026-12-03</div>
+</div>
+</body>
+</html>

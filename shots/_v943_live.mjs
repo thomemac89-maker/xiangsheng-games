@@ -1,0 +1,34 @@
+// v9.43 线上验收（混淆产物）：审查站解锁 / 申卡评级行 / 编辑器照片+师承 / 零报错
+import { createRequire } from 'module';
+const req = createRequire('file:///C:/Users/12464/.workbuddy/binaries/node/workspace/node_modules/playwright-core/index.js');
+const { chromium } = req('playwright-core');
+let PASS=0,FAIL=0;const ok=(n,v,i)=>{console.log((v?'✓':'✗')+' '+n+(i?'  ['+i+']':''));v?PASS++:FAIL++};
+const b=await chromium.launch({channel:'msedge',headless:true});
+const ctx=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+const p=await ctx.newPage();
+const errs=[];p.on('pageerror',e=>errs.push(String(e).slice(0,120)));
+await p.goto('https://xiangsheng-cards.app.workbuddy.host/?sharecode=DGZL52ZCWR',{waitUntil:'load',timeout:45000});
+await p.waitForTimeout(2500);
+await p.evaluate(()=>{location.hash='#admin'});
+await p.reload({waitUntil:'load',timeout:45000});
+await p.waitForTimeout(3500);
+ok('正式服加载 · 零报错', errs.length===0, errs[0]);
+const adm=await p.evaluate(()=>{const k=document.getElementById('aKey'),btn=document.getElementById('aKeyBtn'),m=document.getElementById('aMain');if(!k||!btn||!m)return {found:false};k.value='jiachi2026';btn.click();return {found:true,hidden:m.classList.contains('ahidden')}});
+await p.waitForTimeout(1500);
+ok('审查站解锁成功', adm && adm.found && !adm.hidden);
+const live=await p.evaluate(async()=>{
+  openAddSheet();
+  const row=document.getElementById('addRareRow');
+  const rareVis=row&&getComputedStyle(row).display!=='none';
+  const chips=[...row.querySelectorAll('.fchip')].map(c=>c.textContent.trim()).join(',');
+  document.getElementById('addSheet').classList.remove('on');
+  return {rareVis,chips,ovN:ALL.length,cloud:!!cloud};
+});
+ok('线上申卡「建议评级」行可见', live.rareVis);
+ok('评级 chips 渲染', (live.chips||'').length>10, live.chips);
+ok('云端已连接 · 卡池加载', live.cloud && live.ovN>1000, 'ALL='+live.ovN);
+const ov=await p.evaluate(()=>{ovEdit({kind:'add',payload:{ty:'actor',n:'线上验收',rare:'SSR',msg:'x'}});const has=!!document.getElementById('ovImgFile')&&!!document.querySelector('#ovBody [data-lin="master"]');const c=document.getElementById('ovCancel');if(c)c.click();return has});
+ok('编辑器照片上传+师承区在（混淆版）', !!ov);
+ok('全程零报错', errs.length===0, errs.join('|').slice(0,150));
+console.log('线上验收：'+PASS+' 通过 / '+FAIL+' 失败');
+await b.close();process.exit(FAIL?1:0);

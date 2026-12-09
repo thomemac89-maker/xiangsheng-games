@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>相声人物志 · 抽卡</title>
+<style>
+:root{
+  --bg1:#0e1420;--bg2:#1a2233;--gold:#e9b949;--red:#d23b2e;
+  --paper:#f4e9d0;--ink:#2b2622;--gold2:#c8952f;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{
+  font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  background:#0a0e16;color:#f4e9d0;
+  display:flex;justify-content:center;align-items:flex-start;
+  min-height:100vh;
+}
+.app{
+  width:100%;max-width:430px;min-height:100vh;position:relative;overflow:hidden;
+  background:
+    radial-gradient(120% 60% at 50% -10%,rgba(233,185,73,.18),transparent 60%),
+    radial-gradient(90% 50% at 50% 110%,rgba(210,59,46,.14),transparent 60%),
+    linear-gradient(180deg,var(--bg1),var(--bg2) 60%,#0e1420);
+  box-shadow:0 0 60px rgba(0,0,0,.6);
+}
+.app::before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.06;
+  background-image:radial-gradient(#fff 1px,transparent 1px);background-size:22px 22px;
+}
+/* ===== HUD ===== */
+.hud{padding:calc(env(safe-area-inset-top) + 16px) 18px 10px;display:flex;align-items:center;justify-content:space-between;position:relative;z-index:5}
+.brand{display:flex;align-items:baseline;gap:9px}
+.brand h1{font-size:22px;margin:0;letter-spacing:3px;font-weight:800;
+  background:linear-gradient(180deg,#fff3cf,#e9b949);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand small{font-size:10px;color:#9aa6bd;letter-spacing:1px}
+.hudBtns{display:flex;gap:8px}
+.iconBtn{width:34px;height:34px;border-radius:50%;border:1px solid rgba(233,185,73,.35);
+  background:rgba(233,185,73,.08);color:var(--gold);font-size:15px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.prog{display:flex;align-items:center;gap:8px;padding:0 18px 8px;position:relative;z-index:5}
+.progbar{flex:1;height:5px;border-radius:9px;background:rgba(255,255,255,.09);overflow:hidden}
+.progbar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,var(--red),var(--gold));transition:width .5s}
+.progtxt{font-size:11px;color:#c9b48a;min-width:74px;text-align:right}
+
+/* ===== STAGE ===== */
+.stage{position:relative;height:400px;display:flex;align-items:center;justify-content:center;z-index:4}
+.halo{position:absolute;width:300px;height:300px;border-radius:50%;
+  background:radial-gradient(circle,rgba(233,185,73,.14),transparent 68%);animation:breathe 4s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1);opacity:.7}50%{transform:scale(1.12);opacity:1}}
+.rays{position:absolute;width:340px;height:340px;opacity:.35;animation:spin 26s linear infinite;
+  background:repeating-conic-gradient(from 0deg,rgba(233,185,73,.14) 0deg 2deg,transparent 2deg 16deg);
+  -webkit-mask:radial-gradient(circle,transparent 30%,#000 60%,transparent 72%);mask:radial-gradient(circle,transparent 30%,#000 60%,transparent 72%)}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* pack */
+.pack{position:relative;width:186px;height:262px;cursor:pointer;filter:drop-shadow(0 18px 26px rgba(0,0,0,.5));transition:transform .2s}
+.pack:active{transform:scale(.97)}
+.pack.shake{animation:packshake .55s ease-in-out infinite}
+@keyframes packshake{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg) translateY(-3px)}75%{transform:rotate(4deg) translateY(-3px)}}
+.packBody{position:absolute;inset:0;border-radius:12px;
+  background:linear-gradient(155deg,#b8281e,#8d1c15 55%,#6e140f);
+  border:2px solid #f0c96a;box-shadow:inset 0 0 0 5px rgba(240,201,106,.18),inset 0 -40px 60px rgba(0,0,0,.3)}
+.packBody::before{content:"";position:absolute;inset:9px;border:1px solid rgba(240,201,106,.5);border-radius:7px}
+.packTop{position:absolute;top:-6px;left:8px;right:8px;height:34px;border-radius:8px;
+  background:linear-gradient(180deg,#f3d488,#c8952f);border:1px solid #8d1c15;
+  box-shadow:0 4px 8px rgba(0,0,0,.35)}
+.packSeal{position:absolute;top:52px;left:50%;transform:translateX(-50%);width:84px;height:84px;border-radius:50%;
+  border:3px solid rgba(240,201,106,.85);display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 0 6px rgba(240,201,106,.12),inset 0 0 20px rgba(0,0,0,.3)}
+.packSeal span{font-size:38px;font-weight:800;color:#f6d98a;text-shadow:0 2px 6px rgba(0,0,0,.5);letter-spacing:-2px}
+.packTitle{position:absolute;bottom:34px;left:0;right:0;text-align:center;font-size:13px;letter-spacing:5px;color:#f6d98a;font-weight:700}
+.packSub{position:absolute;bottom:16px;left:0;right:0;text-align:center;font-size:9px;letter-spacing:2px;color:rgba(246,217,138,.6)}
+.tapHint{position:absolute;bottom:-30px;left:0;right:0;text-align:center;font-size:11px;color:#e9b949;letter-spacing:2px;animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:.45}50%{opacity:1}}
+
+/* flash */
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9}
+.flash.go{animation:flashfx .7s ease-out}
+@keyframes flashfx{0%{opacity:0}18%{opacity:.92}100%{opacity:0}}
+
+/* result card */
+.resultCard{position:absolute;width:214px;height:310px;perspective:1000px;opacity:0;transform:scale(.7);z-index:6}
+.resultCard.show{opacity:1;animation:cardIn .65s cubic-bezier(.2,1.3,.4,1) forwards}
+@keyframes cardIn{from{opacity:0;transform:scale(.6) rotateY(60deg)}to{opacity:1;transform:scale(1) rotateY(0)}}
+.cardInner{position:relative;width:100%;height:100%;border-radius:14px;overflow:hidden;
+  background:linear-gradient(180deg,#f7edd6,#e9d9b6);border:3px solid var(--gold);
+  box-shadow:0 0 0 2px #6e140f,0 18px 40px rgba(0,0,0,.6)}
+.rarityGlow{position:absolute;inset:-3px;border-radius:14px;pointer-events:none;z-index:3}
+
+/* ===== BOTTOM BAR ===== */
+.dock{position:relative;z-index:5;padding:8px 18px calc(env(safe-area-inset-bottom) + 14px);display:flex;gap:10px}
+.btn{flex:1;border:none;border-radius:12px;padding:14px 4px;font-size:14px;font-weight:800;letter-spacing:1px;cursor:pointer;position:relative;overflow:hidden}
+.btn:active{transform:translateY(1px)}
+.btnMain{background:linear-gradient(180deg,#f0c85a,#c8952f);color:#3a2205;box-shadow:0 6px 0 #8d6416,0 10px 18px rgba(0,0,0,.4)}
+.btnMain:active{box-shadow:0 3px 0 #8d6416}
+.btnSub{background:linear-gradient(180deg,#d23b2e,#9c251b);color:#fff2d6;box-shadow:0 6px 0 #6a160f,0 10px 18px rgba(0,0,0,.4)}
+.btnSub:active{box-shadow:0 3px 0 #6a160f}
+.btn small{display:block;font-size:9px;font-weight:500;opacity:.8;letter-spacing:0;margin-top:2px}
+.codexHint{text-align:center;font-size:10px;color:#7f8ba3;padding:0 0 10px;position:relative;z-index:5}
+
+/* ===== SHEETS ===== */
+.sheet{position:absolute;inset:0;z-index:20;background:linear-gradient(180deg,var(--bg1),var(--bg2));display:none;flex-direction:column}
+.sheet.on{display:flex;animation:slideup .35s cubic-bezier(.2,.8,.3,1)}
+@keyframes slideup{from{transform:translateY(30px);opacity:0}to{transform:translateY(0);opacity:1}}
+.sheetHead{padding:calc(env(safe-area-inset-top) + 18px) 18px 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(233,185,73,.15)}
+.sheetHead h2{margin:0;font-size:17px;letter-spacing:2px;color:#f0dca6}
+.closeBtn{border:1px solid rgba(233,185,73,.35);background:rgba(233,185,73,.08);color:var(--gold);border-radius:50%;width:32px;height:32px;font-size:18px;cursor:pointer}
+.sheetBody{flex:1;overflow-y:auto;padding:14px 16px 30px}
+
+/* codex grid */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cell{border-radius:10px;overflow:hidden;position:relative;background:#18202f;border:1px solid rgba(233,185,73,.15);aspect-ratio:3/4;cursor:pointer}
+.cell canvas,.cell img{width:100%;height:100%;display:block;object-fit:cover}
+.cell .nm{position:absolute;bottom:0;left:0;right:0;padding:12px 4px 5px;text-align:center;font-size:11px;font-weight:700;
+  background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff;letter-spacing:.5px}
+.cell.locked canvas,.cell.locked img{filter:grayscale(1) brightness(.32)}
+.cell.locked .nm{color:#8a8f9c}
+.cell .rartag{position:absolute;top:5px;left:5px;font-size:8px;font-weight:800;padding:2px 5px;border-radius:4px;color:#1a1206}
+
+/* detail */
+.detailCard{max-width:300px;margin:6px auto 18px;border-radius:16px;overflow:hidden;border:3px solid var(--gold);box-shadow:0 16px 40px rgba(0,0,0,.55);position:relative}
+.detailCard canvas,.detailCard img{width:100%;display:block}
+.detailInfo{background:#f4e9d0;color:var(--ink);padding:16px}
+.detailInfo h3{margin:0 0 4px;font-size:22px;letter-spacing:2px}
+.metaRow{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.tag{font-size:10px;padding:4px 9px;border-radius:20px;background:rgba(43,38,34,.08);border:1px solid rgba(43,38,34,.15);color:#5a5148}
+.desc{font-size:12px;line-height:1.75;color:#61574c;margin:8px 0 0}
+.rareBadge{display:inline-block;font-size:11px;font-weight:800;padding:3px 10px;border-radius:6px;color:#1a1206}
+
+/* ten pull */
+.tenGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.tenCard{border-radius:12px;overflow:hidden;position:relative;background:#18202f;border:2px solid var(--gold);opacity:0;transform:rotateY(90deg);cursor:pointer}
+.tenCard.flip{animation:flipIn .5s ease forwards}
+@keyframes flipIn{to{opacity:1;transform:rotateY(0)}}
+.tenCard canvas,.tenCard img{width:100%;display:block}
+.tenCard .nm{position:absolute;bottom:0;left:0;right:0;padding:14px 4px 6px;text-align:center;font-size:12px;font-weight:800;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.88))}
+.tenCard .rt{position:absolute;top:6px;left:6px;font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px;color:#1a1206}
+.resultBanner{text-align:center;font-size:12px;color:#e9b949;letter-spacing:1px;margin:4px 0 14px}
+
+/* disclaimer modal */
+.mask{position:absolute;inset:0;z-index:40;background:rgba(6,9,15,.82);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:22px}
+.mask.hidden{display:none}
+.notice{width:100%;max-width:360px;background:linear-gradient(180deg,#1c2434,#121824);border:1px solid rgba(233,185,73,.4);border-radius:16px;padding:22px 20px;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+.notice h3{margin:0 0 4px;font-size:18px;letter-spacing:1px;color:#f0dca6;text-align:center}
+.notice .sub{text-align:center;font-size:10px;color:#8b97ad;margin-bottom:14px;letter-spacing:2px}
+.notice ul{padding-left:18px;margin:0;font-size:11.5px;line-height:1.9;color:#c3cbd9}
+.notice li{margin-bottom:5px}
+.notice b{color:#e9b949}
+.okBtn{width:100%;margin-top:16px;border:none;border-radius:11px;padding:13px;font-size:14px;font-weight:800;letter-spacing:2px;cursor:pointer;
+  background:linear-gradient(180deg,#f0c85a,#c8952f);color:#3a2205;box-shadow:0 5px 0 #8d6416}
+.footerNote{text-align:center;font-size:9px;color:#66728a;line-height:1.7;padding:2px 16px 12px;position:relative;z-index:5}
+.toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%) translateY(12px);z-index:60;
+  background:rgba(233,185,73,.95);color:#2b1c05;font-size:12px;font-weight:700;padding:9px 18px;border-radius:20px;opacity:0;pointer-events:none;transition:.3s;white-space:nowrap}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="hud">
+    <div class="brand"><h1>相声人物志</h1><small>笑林 · 抽卡</small></div>
+    <div class="hudBtns">
+      <div class="iconBtn" id="helpBtn" title="说明">?</div>
+      <div class="iconBtn" id="discBtn" title="免责声明">§</div>
+    </div>
+  </div>
+  <div class="prog">
+    <div class="progbar"><i id="progFill"></i></div>
+    <div class="progtxt" id="progtxt">收集 0/0</div>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="halo"></div>
+    <div class="rays"></div>
+    <div class="pack" id="pack">
+      <div class="packBody"></div>
+      <div class="packTop"></div>
+      <div class="packSeal"><span>笑</span></div>
+      <div class="packTitle">相声人物志</div>
+      <div class="packSub"> XIANG SHENG · 壹佰年 </div>
+      <div class="tapHint">轻触开包</div>
+    </div>
+    <div class="resultCard" id="resultCard"></div>
+    <div class="flash" id="flash"></div>
+  </div>
+
+  <div class="dock">
+    <button class="btn btnMain" id="oneBtn">抽 一 张<small>单抽 · 邂逅一位角儿</small></button>
+    <button class="btn btnSub" id="tenBtn">抽 十 张<small>十连 · 满堂彩</small></button>
+  </div>
+  <div class="codexHint" id="codexHint">▸ 点此查看人物图鉴 · 长按卡牌看详情 ◂</div>
+  <div class="footerNote">仅供娱乐 · 肖像为程序化生成的风格化形象，非真人照片<br>如涉侵权请联系删除 · 详见免责声明</div>
+
+  <!-- 图鉴 -->
+  <div class="sheet" id="codexSheet">
+    <div class="sheetHead"><h2>人物图鉴 <span id="codexCount" style="font-size:12px;color:#9aa6bd"></span></h2><div class="closeBtn" data-close>×</div></div>
+    <div class="sheetBody"><div class="grid" id="grid"></div></div>
+  </div>
+
+  <!-- 十连结果 -->
+  <div class="sheet" id="tenSheet">
+    <div class="sheetHead"><h2>十连结果</h2><div class="closeBtn" data-close>×</div></div>
+    <div class="sheetBody"><div class="resultBanner" id="tenBanner"></div><div class="tenGrid" id="tenGrid"></div></div>
+  </div>
+
+  <!-- 详情 -->
+  <div class="sheet" id="detailSheet">
+    <div class="sheetHead"><h2>人物档案</h2><div class="closeBtn" data-close>×</div></div>
+    <div class="sheetBody"><div class="detailCard" id="detailCard"></div><div class="detailInfo" id="detailInfo"></div></div>
+  </div>
+
+  <!-- 免责声明 -->
+  <div class="mask" id="mask">
+    <div class="notice">
+      <h3>免责声明</h3>
+      <div class="sub">DISCLAIMER · 请先阅读</div>
+      <ul>
+        <li>本作品为<b>非商业、纯娱乐</b>的粉丝向互动演示，无任何盈利目的。</li>
+        <li>全部人物肖像均为<b>程序化生成的风格化图形</b>，并非真人照片，不指向、不描摹任何真实个人的外貌。</li>
+        <li>人物姓名、年代、流派等信息整理自公开史料与百科，仅作文化科普与娱乐展示，如有错漏敬请指正。</li>
+        <li>本作品与任何相声团体、艺人及其经纪方<b>无关联、无授权、无背书</b>。</li>
+        <li>若您认为任何内容涉及<b>肖像权、名誉权或其他权益</b>，请告知，我们将立即删除或修改。</li>
+        <li>稀有度分级为娱乐化设定，不代表对艺术成就的客观评价。</li>
+      </ul>
+      <button class="okBtn" id="okBtn">我已阅读 · 仅供娱乐</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* ============ 数据：[姓名,年代,流派/标签,稀有度,简介] ============ */
+const RAW=[
+// —— 清末 · 相声奠基 ——
+["张三禄","清·道光","相声鼻祖","UR","相传为相声行当的开创者，以口技与白沙撒字闻名，被后世奉为祖师。"],
+["朱绍文","清·同治","穷不怕·相声祖师","UR","艺名穷不怕，摄取民间笑话与说唱技艺，被公认为相声奠基人之一。"],
+["阿彦涛","清·光绪","阿二·梅门","SSR","朱绍文弟子，人称阿二，擅文哏，对相声早期书目整理贡献甚巨。"],
+["沈春和","清·光绪","沈二·沈门","SSR","朱绍文弟子，人称沈二，与阿彦涛并称，传艺于后辈，开枝散叶。"],
+["徐有禄","清·光绪","第三代传人","SR","相声早期重要传人，承上启下，将技艺传予下一代名家。"],
+["桂祯","清·光绪","桂四","SR","清末相声艺人，人称桂四，活跃于京城天桥一带。"],
+["李德钖","清末民初","万人迷·相声八德","UR","艺名万人迷，相声八德之首，以《十八愁绕口令》等贯口名段著称。"],
+["张德泉","清末民初","张麻子·相声八德","SSR","人称张麻子，相声八德之一，擅柳活与说表。"],
+["周德山","清末民初","周蛤蟆·相声八德","SSR","艺名周蛤蟆，马三立之师，相声八德之一，以捧逗严谨见长。"],
+["马德禄","清末民初","相声八德·马氏奠基","SSR","马三立之父，相声八德之一，马氏相声一脉的奠基人。"],
+["焦德海","清末民初","相声八德","SSR","相声八德之一，长期在天桥献艺，艺德与技艺均为同仁称道。"],
+["刘德智","清末民初","相声八德·焦德海弟子","SR","相声八德之一，曾与焦德海长期搭档，捧哏稳健。"],
+["李德祥","清末民初","相声八德","SR","相声八德之一，早年与李德钖等同台，声誉卓著。"],
+["郭瑞林","清末民初","相声八德","SR","相声八德之一，郭启儒之父，功底扎实，传艺后人。"],
+["于俊波","清末民初","相声名家","SR","民国初年享名的相声艺人，捧逗俱佳，育人无数。"],
+["冯昆志","清末民初","相声名家","SR","早期相声艺人，活跃于京津两地，以传统段子见长。"],
+["高德光","清末民初","相声名家","R","清末民初相声艺人，留下若干传统书目，史料记载寥寥。"],
+["张杰尧","清末民初","张傻子","SR","艺名张傻子，以怪诞诙谐的表演风格独树一帜，代表段子众多。"],
+["裕德隆","清末民初","相声八德","SR","相声八德之一，早期京城相声界的代表性人物。"],
+["王兆麟","清末民初","相声名家","R","清末相声艺人，曾在天桥献艺，擅长市井题材。"],
+["陈子贞","清末民初","相声名家","R","早期相声演员，与同门艺人同台献艺，留存资料稀少。"],
+// —— 民国 · 二代大家 ——
+["张寿臣","民国","相声大王·一代宗师","UR","相声界一代宗师，集前人技艺之大成，整理规范大量传统相声，被尊为相声大王。"],
+["常连安","民国","常氏相声奠基","UR","常氏相声家族的开创者，创办启明茶社，培养造就了大批相声人才。"],
+["郭启儒","民国","捧哏大家","SSR","与侯宝林长期搭档的捧哏名家，捧得严丝合缝，被誉为捧哏典范。"],
+["马三立","民国","马氏相声·相声泰斗","UR","相声泰斗，马氏相声集大成者，以《逗你玩》《卖挂票》等深入人心。"],
+["赵佩茹","民国","捧哏大师","SSR","与张寿臣、马三立等合作的名捧哏，捧逗俱精，桃李满门。"],
+["朱阔泉","民国","侯宝林之师","SR","相声艺人，侯宝林之师，以《汾河湾》等传统段子见长。"],
+["刘宝瑞","民国","单口大王·相声大师","UR","单口相声的巅峰人物，《官场斗》《解学士》《珍珠翡翠白玉汤》脍炙人口。"],
+["侯宝林","民国","相声大师·侯氏相声","UR","一代相声大师，净化革新相声艺术，与郭启儒搭档名满天下。"],
+["郭全宝","民国","捧哏名家","SSR","多产捧哏名家，先后与刘宝瑞、侯宝林等合作，反应机敏。"],
+["白全福","民国","捧哏名家","SR","与常宝霆等长期搭档的捧哏高手，舞台经验丰富。"],
+["孙玉奎","民国","相声名家","SR","民国相声艺人，性诙谐，擅说表，参与相声改旧创新。"],
+["罗荣寿","民国","相声名家","SR","擅演《卖布头》等传统活，功底深厚，桃李众多。"],
+["杨海荃","民国","东北相声","R","活跃于东北地区的相声艺人，扎根地方，史料记载不多。"],
+["李少霆","民国","相声名家","R","民国相声艺人，曾在京津献艺，传有部分传统段子。"],
+["王长友","民国","相声名家","SR","北京相声名家，以文哏和传统段子见长，教子成名。"],
+["谭伯儒","民国","相声名家","R","早期相声艺人，擅传统书目，留存资料有限。"],
+["刘化民","民国","相声名家","R","民国相声艺人，活跃于北京天桥一带。"],
+["高德明","民国","相声名家","R","相声艺人，以说表见长，史料笔墨不多。"],
+["戴少甫","民国","相声名家","SR","民国天津相声名家，与于俊波合作，擅《八仙庆寿》等段子。"],
+["张永熙","民国","江南相声","SR","相声艺人，长期在江南地区演出，有南派相声之称。"],
+// —— 新中国 · 三代名家 ——
+["马季","新中国","相声大师·新相声","UR","新相声的开拓者，歌颂型相声代表，《宇宙牌香烟》《五官争功》等广为流传。"],
+["侯耀文","新中国","侯氏传人·相声名家","SSR","侯宝林之子，相声表演艺术家，捧逗皆能，门下弟子众多。"],
+["苏文茂","新中国","文哏大师","SSR","以文哏著称，《文章会》《批三国》《歪批三国》被誉为经典。"],
+["常宝堃","新中国","小蘑菇·常氏","SSR","艺名小蘑菇，常连安之子，抗美援朝慰问演出牺牲，被追认为烈士。"],
+["常宝华","新中国","常氏相声","SSR","常连安之子，相声表演艺术家，擅贯口与儿童题材。"],
+["常宝霆","新中国","常氏相声","SR","常氏相声代表人物之一，与白全福搭档多年。"],
+["李伯祥","新中国","李氏相声·快嘴","SSR","以贯口和快嘴著称，《报菜名》《大戏魔》功力深厚。"],
+["高英培","新中国","高氏相声","SSR","以《钓鱼》《教训》等段子闻名，表演生活气息浓郁。"],
+["刘文亨","新中国","柳活名家","SR","擅柳活（学唱），模仿惟妙惟肖，代表段子众多。"],
+["唐杰忠","新中国","捧哏名家","SSR","与马季、姜昆等长期搭档的捧哏大家，捧得稳、托得准。"],
+["姜昆","新中国","相声表演艺术家","SSR","新相声代表人物，《虎口脱险》《如此照相》反映时代风貌。"],
+["李金斗","新中国","相声名家","SR","北京相声名家，擅文哏，《武松打虎》等段子见长。"],
+["冯巩","新中国","相声·小品","SR","相声演员出身，与牛群搭档，后以小品驰名，舞台形象亲民。"],
+["牛群","新中国","相声·小品","SR","与冯巩搭档的相声演员，语言幽默，后转小品与摄影。"],
+["笑林","新中国","相声名家","SR","相声表演艺术家，与李国盛搭档，代表作《学电台》等。"],
+["李国盛","新中国","捧哏名家","SR","与笑林长期搭档的捧哏演员，配合默契。"],
+["王谦祥","新中国","相声名家","SR","与李增瑞搭档数十年，捧逗俱佳，被誉为黄金搭档。"],
+["李增瑞","新中国","捧哏名家","SR","王谦祥的搭档，捧哏稳健，功底深厚。"],
+["赵炎","新中国","捧哏名家","SR","与马季长期合作的捧哏演员，反应灵敏，捧逗相宜。"],
+["魏文华","新中国","女相声名家","SR","相声界少有的女演员，魏文亮之妹，擅长女子相声。"],
+["魏文亮","新中国","魏氏相声","SR","相声表演艺术家，幼年登台，艺龄极长，被誉为相声常青树。"],
+["杨少华","新中国","杨氏相声","SSR","相声老艺术家，与儿子杨议搭档，风格独特，晚年走红。"],
+["马志明","新中国","马氏相声传人","SSR","马三立之子，马氏相声传人，功底扎实，被尊为少马爷。"],
+["侯耀华","新中国","侯氏","SR","侯宝林之子，相声演员，活跃于舞台与影视。"],
+["石富宽","新中国","捧哏名家","SR","与侯耀文长期搭档的捧哏名家，捧逗严谨。"],
+["范振钰","新中国","捧哏名家","SR","相声捧哏演员，与高英培等合作，经验丰富。"],
+["于宝林","新中国","相声名家","SR","天津相声名家，擅传统段子，教学育人。"],
+["田立禾","新中国","相声名家","SR","相声演员，师承张寿臣，传统功底深厚，寿高艺精。"],
+["刘伟","新中国","相声名家","SR","与冯巩早期搭档的相声演员，以《恋曲1990》等闻名。"],
+["刘惠","新中国","相声名家","R","相声演员，活跃于九十年代舞台，留存资料不多。"],
+["句号","新中国","相声·小品","R","相声小品演员，语言风趣，活跃于晚会舞台。"],
+["奇志","新中国","湖南相声","R","湖南相声演员，与大兵搭档，将方言相声推向全国。"],
+["大兵","新中国","湖南相声","R","湖南相声演员，与奇志合作，以方言幽默见长。"],
+["邹德江","新中国","相声名家","R","相声演员，曾在央视晚会演出，擅模仿。"],
+["宋德全","新中国","相声名家","R","北京相声演员，擅长文哏，长期致力于相声普及。"],
+["王平","新中国","相声名家","R","军旅相声演员，多次登上央视春晚舞台。"],
+["孟凡贵","新中国","相声名家","R","相声演员，师承高英培，擅传统段子。"],
+["李建华","新中国","捧哏名家","R","相声捧哏演员，与多名家合作，舞台稳健。"],
+["崔琦","新中国","相声名家","R","北京相声演员，擅长文哏与相声理论，著述颇丰。"],
+["李扬","新中国","相声·配音","R","相声演员出身，以配音与模仿著称，曾为唐老鸭配音。"],
+["王文林","新中国","相声名家","R","相声演员，传统功底扎实，活跃于北京相声舞台。"],
+// —— 当代 · 德云社及各大社团 ——
+["郭德纲","当代","德云社班主·相声复兴","UR","当代相声的标志性人物，创办德云社，整理传统段子、振兴相声演出市场。"],
+["于谦","当代","德云社·捧哏大家","SSR","郭德纲的黄金搭档，捧哏精湛，被誉为当代捧哏第一人，酷爱玩乐。"],
+["岳云鹏","当代","德云社·五环之歌","SR","郭德纲弟子，以《五环之歌》《扰民了您》走红，风格接地气。"],
+["孙越","当代","德云社·捧哏","SR","岳云鹏的搭档，原为动物园饲养员出身，捧哏浑然天成。"],
+["高峰","当代","德云社总教习","SR","德云社总教习，传统相声功底极深，人称高老板。"],
+["栾云平","当代","德云社·捧哏","SR","德云社副总，高峰搭档，捧哏严谨，掌管演出调度。"],
+["朱云峰","当代","烧饼·德云社","R","艺名烧饼，郭德纲弟子，以卖力表演和标志性和声著称。"],
+["曹云金","当代","德云社旧人","R","郭德纲早期弟子，离社后独立发展，擅说表。"],
+["何云伟","当代","德云社旧人","R","郭德纲早期弟子，捧逗俱可，后独立发展。"],
+["李菁","当代","德云社旧人","R","郭德纲早期搭档，快板与相声皆精，后创办星夜相声会馆。"],
+["张鹤伦","当代","德云社·鹤字科","R","德云社鹤字科演员，与郎鹤炎搭档，擅唱功与现挂。"],
+["郎鹤炎","当代","德云社·捧哏","R","张鹤伦搭档，捧哏稳健，反应机敏。"],
+["孟鹤堂","当代","德云社·鹤字科","R","德云社鹤字科代表，与周九良搭档，台风稳健俊朗。"],
+["周九良","当代","德云社·捧哏","R","孟鹤堂搭档，擅三弦与柳活，捧哏个性鲜明。"],
+["尚九熙","当代","德云社","R","德云社演员，与何九华搭档，以时髦台风和模仿见长。"],
+["何九华","当代","德云社·捧哏","R","尚九熙搭档，捧哏自然，配合默契。"],
+["张九龄","当代","德云社·九字科","R","德云社九字科演员，与王九龙搭档，台风火爆。"],
+["王九龙","当代","德云社·捧哏","R","张九龄搭档，身材高大，捧哏有反差萌。"],
+["秦霄贤","当代","德云社·霄字科","R","德云社霄字科演员，以呆萌形象走红，人气颇高。"],
+["孙九香","当代","德云社","R","德云社演员，与刘九思搭档，舞台活跃。"],
+["刘九思","当代","德云社","R","德云社演员，孙九香搭档，说表清晰。"],
+["王九诚","当代","德云社","R","德云社演员，师承郭德纲，活跃于小剧场。"],
+["李鹤东","当代","德云社","R","德云社鹤字科演员，与谢金搭档，台风沉稳。"],
+["谢金","当代","德云社","R","德云社演员，出身相声世家，与李鹤东搭档。"],
+["李鹤彪","当代","德云社","R","德云社鹤字科演员，长期在小剧场演出。"],
+["陶阳","当代","德云社·京剧神童","R","德云社演员，幼年以京剧神童闻名，后专攻相声与戏曲。"],
+["宁云祥","当代","德云社","R","德云社演员，师承郭德纲，活跃于剧场。"],
+["张九南","当代","德云社·九字科","R","德云社九字科演员，以疯癫台风和现挂著称。"],
+["高九成","当代","德云社","R","德云社演员，与张九南搭档，捧哏沉稳。"],
+["关九海","当代","德云社","R","德云社演员，长期在小剧场打磨技艺。"],
+["李九春","当代","德云社","R","德云社演员，师承郭德纲，擅评书与相声。"],
+["梁九章","当代","德云社","R","德云社演员，九字科出身，剧场常青。"],
+["郑好","当代","德云社","R","德云社演员，以评书见长，亦说相声。"],
+["史爱东","当代","德云社·捧哏","R","德云社捧哏演员，与多位演员搭档，经验丰富。"],
+["许健","当代","德云社","R","德云社演员，扎根小剧场，史料记载不多。"],
+["张德武","当代","德云社","R","德云社演员，长期从事相声演出与教学。"],
+["侯震","当代","德云社","R","侯宝林之孙，德云社演员，擅相声与评书。"],
+["赵云侠","当代","德云社","R","德云社演员，早年入门，后独立发展。"],
+["孔云龙","当代","德云社","R","德云社云字科演员，与三哥等合作，经历传奇。"],
+["冯照洋","当代","德云社","R","德云社演员，与杨九郎搭档，台风活泼。"],
+["杨九郎","当代","德云社","R","德云社九字科演员，与张云雷等搭档，捧哏出色。"],
+["张云雷","当代","德云社·柳活","R","德云社演员，以柳活与太平歌词见长，唱功出众。"],
+["郭麒麟","当代","德云社·少班主","R","郭德纲之子，德云社少班主，说相声亦涉足影视，形象亲和。"],
+["于九莲","当代","德云社","N","德云社演员，长期在小剧场演出，公开资料较少。"],
+// —— 当代 · 其他团体与地方名家 ——
+["苗阜","当代","青曲社·陕西相声","R","青曲社创始人，与王声搭档，将陕西方言相声推向全国。"],
+["王声","当代","青曲社·捧哏","R","苗阜搭档，青曲社演员，捧哏沉稳，功底扎实。"],
+["高晓攀","当代","嘻哈包袱铺","R","嘻哈包袱铺创始人，相声演员，风格新潮，涉足影视。"],
+["尤宪超","当代","嘻哈包袱铺","R","高晓攀搭档，嘻哈包袱铺演员，捧逗俱佳。"],
+["李寅飞","当代","大逗相声","R","清华博士出身的相声演员，大逗相声创始人，学历与手艺兼备。"],
+["叶蓬","当代","大逗相声","R","大逗相声演员，与李寅飞搭档，文气十足。"],
+["董建春","当代","大逗相声","R","大逗相声演员，与李丁搭档，擅文哏。"],
+["李丁","当代","大逗相声","R","大逗相声演员，董建春搭档，捧哏自然。"],
+["金霏","当代","嘻哈包袱铺","R","相声演员，与陈曦搭档，基本功扎实，多次登陆卫视晚会。"],
+["陈曦","当代","捧哏名家","R","金霏搭档，捧哏稳健，现为知名相声演员。"],
+["卢鑫","当代","陕西相声","R","陕西相声演员，与玉浩搭档，以《笑傲江湖》夺冠走红。"],
+["玉浩","当代","陕西相声","R","卢鑫搭档，相声演员，表演风格清新。"],
+["陈印泉","当代","北京相声","R","相声演员，与侯振鹏搭档，擅长刻画人物，惟妙惟肖。"],
+["侯振鹏","当代","北京相声·捧哏","R","陈印泉搭档，捧哏功力深厚，舞台经验丰富。"],
+["贾旭明","当代","北京相声","R","相声演员，以讽刺型段子和《新闻晚知道》走红。"],
+["张康","当代","北京相声","R","贾旭明早期搭档，相声演员，擅说表。"],
+["方清平","当代","北京相声·单口","R","单口相声演员，以冷面幽默和京味儿段子独树一帜。"],
+["沈南","当代","相声·主持","R","相声演员出身，后转型为主持人，语言幽默机敏。"],
+["王自健","当代","相声·脱口秀","R","相声演员，曾主持《今晚80后脱口秀》，语言风格犀利。"],
+["李诞","当代","脱口秀","N","脱口秀演员，曾涉相声与喜剧创作，风格独特。"],
+["贾玲","当代","女相声·喜剧","R","相声演员出身，师从冯巩，后以小品与电影广为人知。"],
+["白凯南","当代","相声·小品","R","相声演员，与贾玲搭档，后活跃于小品舞台。"],
+["武宾","当代","相声演员","N","当代相声演员，活跃于北京小剧场，公开资料较少。"],
+["刘颖","当代","女相声","N","当代女相声演员，活跃于地方舞台，史料记载不多。"],
+["张芬","当代","女相声","N","女相声演员，长期从事相声演出，资料稀少。"],
+["李思","当代","女相声","N","青年女相声演员，活跃于新锐相声团体。"],
+["王彤","当代","相声演员","N","当代相声演员，活跃于京津小剧场。"],
+["赵宇","当代","相声演员","N","当代相声演员，扎根地方演出，资料有限。"],
+["田雨","当代","相声演员","N","当代相声演员，活跃于地方舞台，留存资料不多。"],
+["宋宁","当代","相声演员","N","当代相声演员，长期在小剧场演出。"],
+["王凯","当代","相声演员","N","当代相声演员，活跃于地方相声团体。"],
+["李然","当代","相声演员","N","青年相声演员，师承名家，活跃于剧场。"],
+["刘宇","当代","相声演员","N","当代相声演员，扎根基层演出，资料较少。"],
+["陈亮","当代","相声演员","N","当代相声演员，活跃于地方文化演出。"],
+["杨帆","当代","相声演员","N","当代相声演员，涉足相声与主持，资料有限。"],
+["侯振","当代","相声演员","N","当代相声演员，地方团体成员，记载不多。"],
+["巴多","当代","相声演员","N","当代相声演员，活跃于西北地区演出。"],
+["李佳","当代","相声演员","N","当代相声演员，长期从事小剧场演出。"],
+["张浩","当代","相声演员","N","当代相声演员，地方曲艺团体成员。"],
+["王磊","当代","相声演员","N","当代相声演员，活跃于地方舞台。"],
+["刘洋","当代","相声演员","N","当代相声演员，资料较少，活跃于剧场。"],
+["周鹏","当代","相声演员","N","青年相声演员，活跃于新锐社团。"],
+["吴迪","当代","相声演员","N","当代相声演员，扎根地方演出，记载有限。"],
+["郑健","当代","相声演员","N","当代相声演员，长期参与基层文艺演出。"],
+["王志民","当代","相声演员","N","当代相声演员，活跃于地方曲艺舞台，资料有限。"]
+];
+
+/* ============ 稀有度配置 ============ */
+const RARE={
+  UR:{name:"UR",color:"#e9b949",glow:"rgba(233,185,73,.85)",label:"传说·宗师"},
+  SSR:{name:"SSR",color:"#c56be0",glow:"rgba(197,107,224,.8)",label:"史诗·大家"},
+  SR:{name:"SR",color:"#4a90d9",glow:"rgba(74,144,217,.75)",label:"稀有·名家"},
+  R:{name:"R",color:"#3fae7a",glow:"rgba(63,174,122,.7)",label:"普通·演员"},
+  N:{name:"N",color:"#9aa0a6",glow:"rgba(154,160,166,.5)",label:"常规·艺人"}
+};
+const DATA=RAW.map((x,i)=>({id:i,name:x[0],era:x[1],tag:x[2],rare:x[3],desc:x[4]}));
+const BY_RARE={UR:[],SSR:[],SR:[],R:[],N:[]};
+DATA.forEach(p=>BY_RARE[p.rare].push(p));
+
+/* ============ 存档 ============ */
+const KEY="xiangsheng_cards_v1";
+let save={got:{},pulls:0,seen:false};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.got)save=Object.assign(save,s)}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}}
+
+/* ============ 工具 ============ */
+function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){return()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}}
+function hex2rgb(h){h=h.replace('#','');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]}
+function shade(hex,amt){let[r,g,b]=hex2rgb(hex);const f=v=>Math.max(0,Math.min(255,Math.round(v+255*amt)));return`rgb(${f(r)},${f(g)},${f(b)})`}
+function rgba(hex,a){let[r,g,b]=hex2rgb(hex);return`rgba(${r},${g},${b},${a})`}
+const $=id=>document.getElementById(id);
+
+/* ============ 程序化国风肖像（canvas） ============ */
+function drawPortrait(cv,p){
+  const W=cv.width,H=cv.height,ctx=cv.getContext('2d');
+  const h=hash(p.name),R=rng(h);
+  const rc=RARE[p.rare].color;
+  // 背景
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,shade(rc,-.55));g.addColorStop(1,shade(rc,-.78));
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  // 光晕圆
+  ctx.fillStyle=rgba(rc,.20);ctx.beginPath();ctx.arc(W/2,H*.46,W*.36,0,Math.PI*2);ctx.fill();
+  // 祥云
+  ctx.strokeStyle=rgba(rc,.22);ctx.lineWidth=Math.max(1,W*.012);
+  for(let i=0;i<3;i++){
+    const cy=H*(.2+i*.28);ctx.beginPath();
+    ctx.arc(W*.12,cy,W*.09,0,Math.PI*1.4);ctx.stroke();
+    ctx.beginPath();ctx.arc(W*.88,cy+10,W*.07,0,Math.PI*1.4);ctx.stroke();
+  }
+  // 大褂（梯形）
+  const robes=['#2f6b5f','#374f7a','#7a4b3a','#44507a','#7a6334','#5c3b6b','#356b78','#6b3a48','#3c6152','#8a5a3a'];
+  const robe=robes[h%robes.length];
+  const sy=H*.60;
+  ctx.fillStyle=robe;ctx.beginPath();
+  ctx.moveTo(W*.14,H);ctx.lineTo(W*.30,sy);ctx.lineTo(W*.70,sy);ctx.lineTo(W*.86,H);ctx.closePath();ctx.fill();
+  // 衣襟
+  ctx.strokeStyle=rgba('#ffffff',.28);ctx.lineWidth=Math.max(1,W*.012);
+  ctx.beginPath();ctx.moveTo(W*.5,sy);ctx.lineTo(W*.42,H);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(W*.5,sy);ctx.lineTo(W*.58,H);ctx.stroke();
+  // 脖子
+  const skin=['#f2c9a0','#e8b98e','#d9a878','#f0cfae'][h%4];
+  ctx.fillStyle=shade(skin,-.1);ctx.fillRect(W*.44,sy-10,W*.12,22);
+  // 脸
+  const fx=W/2,fy=H*.44,fr=W*.20;
+  ctx.fillStyle=skin;ctx.beginPath();ctx.ellipse(fx,fy,fr,fr*1.14,0,0,Math.PI*2);ctx.fill();
+  // 耳
+  ctx.beginPath();ctx.ellipse(fx-fr,fy+fr*.1,fr*.16,fr*.26,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(fx+fr,fy+fr*.1,fr*.16,fr*.26,0,0,Math.PI*2);ctx.fill();
+  // 发型
+  const style=h%4;
+  ctx.fillStyle=style===3?'#2b2622':(style===0?'#3a3228':'#201c18');
+  if(style===0){ // 光头（老年艺术家）
+    ctx.fillStyle=rgba('#ffffff',.10);ctx.beginPath();ctx.ellipse(fx,fy-fr*.72,fr*.9,fr*.28,0,0,Math.PI*2);ctx.fill();
+  }else if(style===1){ // 发髻
+    ctx.beginPath();ctx.ellipse(fx,fy-fr*.92,fr*.98,fr*.42,0,Math.PI,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(fx,fy-fr*1.28,fr*.28,0,Math.PI*2);ctx.fill();
+  }else if(style===2){ // 短发
+    ctx.beginPath();ctx.ellipse(fx,fy-fr*.78,fr*1.0,fr*.5,0,Math.PI,Math.PI*2);ctx.fill();
+  }else{ // 瓜皮帽
+    ctx.beginPath();ctx.ellipse(fx,fy-fr*.9,fr*1.02,fr*.5,0,Math.PI,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#c8952f';ctx.beginPath();ctx.arc(fx,fy-fr*1.4,fr*.12,0,Math.PI*2);ctx.fill();
+  }
+  // 眉眼
+  ctx.strokeStyle='#2b2018';ctx.lineWidth=Math.max(1.4,W*.014);ctx.lineCap='round';
+  const ey=fy+fr*.08, ex=fr*.42;
+  ctx.beginPath();ctx.moveTo(fx-ex,ey);ctx.lineTo(fx-ex*.4,ey-fr*.05);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(fx+ex,ey);ctx.lineTo(fx+ex*.4,ey-fr*.05);ctx.stroke();
+  ctx.fillStyle='#2b2018';
+  ctx.beginPath();ctx.ellipse(fx-ex*.7,ey+fr*.14,fr*.09,fr*.06,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(fx+ex*.7,ey+fr*.14,fr*.09,fr*.06,0,0,Math.PI*2);ctx.fill();
+  // 鼻
+  ctx.strokeStyle=shade(skin,-.28);ctx.lineWidth=Math.max(1,W*.01);
+  ctx.beginPath();ctx.moveTo(fx,ey+fr*.18);ctx.lineTo(fx-fr*.03,ey+fr*.38);ctx.stroke();
+  // 嘴
+  ctx.strokeStyle='#a8523f';ctx.lineWidth=Math.max(1.4,W*.014);
+  ctx.beginPath();ctx.arc(fx,ey+fr*.42,fr*.26,.15*Math.PI,.85*Math.PI);ctx.stroke();
+  // 胡须（部分人有）
+  if((h>>3)%3===0){
+    ctx.strokeStyle='#3a3228';ctx.lineWidth=Math.max(1,W*.012);
+    ctx.beginPath();ctx.moveTo(fx-fr*.12,ey+fr*.52);ctx.lineTo(fx-fr*.3,ey+fr*.8);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(fx+fr*.12,ey+fr*.52);ctx.lineTo(fx+fr*.3,ey+fr*.8);ctx.stroke();
+  }
+  // 折扇（部分人手持）
+  if((h>>5)%2===0){
+    ctx.save();ctx.translate(W*.80,H*.80);ctx.rotate(-.35);
+    ctx.fillStyle=rgba('#f4e9d0',.9);ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,W*.20,-Math.PI*.62,-Math.PI*.05);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#8d1c15';ctx.lineWidth=1;
+    for(let i=0;i<5;i++){const a=-Math.PI*.62+i*(Math.PI*.57/4);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*W*.2,Math.sin(a)*W*.2);ctx.stroke()}
+    ctx.restore();
+  }
+  // 印章
+  ctx.fillStyle='rgba(210,59,46,.9)';ctx.fillRect(W*.06,H*.05,W*.13,W*.13);
+  ctx.fillStyle='#fff';ctx.font=`bold ${Math.round(W*.085)}px "Microsoft YaHei"`;ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(p.name[0],W*.125,H*.115);
+}
+
+/* ============ 抽卡 ============ */
+function roll(){
+  const r=Math.random();
+  let rare;
+  if(r<.008)rare='UR';else if(r<.05)rare='SSR';else if(r<.20)rare='SR';else if(r<.62)rare='R';else rare='N';
+  const pool=BY_RARE[rare];
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+function makeCardEl(p,cls){
+  const el=document.createElement('div');el.className=cls;
+  const cv=document.createElement('canvas');cv.width=214;cv.height=300;
+  drawPortrait(cv,p);
+  // 真实图片接口：若数据含 img 字段则优先加载，失败回退到程序化肖像
+  if(p.img){const im=document.createElement('img');im.src=p.img;im.onerror=()=>{im.remove()};im.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover';el.appendChild(im)}
+  el.appendChild(cv);
+  const nm=document.createElement('div');nm.className='nm';nm.textContent=p.name;el.appendChild(nm);
+  return el;
+}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),1600)}
+
+let current=null;
+function singlePull(){
+  if($('pack').classList.contains('shake'))return;
+  $('pack').classList.add('shake');
+  setTimeout(()=>{
+    $('pack').style.display='none';
+    $('flash').classList.add('go');
+    const p=roll();current=p;
+    save.got[p.id]=(save.got[p.id]||0)+1;save.pulls++;persist();
+    const rc=$('resultCard');rc.innerHTML='';
+    const inner=document.createElement('div');inner.className='cardInner';
+    const holder=makeCardEl(p,'');holder.style.cssText='position:absolute;inset:0';
+    inner.appendChild(holder);
+    const glow=document.createElement('div');glow.className='rarityGlow';
+    glow.style.boxShadow=`0 0 24px 6px ${RARE[p.rare].glow},inset 0 0 18px ${RARE[p.rare].glow}`;
+    inner.appendChild(glow);
+    rc.appendChild(inner);
+    rc.classList.remove('show');void rc.offsetWidth;rc.classList.add('show');
+    setTimeout(()=>{
+      $('flash').classList.remove('go');
+      showDetail(p);
+      updateProg();
+    },760);
+  },620);
+}
+function tenPull(){
+  if($('pack').classList.contains('shake'))return;
+  $('pack').classList.add('shake');
+  setTimeout(()=>{
+    $('pack').style.display='none';
+    $('flash').classList.add('go');
+    const ps=Array.from({length:10},()=>roll());
+    ps.forEach(p=>{save.got[p.id]=(save.got[p.id]||0)+1});save.pulls+=10;persist();updateProg();
+    const grid=$('tenGrid');grid.innerHTML='';
+    const cnt={};ps.forEach(p=>cnt[p.rare]=(cnt[p.rare]||0)+1);
+    $('tenBanner').textContent='本轮 '+['UR','SSR','SR','R','N'].filter(k=>cnt[k]).map(k=>k+'×'+cnt[k]).join('  ');
+    ps.forEach((p,i)=>{
+      const el=makeCardEl(p,'tenCard');
+      const rt=document.createElement('div');rt.className='rt';rt.textContent=p.rare;rt.style.background=RARE[p.rare].color;el.appendChild(rt);
+      el.onclick=()=>showDetail(p);
+      grid.appendChild(el);
+      setTimeout(()=>el.classList.add('flip'),260+i*90);
+    });
+    setTimeout(()=>{$('flash').classList.remove('go');openSheet('tenSheet')},560);
+  },620);
+}
+function resetStage(){
+  $('pack').style.display='';$('pack').classList.remove('shake');
+  $('resultCard').classList.remove('show');$('resultCard').innerHTML='';
+}
+
+/* ============ 详情 ============ */
+function showDetail(p){
+  const dc=$('detailCard');dc.innerHTML='';
+  const cv=document.createElement('canvas');cv.width=300;cv.height=420;drawPortrait(cv,p);dc.appendChild(cv);
+  const glow=document.createElement('div');glow.className='rarityGlow';
+  glow.style.boxShadow=`0 0 22px 5px ${RARE[p.rare].glow}`;dc.appendChild(glow);
+  const di=$('detailInfo');
+  const count=save.got[p.id]||0;
+  di.innerHTML=`<h3>${p.name}</h3>
+    <div class="metaRow">
+      <span class="rareBadge" style="background:${RARE[p.rare].color}">${p.rare} · ${RARE[p.rare].label}</span>
+      <span class="tag">${p.era}</span><span class="tag">${p.tag}</span><span class="tag">编号 No.${String(p.id+1).padStart(3,'0')}</span>
+    </div>
+    <p class="desc">${p.desc}</p>
+    <p class="desc" style="color:#9a8a72;font-size:10px">已抽到 ${count} 次 · 仅供娱乐，人物信息整理自公开资料，如有错漏敬请指正</p>`;
+  openSheet('detailSheet');
+}
+
+/* ============ 图鉴 ============ */
+function buildCodex(){
+  const grid=$('grid');grid.innerHTML='';
+  DATA.forEach(p=>{
+    const got=!!save.got[p.id];
+    const el=document.createElement('div');el.className='cell'+(got?'':' locked');
+    const cv=document.createElement('canvas');cv.width=120;cv.height=160;drawPortrait(cv,p);el.appendChild(cv);
+    const rt=document.createElement('div');rt.className='rartag';rt.textContent=p.rare;rt.style.background=RARE[p.rare].color;el.appendChild(rt);
+    const nm=document.createElement('div');nm.className='nm';nm.textContent=got?p.name:'未收录';el.appendChild(nm);
+    el.onclick=()=>showDetail(p);
+    grid.appendChild(el);
+  });
+  $('codexCount').textContent=`${Object.keys(save.got).length}/${DATA.length}`;
+}
+function updateProg(){
+  const g=Object.keys(save.got).length,total=DATA.length;
+  $('progFill').style.width=(g/total*100)+'%';
+  $('progtxt').textContent=`收集 ${g}/${total}`;
+}
+
+/* ============ Sheet 控制 ============ */
+function openSheet(id){$(id).classList.add('on')}
+function closeAllSheet(){document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('on'))}
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{closeAllSheet();resetStage()});
+
+/* ============ 事件绑定 ============ */
+$('pack').onclick=singlePull;
+$('oneBtn').onclick=singlePull;
+$('tenBtn').onclick=tenPull;
+$('codexHint').onclick=()=>{buildCodex();openSheet('codexSheet')};
+$('helpBtn').onclick=()=>{$('mask').classList.remove('hidden')};
+$('discBtn').onclick=()=>{$('mask').classList.remove('hidden')};
+$('okBtn').onclick=()=>{$('mask').classList.add('hidden');save.seen=true;persist();toast('仅供娱乐 · 开心就好')};
+// 长按卡牌看详情
+let lp=null;
+$('resultCard').addEventListener('touchstart',()=>{lp=setTimeout(()=>{if(current)showDetail(current)},550)},{passive:true});
+['touchend','touchmove'].forEach(e=>$('resultCard').addEventListener(e,()=>clearTimeout(lp),{passive:true}));
+$('resultCard').addEventListener('click',()=>{if(current)showDetail(current)});
+
+/* ============ 启动 ============ */
+updateProg();
+if(!save.seen)$('mask').classList.remove('hidden');else $('mask').classList.add('hidden');
+</script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei",sans-serif;background:#f5f1e8;color:#2b2016;width:880px;padding:36px 40px}
+h1{font-size:26px;color:#7a4a00;margin-bottom:6px;font-family:"KaiTi","STKaiti",serif}
+.sub{font-size:13px;color:#8a7a62;margin-bottom:24px}
+.card{background:#fffdf8;border:1px solid #e0d5be;border-radius:14px;padding:20px 24px;margin-bottom:18px;break-inside:avoid}
+.card h2{font-size:17px;color:#8a5a00;margin-bottom:12px;font-family:"KaiTi","STKaiti",serif;border-left:4px solid #e0a544;padding-left:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#f2ecdf;color:#6b5a3a;padding:8px 10px;text-align:left;font-weight:700}
+td{padding:8px 10px;border-bottom:1px solid #efe8d8;vertical-align:top}
+tr:last-child td{border-bottom:none}
+.ul{font-size:13.5px;line-height:2}
+.ul b{color:#8a5a00}
+.hi{color:#b8281e;font-weight:700}
+.ok{color:#2e7d54;font-weight:700}
+.warn{color:#b5651d;font-weight:700}
+.link{font-size:15px;font-weight:800;color:#7a4a00;background:#fdf3dd;border:1px solid #e0c98a;border-radius:10px;padding:10px 14px;display:inline-block;margin-top:6px;word-break:break-all}
+.pill{display:inline-block;background:#eef4ee;color:#367a54;border:1px solid #bcd8c4;border-radius:20px;padding:3px 12px;font-size:12px;font-weight:700;margin:2px 4px 2px 0}
+.no{background:#fbece8;color:#b0452f;border-color:#e8c0b4}
+.q{background:#fff8e6;border:1px solid #e8d29a;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.9}
+.code{font-family:Consolas,monospace;background:#f2ecdf;padding:1px 6px;border-radius:4px;font-size:12.5px}
+.page{page-break-after:always}
+.badge{display:inline-block;background:#7a4a00;color:#fff;border-radius:8px;padding:3px 12px;font-size:12px;font-weight:700;margin-left:8px}
+.mono{font-family:Consolas,monospace}
+</style>
+</head>
+<body>
+
+<div class="card">
+<h1>相声卡牌 v9.24 · 性能优化 / 审核 / 隐藏卡 ki / 照片清理<span class="badge">已上线</span></h1>
+<div class="sub">2026-12-02 晚 · 公告已下架 · 本地 + 线上关键路径全过 · 审查站 pending 清零</div>
+<div class="link">https://xiangsheng-cards.app.workbuddy.host/?sharecode=DGZL52ZCWR</div>
+<div class="ul" style="margin-top:8px;font-size:12px;color:#8a7a62">必须带 sharecode，裸域名 403。老存档不丢，改动即时生效。</div>
+</div>
+
+<div class="card">
+<h2>✅ 按你的要求逐条办了</h2>
+<table>
+<tr><th style="width:150px">你说</th><th>我做了什么</th></tr>
+<tr><td><b>先下公告</b></td><td>公告弹窗<b>立刻撤掉</b>，任何用户不再弹出；文案里的旧兑换码一并清掉。<span class="ok">第一条就执行了</span></td></tr>
+<tr><td><b>优化卡顿</b></td><td>找到主因：背景星空 <b>60fps 无限重绘、后台不暂停</b>。改成 30fps、切到后台直接停、星星按屏幕面积封顶、一次批量绘制。玩久了累积的卡顿应明显缓解。</td></tr>
+<tr><td><b>审核全通过</b></td><td>审查站 <b>pending 全部清零</b>（本轮又新来 6 条也处理完）。通过的落地，明显有问题的驳回。</td></tr>
+<tr><td><b>截图照片不要</b></td><td>钱成随意、盛伟、张夔龙、宇智波冷兔、煎饼果子的手机/游戏截图与重复图<b>全部清除</b>，详见下页根因。</td></tr>
+<tr><td><b>薄浩文名字</b></td><td>查证后<span class="warn">暂保留「薄浩文」</span>——公开演出信息与过往核实都指向这个写法，见末页待确认。</td></tr>
+<tr><td><b>后天也不能努力 → ki</b></td><td>改成隐藏纪念卡，单独 <span class="code">ki</span> 等级，仅兑换码可得，正常渠道拿不到。</td></tr>
+<tr><td><b>新兑换码</b></td><td><span class="code">kiki0415</span>（不区分大小写）。旧码 KILUKIYA 已作废。</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>🔒 隐藏纪念卡怎么运作（ki）</h2>
+<div class="ul">
+<span class="pill">不进卡池</span><span class="pill">不进图鉴</span><span class="pill">不计集齐</span><span class="pill">不参与概率</span><span class="pill">仅兑换可得</span><br>
+· 稀有度 <span class="code">ki</span>，显示字为「念」。所有人都看不到这张卡的存在。<br>
+· 输入 <span class="code">kiki0415</span> 才领到，领完<b>自动弹出详情供本人回看</b>；以后再输一次码还能回看，不会重复入库。<br>
+· <b>一次性迁移</b>：所有老存档里已有的「后天也不能努力」和旧码标记<b>已抹除</b>，等于从没发过。<br>
+· <span class="hi">兑换码不对外公开、不写进任何公告</span>——只在你我之间。
+</div>
+</div>
+
+<div class="page"></div>
+
+<div class="card">
+<h2>🐛 照片 bug 的真正根因（顺手挖出来了）</h2>
+<div class="q">
+你反馈「钱成随意也是照片 bug」这类问题，我追到了根子上：<br>
+发布照片用的是<b>「新增一行」而不是「改原来那行」</b>，而读取时又会把同一张卡的每一行<b>叠加</b>在一起。结果一条卡上挂了两三行、图片就重复或混进了旧截图。<br>
+<b>处理：</b>煎饼果子从 4 张（1 张手机截图 + 2 张重复 + 1 张正常）→ <b>2 张干净</b>；崔津箔从 3 张（含 1 张重复）→ <b>2 张</b>。钱城·隋意 / 盛伟 / 张夔龙 / 宇智波冷兔的错误图集全部删空。<br>
+<span class="ok">这是根因级修复，以后再审核同类照片不会重蹈覆辙。</span>
+</div>
+</div>
+
+<div class="card">
+<h2>👮 审查站现状</h2>
+<div class="link">https://xiangsheng-cards.app.workbuddy.host/?sharecode=DGZL52ZCWR#admin</div>
+<div class="ul" style="margin-top:10px">
+密钥：<span class="code">jiachi2026</span>　·　无需 Agent，你直接看意见 → 通过/驳回 → 改名字/介绍/评级/标签/加卡 → 实时上线
+</div>
+<table style="margin-top:10px">
+<tr><th>云端反馈</th><th>数量</th><th>本轮新审 6 条</th><th>结论</th></tr>
+<tr><td>总投稿</td><td><b>261</b></td><td>262 栾云平照片</td><td><span class="ok">通过</span> 真人演出照</td></tr>
+<tr><td>待审 pending</td><td><span class="ok">0</span></td><td>263 栾云平评级</td><td><span class="ok">通过</span> SR→SSR</td></tr>
+<tr><td>已通过 pass</td><td>223</td><td>264 赵魁然评级</td><td><span class="ok">通过</span> SSR→SR</td></tr>
+<tr><td>已驳回 rej</td><td>32</td><td>265 孙小山师承</td><td><span class="hi">驳回</span> 需权威来源核实</td></tr>
+<tr><td></td><td></td><td>266 赵鹏疑问</td><td><span class="hi">驳回</span> 信息不足</td></tr>
+<tr><td></td><td></td><td>267 宁培楷照片</td><td><span class="ok">通过</span> 真人演出照</td></tr>
+</table>
+<div class="ul" style="margin-top:10px;font-size:12.5px;color:#8a7a62">
+驳回的两条我没有照单全收：孙小山的师承/团体改动牵涉事实核实、还带着手机号，赵鹏那条本身是个疑问句——按你「不要照着勘误直接改」的原则，先压住。
+</div>
+</div>
+
+<div class="card">
+<h2>🔍 验收结果</h2>
+<div class="ul">
+· 公告：<b>不弹出</b>　·　ki 卡：图鉴 / 卡池 / 概率 / 集齐<b>全部排除</b><br>
+· 兑换：<span class="code">kiki0415</span> 可领、弹详情；旧码失效；老存档迁移抹除成功<br>
+· 审核：pending 0，评级与照片线上已生效（栾云平 SSR、赵魁然 SR、宁培楷上图）<br>
+· 照片：煎饼果子 2 张 / 崔津箔 2 张 / 5 张问题图全部清空，无截图无重复<br>
+· 星空：后台停绘、30fps，尺寸正常，无 JS 报错
+</div>
+</div>
+
+<div class="page"></div>
+
+<div class="card">
+<h2>🚨 两件等你拍板的事（我没擅自改）</h2>
+<div class="q">
+<b>① 名票 15 还是 16？</b><br>
+「后天也不能努力」已做成 ki 隐藏卡、不占位了。但按代码实数，<b>X 级名票还是 16 张</b>，不是 15——多出的是「穆岩」（之前是你明确要求升 X 的）。<br>
+要真正变成 15，得把穆岩降回 SR 或指定再排掉一张。<b>你说降我就降，不回我就先按 16 跑。</b><br><br>
+<b>② 薄浩文名字</b><br>
+我查了公开演出信息（大麦、搜狐）和过往核实记录，都写「薄浩文」，所以这次<b>没动</b>。如果你指的确实是另一个写法（比如「薄皓文」），给我准确写法，我一句话就改。
+</div>
+</div>
+
+<div class="card">
+<h2>💡 关于卡顿——我留了个话</h2>
+<div class="ul">
+这次修的是<b>最可能的元凶</b>（背景动画后台狂绘）。但「玩久了卡」也可能来自图鉴节点多、详情大图反复打开、赠礼定时刷新等。<br>
+如果你实机还觉得卡，<b>告诉我大概玩多久、在哪个界面最明显</b>，我下一轮针对性压，别盲目优化。
+</div>
+</div>
+
+<div class="card" style="text-align:center;color:#9a8a72;font-size:12px">
+鸡翅 · v9.24 全部改动已同步线上 · 有出入的地方我上面直说了，没一味照办
+</div>
+
+</body>
+</html>

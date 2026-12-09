@@ -1,0 +1,10 @@
+console.log('S1');
+import { createRequire } from 'module';
+const require = createRequire('file:///C:/Users/12464/.workbuddy/binaries/node/workspace/node_modules/playwright-core/index.js');
+console.log('S2');
+const { chromium } = require('playwright-core');
+console.log('S3');
+const b = await chromium.launch({ channel:'msedge', headless:true });
+console.log('S4 launched');
+await b.close();
+console.log('S5 done');

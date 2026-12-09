@@ -1,0 +1,24 @@
+import { chromium } from 'file:///C:/Users/12464/.workbuddy/binaries/node/workspace/node_modules/playwright-core/index.mjs';
+const browser = await chromium.launch({ channel: 'msedge', headless: true });
+const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })).newPage();
+page.on('pageerror', e => console.log('PAGEERR', e.message));
+page.on('console', m => { if (m.type() === 'error') console.log('CONERR', m.text()); });
+await page.goto('file:///C:/Users/12464/WorkBuddy/2026-12-01-20-23-15/deploy-xs/index.html', { waitUntil: 'networkidle' });
+await page.evaluate(() => { if(!document.getElementById('mask').classList.contains('hidden'))document.getElementById('okBtn').click(); gainExpByRarity=()=>{}; });
+const r = await page.evaluate(async () => {
+  const log = [];
+  save.packs.shiny = 10; renderPacks();
+  window._od = drawCard;
+  drawCard = (p) => { const c = window._od(p); log.push(['draw', c.rare, 'packs=' + save.packs.shiny]); return c; };
+  startOpen('shiny');
+  $('pack3d').click();
+  await new Promise(r => setTimeout(r, 380));
+  log.push(['after1', 'cells=' + document.querySelectorAll('#stagedGrid .stagedCell').length, 'packs=' + save.packs.shiny]);
+  $('pack3d').click(); $('pack3d').click(); $('pack3d').click();
+  await new Promise(r => setTimeout(r, 1400));
+  log.push(['done', 'cells=' + document.querySelectorAll('#stagedGrid .stagedCell').length, 'packs=' + save.packs.shiny, 'draws=' + save.draws, 'staged=' + staged.length]);
+  drawCard = window._od;
+  return log;
+});
+console.log(JSON.stringify(r, null, 0).replace(/\],/g, '],\n'));
+await browser.close();

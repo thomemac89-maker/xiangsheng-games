@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>v9.33 审查站可视化升级报告</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#ece4d5;font-family:"Microsoft YaHei","PingFang SC",sans-serif;color:#2f2a23}
+  .page{width:880px;min-height:1180px;margin:0 auto 26px;padding:36px 42px;background:#fbf8f1;box-shadow:0 8px 30px #6b5b3e22}
+  h1{font-size:34px;margin:0 0 6px;color:#6b4a12;letter-spacing:1px}
+  .sub{font-size:14px;color:#8a7a62;margin-bottom:22px}
+  .card{background:#fffdf8;border:1px solid #e2d6bd;border-radius:14px;padding:18px 20px;margin-bottom:16px;box-shadow:0 3px 10px #6b5b3e12}
+  .card h2{font-size:20px;margin:0 0 12px;color:#6b4a12;border-bottom:2px solid #e6d3a8;padding-bottom:8px}
+  .lead{font-size:16px;line-height:1.9;background:#fff5dc;border:1px solid #e4c98a;border-radius:10px;padding:12px 16px;margin-bottom:16px}
+  .lead b{color:#b8281e}
+  table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.65}
+  th,td{border:1px solid #e0d4bb;padding:9px 11px;text-align:left;vertical-align:top}
+  th{background:#f3e8cd;color:#6b4a12;font-weight:800}
+  td:first-child{width:180px;font-weight:700;color:#6b4a12}
+  .good{color:#2e7d54;font-weight:800}
+  .bad{color:#b8281e;font-weight:800}
+  .pill{display:inline-block;padding:3px 10px;border-radius:12px;background:#eaf6ec;color:#2e7d54;border:1px solid #bfe0c6;font-size:12px;font-weight:800;margin-right:6px}
+  .pill.red{background:#fde9e5;color:#9e2b20;border-color:#e7b6ae}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .shot{width:100%;border:1px solid #d8c7a8;border-radius:10px;display:block}
+  .cap{font-size:12px;color:#8a7a62;margin-top:6px;line-height:1.6}
+  ul{margin:8px 0 0;padding-left:22px;font-size:14px;line-height:1.9}
+  .num{font-size:26px;font-weight:900;color:#2e7d54}
+  .foot{font-size:12px;color:#8a7a62;text-align:center;margin-top:18px}
+  .link{font-size:14px;word-break:break-all;background:#f3e8cd;border-radius:8px;padding:10px 12px;margin-top:8px}
+</style>
+</head>
+<body>
+<section class="page">
+  <h1>v9.33 · 审查站可视化升级</h1>
+  <div class="sub">鸡翅专属 · 2026-12-03 · 链接不变 · 线上已验证</div>
+
+  <div class="lead">
+    先直说结论：<b>发布按钮本身没坏</b>。我用真实云端跑了一遍，RPC 写入成功、记录号正常回查、列表也刷新了。
+    你觉得「不管用」，根子是三点：按钮只写「发布生效」不够明确；发布后只有一行文字回执，看不到改了什么；改动日志是一条文字备注，查账全靠猜。
+    所以这版不是去修一个假 bug，而是把发布这件事做成<b>看得见、对得上、查得到</b>。
+  </div>
+
+  <div class="card">
+    <h2>核心改动</h2>
+    <table>
+      <tr><th>项目</th><th>之前</th><th>v9.33</th></tr>
+      <tr><td>发布按钮</td><td>「发布生效」/「发布排版」，容易被当成没反应</td><td>统一改为 <b>「发布到全站」</b>；点击后写「发布中…」，成功后明确回执</td></tr>
+      <tr><td>编辑时预览</td><td>只有名字 + 简介文字，看不到卡面</td><td><b>左边现在、右边发布后</b>的真实卡面对照，输入即刷新</td></tr>
+      <tr><td>字段差异</td><td>没有差异标注</td><td>姓名 / 年代 / 评级 / 地区 / 介绍 / 标签 / 主图逐项标出 <s>旧值</s> → 新值</td></tr>
+      <tr><td>发布回执</td><td>一行文字 + 云端核实</td><td>回执卡直接嵌入<b>发布前后卡面</b>、改动摘要、具体记录号 #id、核实状态</td></tr>
+      <tr><td>改动日志</td><td>只显示备注文字</td><td>每条改动先给「改了什么」彩色摘要，点「看卡面」展开逐条对照</td></tr>
+      <tr><td>观众勘误</td><td>只有诉求文字</td><td>每条提供「看诉求卡面」按钮，按需展开当前卡面 + 诉求标签</td></tr>
+      <tr><td>卡包 / 图集</td><td>发布后只弹提醒</td><td>包名、每包张数、tier、白名单数量、封面与图集张数全部可视化对照</td></tr>
+      <tr><td>成功后误报</td><td>图集 / 卡包发布成功后，本地刷新若出错会弹「失败」</td><td>本地刷新包进 try/catch，<b>成功就是成功</b>，不再先报喜后报错</td></tr>
+      <tr><td>清空介绍</td><td>空文本被当成「没填」吞掉</td><td>明确写入空字符串，真正清空介绍并进入 diff</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>实测截图</h2>
+    <div class="grid">
+      <div>
+        <img class="shot" src="v933_admin_visual.png" alt="改动可视化截图">
+        <div class="cap">改动日志：点「看卡面」后，发布前 / 发布后卡面并排，下面逐字段标出改动。</div>
+      </div>
+      <div>
+        <img class="shot" src="v933_editor_preview.png" alt="编辑弹窗实时对照截图">
+        <div class="cap">编辑弹窗：输入时右侧实时生成新卡面与差异，发布前先看清楚再点按钮。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="page">
+  <h1 style="font-size:28px">验收与上线</h1>
+  <div class="sub">本地与线上同一套代码，数据链路共用一个云端应用</div>
+
+  <div class="card">
+    <h2>回归结果</h2>
+    <table>
+      <tr><th>测试集</th><th>覆盖</th><th>结果</th></tr>
+      <tr><td>reg_v933</td><td>发布按钮、实时卡面对照、diff、回执、日志展开、勘误诉求、卡包/图集可视化</td><td class="good">17 / 17 PASS</td></tr>
+      <tr><td>reg_v932</td><td>买包扣蔓、余额、十连价、50 连、无照片模式、审查站照片编辑器</td><td class="good">8 / 8 PASS</td></tr>
+      <tr><td>reg_pack</td><td>塑料膜 11 层、小拖回弹、撕开出卡、快速模式、换肤</td><td class="good">11 / 11 PASS</td></tr>
+      <tr><td>浏览器错误</td><td>pageerror / console.error</td><td class="good">0 条</td></tr>
+      <tr><td>线上复测</td><td>部署后重新跑 v9.33 + v9.32 + 卡包回归</td><td class="good">全部通过</td></tr>
+    </table>
+    <div style="margin-top:14px">
+      <span class="pill">链接不变</span><span class="pill">云端记录号可见</span><span class="pill">测试改动已清理</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>一个判断：这次不用改云端函数</h2>
+    <p style="font-size:15px;line-height:1.9;margin:0">
+      诊断脚本先绕开 UI 直接调 <b>xs_ov_set</b>，返回 <b>success=true</b>、记录号 287；再走真实 UI 点按钮，返回记录号 288，回查列表 200 条、生效 200 条。
+      说明服务端写入、权限、RPC 全链路是通的。盲目改云函数只会引入新风险，所以我把改动全部收在前端可视化与回执层。
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>使用方式</h2>
+    <ul>
+      <li>进审查站 →「观众勘误」→ 点「看诉求卡面」看清观众要改什么。</li>
+      <li>通过后点「修改并发布到全站」→ 左边是当前卡面，右边随输入实时变；差异行就是这次要发布的改动。</li>
+      <li>点「发布到全站」→ 回执直接给前后卡面 + 记录号 + 云端核实；不用再去列表翻。</li>
+      <li>「改动可视化 · 统计」栏可按条展开卡面；临时撤销用「停用撤销」，别用删除记录。</li>
+      <li>卡包内容和图片排版也都统一叫「发布到全站」，回执同样带可视化对照。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>线上地址</h2>
+    <div class="link">https://xiangsheng-cards.app.workbuddy.host/?sharecode=DGZL52ZCWR</div>
+    <div class="cap" style="margin-top:10px">已覆盖原部署，链接未变；单文件离线版同步生成，共 2,853,308 字节，内联图片 99 张，零外部引用。</div>
+  </div>
+
+  <div class="foot">v9.33 · 审查站可视化升级 · 生成于 2026-12-03 21:30 GMT+8</div>
+</section>
+</body>
+</html>

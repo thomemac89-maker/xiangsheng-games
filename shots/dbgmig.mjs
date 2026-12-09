@@ -1,0 +1,11 @@
+import { chromium } from 'file:///C:/Users/12464/.workbuddy/binaries/node/workspace/node_modules/playwright-core/index.mjs';
+const URL='file:///C:/Users/12464/WorkBuddy/2026-12-01-20-23-15/deploy-xs/index.html';
+const browser=await chromium.launch({channel:'msedge',headless:true});
+const page=await browser.newPage();
+await page.goto(URL);await page.waitForTimeout(600);
+console.log('AFTER FIRST LOAD:',await page.evaluate(()=>localStorage.getItem('xs_cards_v4')));
+await page.evaluate(()=>{localStorage.setItem('xs_cards_v4',JSON.stringify({lv:3,exp:10,got:{'actor:钱程':2,'duo:钱程·隋意':1,'actor:薄皓文':3},draws:20}))});
+console.log('AFTER SET:',await page.evaluate(()=>localStorage.getItem('xs_cards_v4')));
+await page.reload();await page.waitForTimeout(1500);
+console.log('AFTER RELOAD:',await page.evaluate(()=>localStorage.getItem('xs_cards_v4')));
+await browser.close();

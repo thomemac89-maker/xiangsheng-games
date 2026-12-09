@@ -1,0 +1,12 @@
+======== 1) 免责声明（真实鼠标一次点击）========
+S0 {"maskHidden":false,"annDisp":"none","seen":false,"okHit":"okBtn"}
+S1_AFTER_REAL_CLICK {"maskHidden":true,"annDisp":"none","seen":true,"okHit":"DIV.topbar"}
+S2_AFTER_2ND_CLICK {"maskHidden":true,"annDisp":"none","seen":true,"okHit":"DIV.topbar"}
+S3_AFTER_RELOAD {"maskHidden":true,"annDisp":"none","seen":true,"okHit":"DIV.topbar"}
+ERRS []
+======== 2) 只断云端 ========
+MODE cloudonly STATE {"baked":1574,"cards":1249,"ovrLen":1574,"ALL":1857,"CODEX":1854,"cloudOff":false,"failBanner":false,"fvReload":false} CODEX_COUNT 0/1854
+ERRS []
+======== 3) 云端 + 烘焙文件双断（原必现1248）========
+MODE both STATE {"baked":"UNDEF","cards":1249,"ovrLen":1249,"ALL":1857,"CODEX":1854,"cloudOff":false,"failBanner":false,"fvReload":false} CODEX_COUNT 0/1854
+ERRS []

@@ -1,0 +1,30 @@
+# ===== 巨型备份 / 压缩包（绝不入库：1.1G 云端备份 + 577MB/28MB zip，GitHub 单文件 100MB 上限会直接拒收）=====
+cloud-backup-*/
+*.zip
+
+# ===== 依赖与缓存 =====
+node_modules/
+__pycache__/
+*.pyc
+.playwright-cli/
+
+# ===== WorkBuddy 内部数据（含应用 ID / 项目记忆；如需纳入版本管理，删掉这两行）=====
+.workbuddy/
+*.genie
+
+# ===== 云端导出的原始数据快照（运行时 dump，非源码；要保留数据备份可删掉这几行）=====
+shots/_ov_direct_raw.json
+shots/_ov_raw.json
+shots/_ov_live.json
+shots/_cards_full.json
+
+# ===== 临时诊断 / 测试产物 =====
+*.log
+tests/_diag*
+tests/_tmp*
+tests/*.png
+tmp_*.png
+
+# ===== 系统文件 =====
+.DS_Store
+Thumbs.db

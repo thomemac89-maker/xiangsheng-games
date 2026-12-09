@@ -1,0 +1,13 @@
+import { chromium } from 'file:///C:/Users/12464/.workbuddy/binaries/node/workspace/node_modules/playwright-core/index.mjs';
+const html='file:///C:/Users/12464/WorkBuddy/2026-12-01-20-23-15/shots/zerocost.html';
+const out='C:/Users/12464/WorkBuddy/2026-12-01-20-23-15/shots';
+const browser=await chromium.launch({channel:'msedge',headless:true});
+const ctx=await browser.newContext({viewport:{width:980,height:1400},deviceScaleFactor:2});
+const page=await ctx.newPage();
+await page.goto(html,{waitUntil:'networkidle'});
+await page.evaluate(()=>document.fonts.ready);
+const el=page.locator('#p1');
+await el.screenshot({path:`${out}/zerocost-p1.png`});
+const box=await el.boundingBox();
+console.log(`p1: ${Math.round(box.width*2)}x${Math.round(box.height*2)}`);
+await browser.close();console.log('done');

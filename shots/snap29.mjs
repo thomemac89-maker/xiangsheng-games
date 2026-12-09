@@ -1,0 +1,13 @@
+import { chromium } from 'file:///C:/Users/12464/.workbuddy/binaries/node/workspace/node_modules/playwright-core/index.mjs';
+const URL='file:///C:/Users/12464/WorkBuddy/2026-12-01-20-23-15/shots/xiangsheng-single.html';
+const browser=await chromium.launch({channel:'msedge',headless:true});
+const page=await browser.newPage({viewport:{width:390,height:844}});
+await page.goto(URL);await page.waitForTimeout(1500);
+await page.evaluate(()=>{const m=document.getElementById('mask');if(m)m.classList.add('hidden')});
+await page.evaluate(()=>document.getElementById('rewardBtn').click());
+await page.waitForTimeout(600);
+await page.screenshot({path:'v913-reward.png'});
+await page.evaluate(()=>document.getElementById('rwWx').click());
+await page.waitForTimeout(800);
+await page.screenshot({path:'v913-zoom.png'});
+await browser.close();console.log('shots done');

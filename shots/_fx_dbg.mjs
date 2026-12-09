@@ -1,0 +1,37 @@
+import { createRequire } from 'module';
+const require = createRequire('file:///C:/Users/12464/.workbuddy/binaries/node/workspace/node_modules/playwright-core/index.js');
+const { chromium } = require('playwright-core');
+const SAVE={lv:50,exp:0,got:{'actor:马三立':6,'actor:侯宝林':3,'actor:朱绍文':2},man:9000,packs:{classic:5},draws:30};
+const b=await chromium.launch({channel:'msedge',headless:true});
+const ctx=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+await ctx.addInitScript(s=>{localStorage.setItem('xs_cards_v4',s);localStorage.setItem('ann_v940','1');localStorage.removeItem('xs_fxUsed')},JSON.stringify(SAVE));
+const p=await ctx.newPage();
+p.on('pageerror',e=>console.log('ERR',e.message));
+p.on('dialog',d=>d.accept());
+await p.goto('http://127.0.0.1:4173/index.html',{waitUntil:'load'});
+await p.waitForTimeout(1600);
+await p.evaluate(()=>{const b=[...document.querySelectorAll('button')].find(x=>/我已阅读/.test(x.textContent));if(b)b.click();document.querySelectorAll('.mask.on').forEach(m=>m.classList.remove('on'))});
+await p.waitForTimeout(500);
+await p.evaluate(()=>codexBtn.onclick());
+await p.waitForTimeout(1200);
+console.log('cells',await p.locator('.cell').count(),'locked',await p.locator('.cell.locked').count());
+await p.evaluate(()=>{const c=[...document.querySelectorAll('.cell')].find(x=>!x.classList.contains('locked'));c&&c.click()});
+await p.waitForTimeout(1200);
+console.log('detail',await p.evaluate(()=>document.getElementById('detailSheet').classList.contains('on')),'fxBtn',await p.locator('.dtFxBtn2').count());
+await p.evaluate(()=>document.querySelector('.dtFxBtn2').click());
+await p.waitForTimeout(700);
+await p.screenshot({path:'_fxdbg_panel.png'});
+console.log('panel',await p.evaluate(()=>({on:document.getElementById('fxSheet').classList.contains('on'),fx:document.querySelectorAll('#fxBody [data-fx]').length})));
+await p.evaluate(()=>{const el=document.querySelector('#fxBody [data-fx="sepia"]');el&&el.click()});
+await p.waitForTimeout(900);
+console.log(await p.evaluate(()=>{
+  const f=document.querySelector('#detailBody .card-face');
+  const a=document.querySelector('#detailBody .card-art');
+  const im=a&&a.querySelector('img');
+  return {faceCls:f&&f.className, artFilter:a?getComputedStyle(a).filter:'', imgFilter:im?getComputedStyle(im).filter:'',
+    rect:a?[a.offsetWidth,a.offsetHeight]:null, saveFx:localStorage.getItem('xs_card_fx'), fxSheet:document.getElementById('fxSheet').className};
+}));
+await p.evaluate(()=>document.getElementById('fxSheet').classList.remove('on'));
+await p.waitForTimeout(400);
+await p.screenshot({path:'_fxdbg_after.png'});
+await b.close();

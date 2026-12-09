@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:880px;background:#f5f1e8;font-family:"Microsoft YaHei","PingFang SC",sans-serif;color:#2c2620;padding:32px}
+.page{width:816px;background:#fffdf8;border:1px solid #e2d5b8;border-radius:18px;padding:36px 42px;box-shadow:0 12px 36px #7a5c2a1a}
+.hd{display:flex;align-items:baseline;justify-content:space-between;border-bottom:2px solid #d9b869;padding-bottom:14px;margin-bottom:22px}
+h1{font-size:30px;color:#3a2a12;font-family:KaiTi,STKaiti,serif;letter-spacing:2px}
+.ver{font-size:13px;color:#a06a1a;background:#fff3d1;border:1px solid #e3c67c;border-radius:12px;padding:5px 12px}
+.url{margin:0 0 22px;font-size:14px;color:#1d5f9e;word-break:break-all;background:#eef5fd;border:1px solid #cfe0f4;border-radius:10px;padding:10px 14px}
+h2{font-size:18px;color:#6b4a12;font-family:KaiTi,STKaiti,serif;margin:22px 0 10px;padding-left:10px;border-left:4px solid #d9ac4d}
+table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.6}
+th{background:#f2e6c6;color:#5b3f10;text-align:left;padding:8px 10px;border:1px solid #e0cd9d;font-weight:700}
+td{padding:8px 10px;border:1px solid #e8dec7;vertical-align:top;background:#fffefa}
+td.n{font-weight:700;color:#3a2a12;white-space:nowrap}
+.tag{display:inline-block;padding:1px 8px;border-radius:9px;font-size:12px;font-weight:700;background:#efe4ff;color:#6b3fc0}
+.tag.r{background:#e0ebff;color:#3a6fb8}
+.tag.s{background:#fff3d1;color:#a8770e}
+.note{font-size:12px;color:#6f6352;line-height:1.8;margin-top:8px}
+.box{background:#fff8e8;border:1px dashed #d9b869;border-radius:12px;padding:14px 18px;margin-top:10px;font-size:13px;line-height:1.9}
+.ft{margin-top:24px;padding-top:14px;border-top:1px solid #e2d5b8;font-size:12px;color:#8a7a62;text-align:center}
+b.g{color:#b07816}
+</style>
+</head>
+<body>
+<div class="page" id="card">
+  <div class="hd"><h1>相声卡牌 · 本轮更新交付</h1><span class="ver">v9.8 · 2026-12-02</span></div>
+  <div class="url">🔗 https://xiangsheng-cards.app.workbuddy.host/?sharecode=DGZL52ZCWR</div>
+
+  <h2>一、新增演员</h2>
+  <table>
+    <tr><th style="width:100px">人物</th><th style="width:80px">评级</th><th>资料</th></tr>
+    <tr><td class="n">赵景煜</td><td><span class="tag r">R</span></td><td>青岛曲艺多面手（相声/评书/山东快书，青岛市曲艺家协会会员）；简介按你给的原文「淤了三叹真不冤。」</td></tr>
+    <tr><td class="n">郭思航</td><td><span class="tag">SR</span></td><td>大连笑掌室相声社演员，捧逗兼备，兼郝派古彩戏法第六代传人；2023 年第十四届北京青年相声节三等奖</td></tr>
+  </table>
+
+  <h2>二、云端勘误 + 线上申卡（已上线）</h2>
+  <div class="box">
+    <b>📮 线上申卡：</b>底部导航新增「申卡」。填姓名+介绍+建议评级，<b>提交前自动查重</b>——已收录会提醒「已有卡面」；相同申请在审核中也会拦下；确认没有才送作者审核。<br>
+    <b>📝 云端勘误：</b>卡片详情页「勘误」改为<b>云端直投作者审核台</b>，不用再复制勘误码发私信；云端不可用时自动回退老勘误码通道。<br>
+    <b>🗂 审核台（#admin）：</b>新增云端审核区，观众提交实时可见，通过/驳回一键写入云端；<b>待审核内容仅作者可见</b>（联系方式不公开）。通过后照信息改 data.js 重新部署即全站生效。<br>
+    <b>☁ 后端：</b>已为此应用开通云数据库（表 xs_feedback + 三个审核函数），SDK 已内联进页面——<b>jsdelivr CDN 在国内被墙，已改本地打包</b>，玩家端不依赖外网 CDN。
+  </div>
+
+  <h2>三、2026 最新信息核查（逐条查证后更新）</h2>
+  <table>
+    <tr><th style="width:100px">人物</th><th style="width:90px">评级</th><th>更新内容</th></tr>
+    <tr><td class="n">杨少华</td><td>SSR 不变</td><td>补记 <b class="g">2025 年 7 月 9 日辞世，享年 94 岁</b>；补 72 岁夺全国一等奖、87 岁登春晚</td></tr>
+    <tr><td class="n">常佩业</td><td><span class="tag">SR→SSR</span></td><td>马季在东北唯一弟子、国家一级演员；补记 <b class="g">2026 年 7 月 28 日辞世，享年 76 岁</b></td></tr>
+    <tr><td class="n">贾承博</td><td>SR 不变</td><td>补记 <b class="g">2025 年 11 月 26 日辞世</b>；常佩业次日发文「下辈子还做搭档」</td></tr>
+    <tr><td class="n">杨振华</td><td>SSR 不变</td><td>简介重写（吉他相声开创者、首家私人相声团、非遗传承人）；补记 <b class="g">2026 年 1 月辞世，享年 90 岁</b></td></tr>
+    <tr><td class="n">陈涌泉</td><td><span class="tag">SR→SSR</span></td><td>清门后人、2016 中国文联终身成就曲艺艺术家；补记 <b class="g">2024 年 4 月 14 日辞世，享年 92 岁</b></td></tr>
+    <tr><td class="n">李建华</td><td><span class="tag">R→SR</span></td><td>唐杰忠弟子、李金斗搭档、「马大姐夫」；补记 <b class="g">2023 年 4 月 28 日病逝，享年 67 岁</b></td></tr>
+    <tr><td class="n">刘文步</td><td>SSR 不变</td><td>简介重写（「刘坏水」、太平歌词冠绝津门）；补记 <b class="g">2018 年 9 月辞世，享年 82 岁</b></td></tr>
+  </table>
+
+  <h2>四、校验与测试</h2>
+  <table>
+    <tr><th style="width:170px">检查项</th><th>结果</th></tr>
+    <tr><td class="n">数据规模</td><td>ACTORS 867 · PAIRS 69 · MASTERS 101；零重名、零引用缺失</td></tr>
+    <tr><td class="n">云端端到端（线上真域名）</td><td>云初始化 → 申卡查重拦截 → 云端提交 → 审核台列表 → 通过/驳回写云端 → 测试数据清理，全链路通过，无 JS 错误</td></tr>
+    <tr><td class="n">离线单文件</td><td>已同步重新合并（1,438,257 字节，SDK 已内联，外部引用 0）</td></tr>
+  </table>
+  <div class="note">数据安全：申卡/勘误为匿名写入，待审核内容（含联系方式）仅作者密钥可读；老存档不受影响。</div>
+  <div class="ft">笑林集卡 · 相声人物志 · 鸡翅专用交付卡</div>
+</div>
+</body>
+</html>

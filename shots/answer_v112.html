@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+  body{margin:0;padding:0;background:#f2e8d5;font-family:"Kaiti SC","STKaiti","KaiTi",serif;color:#3a2a16;-webkit-font-smoothing:antialiased}
+  .page{max-width:880px;margin:0 auto;padding:34px 38px}
+  .hero{background:linear-gradient(165deg,#fffdf5,#f8ecd2);border-radius:22px;padding:30px 34px;box-shadow:0 14px 40px -14px #a0805055,inset 0 0 0 1px #e6d5ac;margin-bottom:22px}
+  h1{margin:0 0 8px;font-size:27px;letter-spacing:3px;color:#7a2b20}
+  .sub{font-size:13px;color:#8a7a62;letter-spacing:1px}
+  .card{background:#fffdf8;border-radius:18px;padding:22px 26px;box-shadow:0 10px 30px -12px #a0805044,inset 0 0 0 1px #e6d8b8;margin-bottom:20px}
+  h2{margin:0 0 12px;font-size:18px;color:#7a2b20;letter-spacing:2px;display:flex;align-items:center;gap:8px}
+  h2 .tag{font-size:11px;background:#9e2b20;color:#fff;padding:2px 9px;border-radius:9px;letter-spacing:1px}
+  h2 .grn{background:#2e7d54} h2 .blu{background:#2a5fb0} h2 .org{background:#c9862a}
+  p{font-size:13.5px;line-height:1.9;margin:6px 0}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;margin:10px 0}
+  th{background:#f5e9c8;color:#5a3a08;padding:8px 10px;text-align:left;border:1px solid #e0d2b6;font-size:12px;letter-spacing:1px}
+  td{padding:8px 10px;border:1px solid #e6d8b8;line-height:1.7;vertical-align:top}
+  tr:nth-child(even) td{background:#fbf7ec}
+  .code{font-family:Consolas,monospace;font-size:12px;background:#f5eeda;border:1px solid #e0d2b6;border-radius:6px;padding:2px 7px;color:#7a4a00;word-break:break-all}
+  .note{font-size:12px;color:#9a8a72;line-height:1.8;background:#fbf4e2;border-radius:10px;padding:10px 14px;border:1px solid #e6d8b8;margin-top:10px}
+  .warn{background:#fbf3dd;border-color:#e6d08a;color:#7a5212}
+  b.r{color:#9e2b20} b.g{color:#2e7d54}
+  ul{margin:6px 0;padding-left:20px}
+  li{font-size:13px;line-height:1.9}
+  .foot{text-align:center;font-size:12px;color:#a09078;letter-spacing:2px;padding:14px 0 26px}
+</style>
+</head>
+<body><div class="page">
+
+<div class="hero">
+  <h1>v9.29 上线 · 审看台分类筛选板块 + 重复卡清查</h1>
+  <div class="sub">链接不变：https://xiangsheng-cards.app.workbuddy.host/?sharecode=DGZL52ZCWR · 回归 21/21 全绿 · 线上验证 0 报错</div>
+</div>
+
+<div class="card">
+  <h2><span class="tag">① 按你要的</span>分类筛选板块（批量按钮已撤）</h2>
+  <p>「观众勘误」栏改为<b>两行筛选 chips</b>，各带实时数量，金色选中态：</p>
+  <table>
+    <tr><th>筛选行</th><th>选项</th></tr>
+    <tr><td><b>状态</b></td><td>全部 300 · <b>未审 62</b> · 已审·通过 211 · 已审·驳回 27</td></tr>
+    <tr><td><b>类型</b></td><td>全部类型 · 勘误 · 申卡（可任意组合，如「未审×申卡」只看待审的申卡）</td></tr>
+  </table>
+  <p>批量按钮和复选框全部撤掉。单条「通过/驳回」也升级成回执弹窗（带云端核实），不再是干巴巴的 toast。</p>
+</div>
+
+<div class="card">
+  <h2><span class="tag grn">② bug 审查</span>抓到并修掉 4 处</h2>
+  <table>
+    <tr><th>#</th><th>问题</th><th>根因</th><th>修复</th></tr>
+    <tr><td>1</td><td><b class="r">阎鹤祥两张同 key 卡</b>（抽卡权重翻倍）</td><td>data.js 里一直有张错字卡「闫鹤祥」；审查站勘误「闫写错」把它改名阎鹤祥，和正卡撞车</td><td>删错字卡 + 删该条 override + 存档自动迁移（抽过的闫鹤祥并入阎鹤祥，不吞卡）</td></tr>
+    <tr><td>2</td><td><b class="r">我的变变变出现 2022/2023 两条</b></td><td>2022 条目错年——央视网证实《我的变·变、变》是 <b>2023</b> 春晚，2022 年实际是姜昆、戴志诚《欢乐方言》</td><td>2022 条目改为《欢乐方言》（key 不变，不伤存档）</td></tr>
+    <tr><td>3</td><td>改名会撞名</td><td>发布器没有重名校验，改完才发现重复</td><td>防退化：改名与其他现有卡重名时直接拦截提示</td></tr>
+    <tr><td>4</td><td>历史测试残留</td><td>前几轮测试在云表里留了测试申请</td><td>已全部清除，测试脚本自带「[测试勿审]」隔离标记，跑完即删</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2><span class="tag blu">③ 重复卡清查结果</span>全库 1251 张逐一对过</h2>
+  <table>
+    <tr><th>类别</th><th>数量</th><th>名单</th><th>判定</th></tr>
+    <tr><td>真重复（已修）</td><td>2</td><td>闫/阎鹤祥、2022 我的变变变</td><td><b class="g">✓ 已修复上线</b></td></tr>
+    <tr><td>搭档卡 + 师徒卡</td><td>3 组</td><td>马季·赵炎、奇志·大兵、常宝华·常贵田</td><td>同名 SR，一边是 duo 搭档卡、一边是 master 师徒卡</td></tr>
+    <tr><td>春晚卡 + 作品卡</td><td>12 组</td><td>宇宙牌香烟、五官争功、电梯奇遇、特大新闻、着急、巧立名目、点子公司、最差先生、明天会更好、我忍不了、妙言趣语、生活趣谈</td><td>同名，一边是春晚系列 SR、一边是新相声作品 R，年代/介绍不同</td></tr>
+    <tr><td>同一作品双版本</td><td>1 组</td><td>揭瓦（传统版 / 德云社版，均为 R）</td><td>两个改编版本并存</td></tr>
+  </table>
+  <div class="note warn"><b>要你拍板：</b>后三类严格说不是「重复 bug」，是双收录设计——比如《宇宙牌香烟》既有 1984 春晚现场卡、又有作品收录卡。但观众在图鉴里看到两个一模一样的名字确实容易误会。三个方案：<b>① 保留</b>（当彩蛋）；<b>② 改名区分</b>（如「宇宙牌香烟·1984春晚」「揭瓦·德云社版」）；<b>③ 下架一边</b>。你选哪个我批量处理，改名方案我可以一次改完不会伤存档（key 不动只改显示名）。</div>
+</div>
+
+<div class="card">
+  <h2><span class="tag org">验证</span>线上实测</h2>
+  <ul>
+    <li>筛选 chips 线上渲染正常（全部300/未审62/已审·通过211/已审·驳回27），批量按钮确认移除</li>
+    <li>全库运行时扫描：同 key 重复 <b class="g">0</b>；阎鹤祥 1 张；《我的变变变》仅 2023 一条 + 《欢乐方言》2022 一条</li>
+    <li>存档迁移验证通过：老玩家抽过的「闫鹤祥」自动并入「阎鹤祥」，不吞卡</li>
+    <li>21/21 回归 + 密码门回归全绿，0 报错</li>
+  </ul>
+</div>
+
+<div class="foot">笑林集卡 · v9.29 · 重复清零，图鉴清爽</div>
+</div></body>
+</html>

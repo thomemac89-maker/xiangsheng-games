@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei",sans-serif;background:#f5f1e8;color:#2b2016;width:880px;padding:36px 40px}
+h1{font-size:26px;color:#7a4a00;margin-bottom:6px;font-family:"KaiTi","STKaiti",serif}
+.sub{font-size:13px;color:#8a7a62;margin-bottom:24px}
+.card{background:#fffdf8;border:1px solid #e0d5be;border-radius:14px;padding:20px 24px;margin-bottom:18px;break-inside:avoid}
+.card h2{font-size:17px;color:#8a5a00;margin-bottom:12px;font-family:"KaiTi","STKaiti",serif;border-left:4px solid #e0a544;padding-left:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#f2ecdf;color:#6b5a3a;padding:8px 10px;text-align:left;font-weight:700}
+td{padding:8px 10px;border-bottom:1px solid #efe8d8;vertical-align:top}
+tr:last-child td{border-bottom:none}
+.ul{font-size:13.5px;line-height:2}
+.ul b{color:#8a5a00}
+.hi{color:#b8281e;font-weight:700}
+.ok{color:#2e7d54;font-weight:700}
+.warn{color:#b5651d;font-weight:700}
+.link{font-size:15px;font-weight:800;color:#7a4a00;background:#fdf3dd;border:1px solid #e0c98a;border-radius:10px;padding:10px 14px;display:inline-block;margin-top:6px;word-break:break-all}
+.code{font-family:Consolas,monospace;background:#f2ecdf;padding:2px 8px;border-radius:5px;font-size:14px;font-weight:800;color:#8a3a00;border:1px solid #d8bf8a}
+.q{background:#fff8e6;border:1px solid #e8d29a;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.9}
+.page{page-break-after:always}
+.badge{display:inline-block;background:#b8281e;color:#fff;border-radius:8px;padding:3px 12px;font-size:12px;font-weight:700;margin-left:8px}
+.danger{background:#fbece8;border:1px solid #e8b9ac;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.9}
+.good{background:#eef7ef;border:1px solid #b8d9bd;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.9}
+.small{font-size:12px;color:#8a7a62;line-height:1.8}
+</style>
+</head>
+<body>
+
+<div class="card">
+<h1>谱系图重做 · 无限画布版<span class="badge">未上线</span></h1>
+<div class="sub">2026-12-03 00:15 · 只改本地 <span class="code">shots/lineage.html</span> · 线上仍是旧版，等你发话再部署</div>
+<div class="q"><b>这次解决的核心问题：</b>旧版是「自动排版 + 固定连线」，节点不能动，所以线永远不跟人走，界面也像一张僵硬的家谱表。新版改成 <b>AI 视频无限画布</b> 那套：人随便拖，线实时吸附跟着走，长按出菜单，从卡片边缘小圆点拉线就能连关系。</div>
+</div>
+
+<div class="card">
+<h2>① 交互改了什么</h2>
+<table>
+<tr><th style="width:26%">能力</th><th>旧版</th><th>新版</th></tr>
+<tr><td>节点位置</td><td>程序自动算树状坐标，人不能动</td><td class="ok">自由拖动，坐标存本机，刷新不丢</td></tr>
+<tr><td>连线</td><td>固定贝塞尔，排版一次定死</td><td class="ok">从卡片边缘智能选锚点，拖人时逐帧重算，线始终连着人</td></tr>
+<tr><td>建关系</td><td>只能填表单</td><td class="ok">从卡片小圆点拖到另一张卡 → 选关系类型 → 提交待定</td></tr>
+<tr><td>删关系</td><td>没有</td><td class="ok">长按卡片出「删关系」，或点线直接删</td></tr>
+<tr><td>改关系</td><td>没有</td><td class="ok">点线弹出 4 种关系一键改（师承/代拉/跳门/清门）</td></tr>
+<tr><td>长按卡片</td><td>没有</td><td class="ok">径向菜单：详情 / 拉线 / 删关系 / 聚焦</td></tr>
+<tr><td>整理</td><td>无</td><td class="ok">「⌘ 整理」按辈分自动排一次，排完仍可手动拖</td></tr>
+<tr><td>手机</td><td>卡片被裁到屏外</td><td class="ok">全貌完整可见，锚点常显，双指/＋ 放大，图例默认折叠</td></tr>
+</table>
+<div class="ul" style="margin-top:12px"><b>朱绍文 / 阿彦涛 / 沈春和</b>：云端那条把阿彦涛标成「师承」的 seed 已改成 <b>代拉师弟</b>，三人现在同排平辈，蓝线相连。<br><b>堆叠功能</b>按你说的先放一边，没做。</div>
+</div>
+
+<div class="card">
+<h2>② 视觉</h2>
+<div class="ul">
+<b>背景：</b>深墨蓝星点网格，随画布平移缩放，带暗角。<br>
+<b>卡片：</b>104×146 竖版卡，稀有度描边 + 外发光，朱绍文为 UR 特殊金框，底部姓名压暗渐变。<br>
+<b>连线：</b>四种颜色分关系，实线=已固定、虚线=待定流动动画，带辉光；悬停加粗。<br>
+<b>侧栏/顶栏/按钮：</b>玻璃拟态，金色细边，长按径向菜单带弹出动画。<br>
+<b>关系标签：</b>桌面显示在线上，手机上隐藏（太小反而乱），点线可看详情。
+</div>
+<div class="small" style="margin-top:10px">截图：<span class="code">lin_v2_initial.png</span>（桌面全貌）、<span class="code">lin_v2_drag.png</span>（拖动后线跟随）、<span class="code">lin_v2_radial.png</span>（长按菜单）、<span class="code">lin_v2_linkpicker.png</span>（拉线建关系）、<span class="code">lin_v2_mobile.png</span>（手机）。</div>
+</div>
+
+<div class="card">
+<h2>③ 验证结果（本地实测，0 报错）</h2>
+<table>
+<tr><th>检查项</th><th>结果</th></tr>
+<tr><td>云端读取 7 条关系 / 8 个人物 / 7 条线</td><td class="ok">通过</td></tr>
+<tr><td>阿彦涛、沈春和均为 <span class="code">daila</span>（代拉平辈）</td><td class="ok">通过</td></tr>
+<tr><td>拖动朱绍文后，连线 path 实时变化且坐标已存本机</td><td class="ok">通过</td></tr>
+<tr><td>长按卡片弹出 4 项径向菜单</td><td class="ok">通过</td></tr>
+<tr><td>从沈春和拉线到范有缘，关系选择弹层正常</td><td class="ok">通过</td></tr>
+<tr><td>点线可改关系 / 删除 / 投票</td><td class="ok">通过</td></tr>
+<tr><td>手机 390×844：8 张卡全在屏内，无遮挡</td><td class="ok">通过</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>④ 还没做 / 需要你拍板</h2>
+<div class="danger">
+<b>1. 删除目前是「本机移除」，云端没真删。</b>表上没开 DELETE 策略，也没删关系函数；现在点删除会先在本地隐藏，提示「云端待同步」。要真删需要我建一个受控的删除函数（只允许删自己提交的，或任何人可删——你定）。<br><br>
+<b>2. 堆叠功能</b>按你说的先放一边。<br><br>
+<b>3. 上线</b>：你没发话，我没动线上。要发就说一声，我把新版同步到部署目录并验证。
+</div>
+</div>
+
+</body>
+</html>

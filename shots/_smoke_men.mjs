@@ -1,0 +1,18 @@
+import { createRequire } from 'module';
+const require = createRequire('file:///C:/Users/12464/.workbuddy/binaries/node/workspace/node_modules/playwright-core/index.js');
+const { chromium } = require('playwright-core');
+const b=await chromium.launch({channel:'msedge',headless:true});
+const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+await p.goto('http://127.0.0.1:4173/lineage.html',{waitUntil:'load'});
+await p.evaluate(()=>localStorage.setItem('lin_pass','1'));
+await p.reload({waitUntil:'load'}); await p.waitForTimeout(4000);
+await p.click('#viewSeg button[data-v="canvas"]'); await p.waitForTimeout(1200);
+const before=await p.evaluate(()=>({n:document.querySelectorAll('.node').length, sc:window.scale}));
+const chip=await p.$$('.menChip,.menSeg button');
+console.log('chips:', await p.$$eval('.menChip,.menSeg button',bs=>bs.map(x=>x.textContent.trim())));
+await p.click('.menChip:has-text("朱门"), .menSeg button:has-text("朱门")').catch(async()=>{await p.evaluate(()=>{const b=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()==='朱门');b&&b.click()})});
+await p.waitForTimeout(1500);
+const after=await p.evaluate(()=>({n:document.querySelectorAll('.node').length, sc:window.scale, w:(document.querySelector('.node')||{}).offsetWidth}));
+console.log('before',before,'after',after);
+await p.screenshot({path:'_men_zhu.png'});
+await b.close();

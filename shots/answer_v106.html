@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei",sans-serif;background:#f5f1e8;color:#2b2016;width:880px;padding:36px 40px}
+h1{font-size:26px;color:#7a4a00;margin-bottom:6px;font-family:"KaiTi","STKaiti",serif}
+.sub{font-size:13px;color:#8a7a62;margin-bottom:24px}
+.card{background:#fffdf8;border:1px solid #e0d5be;border-radius:14px;padding:20px 24px;margin-bottom:18px;break-inside:avoid}
+.card h2{font-size:17px;color:#8a5a00;margin-bottom:12px;font-family:"KaiTi","STKaiti",serif;border-left:4px solid #e0a544;padding-left:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#f2ecdf;color:#6b5a3a;padding:8px 10px;text-align:left;font-weight:700}
+td{padding:8px 10px;border-bottom:1px solid #efe8d8;vertical-align:top}
+tr:last-child td{border-bottom:none}
+.ul{font-size:13.5px;line-height:2}
+.ul b{color:#8a5a00}
+.hi{color:#b8281e;font-weight:700}
+.ok{color:#2e7d54;font-weight:700}
+.warn{color:#b5651d;font-weight:700}
+.link{font-size:15px;font-weight:800;color:#7a4a00;background:#fdf3dd;border:1px solid #e0c98a;border-radius:10px;padding:10px 14px;display:inline-block;margin-top:6px;word-break:break-all}
+.code{font-family:Consolas,monospace;background:#f2ecdf;padding:2px 8px;border-radius:5px;font-size:14px;font-weight:800;color:#8a3a00;border:1px solid #d8bf8a}
+.q{background:#fff8e6;border:1px solid #e8d29a;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.9}
+.page{page-break-after:always}
+.badge{display:inline-block;background:#7a4a00;color:#fff;border-radius:8px;padding:3px 12px;font-size:12px;font-weight:700;margin-left:8px}
+.danger{background:#fbece8;border:1px solid #e8b9ac;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.9}
+.good{background:#eef7ef;border:1px solid #b8d9bd;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.9}
+</style>
+</head>
+<body>
+
+<div class="card">
+<h1>相声卡牌 v9.27 · 相声谱系图（万人共建）<span class="badge">已上线</span></h1>
+<div class="sub">2026-12-02 00:05 · 全新独立页面 · 大树状谱系 · 抽到才能接入 · 待定满 2 认可自动固定 · 异色关系线 + 图层 · 手机友好</div>
+<div class="link">谱系页：https://xiangsheng-cards.app.workbuddy.host/lineage.html?sharecode=DGZL52ZCWR</div>
+<div class="ul" style="margin-top:8px;font-size:12px;color:#8a7a62">集卡主页卡包区上方新增「相声谱系图」横幅入口，点一下直达。链接必须带 sharecode。</div>
+</div>
+
+<div class="card">
+<h2>① 长什么样：一棵从上往下长的家谱树</h2>
+<div class="ul">
+· <b>根节点</b>：<span class="hi">穷不怕 · 朱绍文</span>（UR，真雕像照片，顶端发光）。<br>
+· <b>初始骨架</b>：他<b>代拉</b>的师弟沈春和（蓝色线），弟子阿彦涛、贫有本、富有根、徐有禄、范有缘、春长隆（金色师承线）——共 7 条关系先固定好。<br>
+· <b>之后靠大家长</b>：任意登录的网友都能往上接力，调用卡牌图片与资料，把分支越铺越大。<br>
+· <b>操控</b>：拖动空白处平移；滚轮 / 双指 / 右下 ＋－ 自由缩放；⤢ 一键回到全貌；点卡片看详情。
+</div>
+</div>
+
+<div class="card">
+<h2>② 共建规则（按你说的来）</h2>
+<table>
+<tr><th style="width:150px">规则</th><th>实现</th></tr>
+<tr><td>抽到才能用</td><td>「添一位」时，<b>师父</b>从谱系已有的人里选；<b>这一位</b>只列出<span class="hi">你本机存档里抽到过的卡</span>，没抽到的卡根本不出现在可选列表，无法直接共建。</td></tr>
+<tr><td>上传不用你确认</td><td>提交后直接进「待定」，虚线显示，不进审核台、不需要密钥。</td></tr>
+<tr><td>网友投票</td><td>任何人点开待定关系，可投「👍 认可 / 👎 不认可」，带进度条。<b>满 2 人认可自动变实线固定</b>。</td></tr>
+<tr><td>防刷</td><td>一台设备对一条关系只能投一次（设备码存本机）；已固定的不能再投。</td></tr>
+<tr><td>跨人共享</td><td>关系、票数全部存云端 <span class="code">xs_lineage</span> 表，所有人看到的是同一张谱系图。</td></tr>
+</table>
+<div class="q" style="margin-top:12px">关系类型 4 种：<b>师承</b>（金实线）、<b>代拉师弟</b>（蓝实线）、<b>跳门</b>（粉虚线）、<b>清门</b>（红虚线）。左侧图层可单独开关每种线，也可单独开关「待定」。</div>
+</div>
+
+<div class="card">
+<h2>③ 手机 & 老年人适配</h2>
+<div class="ul">
+· 手机上左侧图例默认折叠成一个 <b>⚒</b> 小按钮，点开才展开，不挡谱系。<br>
+· 缩放按钮 <b>50px</b> 大圆钮，顶栏按钮也加大；支持双指缩放与拖动。<br>
+· 手机上卡片保持可读大小（不被压成小条），超出屏幕的部分拖动查看。<br>
+· 全程大字号、高对比金/白字，操作就三步：拖动、点卡、投票。
+</div>
+</div>
+
+<div class="card page">
+<h2>④ 技术落点 & 验收</h2>
+<table>
+<tr><th style="width:160px">项目</th><th>说明</th></tr>
+<tr><td>独立页面</td><td><span class="code">lineage.html</span>（约 32KB），与集卡主页分离、更干净；复用同一套 data.js / photos.js / 云 SDK 与本机存档。</td></tr>
+<tr><td>云端表</td><td>新建 <span class="code">xs_lineage</span>：parent_key / child_key / rel / status / yes / no / voters / owner / note。RLS：所有人可读、提交只能写待定；写入与投票走服务端函数。</td></tr>
+<tr><td>投票函数</td><td><span class="code">xs_lin_vote</span> 服务端原子计数，防重复投票、满 2 自动固定；<span class="code">xs_lin_add</span> 服务端校验自环与重复关系。</td></tr>
+<tr><td>验收</td><td>本地 + 线上全过：7 骨架 / 8 节点渲染、图层开关、缩放、详情弹层、云端加关系、双设备投票自动固定、重复投票被拒、手机 390px 可用、<span class="ok">无 JS 报错</span>。</td></tr>
+</table>
+<div class="danger" style="margin-top:12px">
+<span class="hi">说明一句</span>：谱系页是<b>独立文件</b>。线上点主页横幅直接进；单文件离线版要把 <span class="code">lineage.html</span> 和主 HTML 放在同一个文件夹里，点入口才能打开。
+</div>
+</div>
+
+<div class="card">
+<h2>⑤ 两件仍等你拍板的小事（沿用上轮）</h2>
+<div class="ul">
+1. 名票按代码实数仍是 <b>16 张</b>（多出的是穆岩），要真变 15 我得降她回 SR。<br>
+2. 薄浩文：公开资料都写「薄浩文」，本次保留；要换写法给我准确字。
+</div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei",sans-serif;background:#f5f1e8;color:#2b2016;width:880px;padding:36px 40px}
+h1{font-size:26px;color:#7a4a00;margin-bottom:6px;font-family:"KaiTi","STKaiti",serif}
+.sub{font-size:13px;color:#8a7a62;margin-bottom:24px}
+.card{background:#fffdf8;border:1px solid #e0d5be;border-radius:14px;padding:20px 24px;margin-bottom:18px}
+.card h2{font-size:17px;color:#8a5a00;margin-bottom:12px;font-family:"KaiTi","STKaiti",serif;border-left:4px solid #e0a544;padding-left:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#f2ecdf;color:#6b5a3a;padding:8px 10px;text-align:left;font-weight:700}
+td{padding:8px 10px;border-bottom:1px solid #efe8d8;vertical-align:top}
+tr:last-child td{border-bottom:none}
+.ul{font-size:13.5px;line-height:2}
+.ul b{color:#8a5a00}
+.hi{color:#b8281e;font-weight:700}
+.ok{color:#2e7d54;font-weight:700}
+.warn{color:#b5651d;font-weight:700}
+.link{font-size:15px;font-weight:800;color:#7a4a00;background:#fdf3dd;border:1px solid #e0c98a;border-radius:10px;padding:10px 14px;display:inline-block;margin-top:6px;word-break:break-all}
+.pill{display:inline-block;background:#eef4ee;color:#367a54;border:1px solid #bcd8c4;border-radius:20px;padding:3px 12px;font-size:12px;font-weight:700;margin:2px 4px 2px 0}
+.no{background:#fbece8;color:#b0452f;border-color:#e8c0b4}
+.q{background:#fff8e6;border:1px solid #e8d29a;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.9}
+.code{font-family:Consolas,monospace;background:#f2ecdf;padding:1px 6px;border-radius:4px;font-size:12.5px}
+</style>
+</head>
+<body>
+<h1>相声卡牌 v9.23 · 卡面重做 / 360° 拖拽 / 全包连开</h1>
+<div class="sub">2026-12-02 晚 · 已上线并线上回归 · 本地 + 线上关键路径全过 · 审查站数据已拉取</div>
+
+<div class="card">
+<h2>🔗 访问链接（不变）</h2>
+<div class="link">https://xiangsheng-cards.app.workbuddy.host/?sharecode=DGZL52ZCWR</div>
+<div class="ul" style="margin-top:8px;font-size:12px;color:#8a7a62">必须带 sharecode，裸域名 403。老存档不丢；公告升级为 v9.23。</div>
+</div>
+
+<div class="card">
+<h2>🛠 本轮 6 项修复</h2>
+<table>
+<tr><th style="width:150px">问题</th><th>处理与验证</th></tr>
+<tr><td><b>票友 15 / 16 格</b></td><td>「后天也不能努力」仍为兑换码专属：<span class="code">KILUKIYA</span> 不进随机池、不进默认图鉴；<b>全收集、重铸、「名票全邀」成就统一按动态口径</b>计算（有码多 1 格）。<span class="warn">⚠ 数量还有 1 张出入，见下方待确认。</span></td></tr>
+<tr><td><b>卡面质感</b></td><td>重做 CSS 3D：<b>斜向塑封反光带 + 4 层卡边厚度 + 内阴影 + translateZ 分层</b>；卡包加塑料膜反光、锯齿撕口。图片在上、介绍在下，已截图核验顺序正确（art 80px / info 282px）、无错位。</td></tr>
+<tr><td><b>360° 翻转</b></td><td>抽到大卡的界面<b>按住卡片左右拖动可整圈旋转</b>（实测 0° → 85°），上下轻微俯仰；详情页同样可拖拽。轻点仍可翻面，拖完不会误触进详情。</td></tr>
+<tr><td><b>其他包连开</b></td><td>所有卡包（经典/闪卡/三连/五连/十连等）统一「开一包 / ×N 连开」，不再逐张点。实测三连包 ×5 = 15 张正常结算。</td></tr>
+<tr><td><b>多照片封面/查看</b></td><td>点缩略图<b>弹大图查看器</b>，弹层里可把任意一张设为封面；封面本地保存。修掉详情页重复挂载导致卡片错位的 bug。</td></tr>
+<tr><td><b>公告/说明</b></td><td>v9.23 公告、玩法说明同步；含免责声明（仅供娱乐、用户上传、非官方、侵权联系删除）。</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>🚨 需要你拍板：名票到底是 15 还是 16？</h2>
+<div class="q">
+你说「大家都是 15 个，只有兑换码才是 16」。我按代码实际查了一遍：<b>X 级名票共 17 张</b>，排除「后天也不能努力」后<b>还是 16 张</b>，不是 15。<br>
+多出来的是 <b>「穆岩」（天津相声广播女主播）</b>——她在之前的勘误里是你<b>明确要求升成 X</b> 的，所以我没擅自动她。<br>
+<b>两个选择：</b>① 指定再排除哪一张；② 确认把穆岩降回 SR，这样正好 15 / 有码 16。<br>
+你回一句我就改，不回我就先按现在 16 的口径跑着。
+</div>
+</div>
+
+<div class="card">
+<h2>👮 审查站信息（你要的）</h2>
+<div class="link">https://xiangsheng-cards.app.workbuddy.host/?sharecode=DGZL52ZCWR#admin</div>
+<div class="ul" style="margin-top:10px">
+密钥：<span class="code">jiachi2026</span>　·　无需 Agent，你直接看意见 → 通过/驳回 → 改介绍/人名/评级/标签/加卡 → 实时上线
+</div>
+<table style="margin-top:10px">
+<tr><th>云端反馈</th><th>数量</th><th>云端改动（overrides）</th><th>数量</th></tr>
+<tr><td>总投稿</td><td><b>239</b></td><td>总改动</td><td><b>81</b></td></tr>
+<tr><td>待审 pending</td><td><span class="hi">45</span>（id 201–245）</td><td>演员资料 actor</td><td>27</td></tr>
+<tr><td>已通过 pass</td><td>169</td><td>照片图集 photos</td><td>39</td></tr>
+<tr><td>已驳回 rej</td><td>25</td><td>新增卡 add</td><td>9</td></tr>
+<tr><td></td><td></td><td>师徒/搭档/删除/作品</td><td>2 / 1 / 2 / 1</td></tr>
+</table>
+<div class="ul" style="margin-top:10px;font-size:12.5px;color:#8a7a62">
+最近待审：240 朱元（资料）、241 周一凡（资料）、242 史记-10（照片）、243 马三立（照片）、244 金霏·陈曦（照片）、245 宇智波冷兔（照片）。
+</div>
+</div>
+
+<div class="card">
+<h2>💡 关于「很逼真的建模」——我的判断</h2>
+<div class="ul">
+这版是<b>纯 CSS 3D 塑封</b>：高光、厚度、分层、拖拽旋转都不吃性能，也不增加包体。<br>
+它<b>不是真 3D 模型</b>。要做到你说的「很逼真的建模」级别，得用 AI 生成一张 3D 渲染卡包贴图当底图——但那样翻转时只是平面贴图，交互会变假、体积也会涨。<br>
+<b>我的建议：</b>先留这版（能转、顺滑、不卡）；如果你看实机还觉得不够真，我下一版单独换贴图方案，不动其他逻辑。
+</div>
+</div>
+
+<div class="card" style="text-align:center;color:#9a8a72;font-size:12px">
+鸡翅 · 本轮全部改动已同步线上 · 有出入的地方我上面直说了，没一味照办
+</div>
+</body>
+</html>

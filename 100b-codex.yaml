@@ -1,0 +1,42 @@
+- generic [ref=e2]:
+  - banner [ref=e3]
+  - main [ref=e4]:
+    - region [ref=e115]:
+      - heading "图鉴" [level=2] [ref=e116]
+      - paragraph [ref=e117]: 已收录 1 张卡 · 0 张已收藏
+      - generic [ref=e118]:
+        - button "全部" [pressed] [ref=e119] [cursor=pointer]
+        - button "已收藏" [ref=e120] [cursor=pointer]
+      - generic [ref=e121]:
+        - button "N" [ref=e122] [cursor=pointer]
+        - button "R" [ref=e123] [cursor=pointer]
+        - button "SR" [ref=e124] [cursor=pointer]
+        - button "SSR" [ref=e125] [cursor=pointer]
+        - button "UR" [ref=e126] [cursor=pointer]
+      - article [ref=e128]:
+        - button "暖鹭·娜莎 东非 · 28岁" [ref=e129] [cursor=pointer]:
+          - generic [ref=e132]:
+            - strong [ref=e133]: 暖鹭·娜莎
+            - generic [ref=e134]: 东非 · 28岁
+        - generic:
+          - generic: NO. 02457386348
+          - button "N 11，查看卡片排名" [ref=e135] [cursor=pointer]:
+            - text: "N"
+            - strong [ref=e136]: "11"
+        - button "收藏档案" [ref=e137] [cursor=pointer]
+  - contentinfo [ref=e14]:
+    - navigation "入口" [ref=e140]:
+      - button "主页" [ref=e141] [cursor=pointer]
+      - button "图鉴" [ref=e142] [cursor=pointer]
+      - button "奖杯" [ref=e143] [cursor=pointer]
+    - generic [ref=e15]:
+      - generic [ref=e16]:
+        - button "关于" [ref=e17] [cursor=pointer]
+        - button "语言" [ref=e18] [cursor=pointer]:
+          - img [aria-hidden]:
+            - generic: 文
+          - generic: 简体中文
+      - paragraph [ref=e144]:
+        - text: 已开启
+        - strong [ref=e145]: "1"
+        - text: 包

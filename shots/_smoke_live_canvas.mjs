@@ -1,0 +1,16 @@
+import { createRequire } from 'module';
+const require = createRequire('file:///C:/Users/12464/.workbuddy/binaries/node/workspace/node_modules/playwright-core/index.js');
+const { chromium } = require('playwright-core');
+const b=await chromium.launch({channel:'msedge',headless:true});
+const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+await p.goto('https://xiangsheng-cards.app.workbuddy.host/lineage.html?sharecode=DGZL52ZCWR',{waitUntil:'load'});
+await p.evaluate(()=>localStorage.setItem('lin_pass','1'));
+await p.reload({waitUntil:'load'}); await p.waitForTimeout(4500);
+const text=await p.evaluate(()=>({rows:document.querySelectorAll('.treeRow').length,on:(document.querySelector('#viewSeg button.on')||{}).dataset?.v}));
+await p.click('#viewSeg button[data-v="canvas"]'); await p.waitForTimeout(1600);
+const cv=await p.evaluate(()=>{const ns=[...document.querySelectorAll('.node')];const r=ns.map(n=>n.getBoundingClientRect());
+ return {nodes:ns.length, inView:r.filter(x=>x.left>=-5&&x.right<=innerWidth+5).length, minL:Math.min(...r.map(x=>x.left)),maxR:Math.max(...r.map(x=>x.right))}});
+console.log('文字视图:',text);
+console.log('总谱视图:',cv);
+await p.screenshot({path:'_live_canvas_fixed.png'});
+await b.close();

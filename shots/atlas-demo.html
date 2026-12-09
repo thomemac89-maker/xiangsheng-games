@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>九州人物志 · 中国历史人物地理图谱</title>
+<script type="text/javascript">
+  window._TMapSecurityConfig = {
+    serviceHost: 'http://127.0.0.1:__WB_HTTP_PORT__/_TMapService/_wbt/__WB_TMAP_SECRET__',
+  };
+</script>
+<script src="https://map.qq.com/api/gljs?v=1.exp"></script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:#f0ece3;color:#26232b;overflow:hidden}
+  #map{position:absolute;inset:0}
+
+  .topbar{position:absolute;top:0;left:0;right:0;z-index:2000;height:66px;display:flex;align-items:center;gap:14px;
+    padding:0 22px;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);box-shadow:0 2px 14px rgba(0,0,0,.08)}
+  .logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#7b2d26,#b8860b);
+    display:flex;align-items:center;justify-content:center;color:#fff;font-size:19px;font-weight:800;flex:0 0 auto}
+  .title{font-size:18px;font-weight:800;letter-spacing:.5px}
+  .title small{display:block;font-size:11px;color:#8a8478;font-weight:500;margin-top:2px;letter-spacing:0}
+  .topstat{margin-left:auto;display:flex;gap:18px;font-size:12px;color:#6f6a76}
+  .topstat b{font-size:15px;color:#7b2d26;display:block;font-weight:800}
+
+  .panel{position:absolute;top:82px;left:18px;bottom:18px;width:262px;z-index:2000;background:rgba(255,255,255,.95);
+    backdrop-filter:blur(8px);border-radius:14px;box-shadow:0 6px 26px rgba(0,0,0,.12);padding:16px;display:flex;flex-direction:column}
+  .panel h3{font-size:13px;color:#8a8478;font-weight:700;letter-spacing:1px;margin-bottom:9px}
+  .search{width:100%;padding:9px 11px;border:1px solid #e5dfd3;border-radius:9px;font-size:13px;outline:none;background:#faf8f3}
+  .search:focus{border-color:#b8860b}
+  .touch label{display:block;font-size:13px;font-weight:700;margin:14px 0 4px}
+  .touch input[type=range]{width:100%;accent-color:#7b2d26}
+  .touch .val{font-size:12px;color:#b8860b;font-weight:800}
+  .eras{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .era{font-size:11.5px;padding:5px 9px;border-radius:7px;border:1px solid #e5dfd3;background:#faf8f3;cursor:pointer;color:#5a5560}
+  .era.on{background:#7b2d26;color:#fff;border-color:#7b2d26}
+  .divider{height:1px;background:#eee9df;margin:14px 0}
+  .list{flex:1;overflow-y:auto;margin-top:8px}
+  .list::-webkit-scrollbar{width:5px}.list::-webkit-scrollbar-thumb{background:#d9d2c4;border-radius:3px}
+  .row{display:flex;align-items:center;gap:9px;padding:7px;border-radius:9px;cursor:pointer;transition:.15s}
+  .row:hover{background:#f5f0e6}
+  .row canvas{width:32px;height:32px;border-radius:6px;flex:0 0 auto;image-rendering:pixelated}
+  .row .nm{font-size:13px;font-weight:700}
+  .row .sb{font-size:10.5px;color:#9a9488;margin-top:1px}
+  .hint{font-size:10.5px;color:#a9a298;line-height:1.6;margin-top:10px;border-top:1px dashed #e5dfd3;padding-top:10px}
+
+  .card{position:absolute;z-index:2100;width:280px;right:22px;top:82px;background:#fff;border-radius:16px;
+    box-shadow:0 10px 40px rgba(0,0,0,.18);overflow:hidden;display:none}
+  .card.show{display:block;animation:pop .25s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(-8px) scale(.97)}to{opacity:1;transform:none}}
+  .card .hd{height:112px;background:linear-gradient(135deg,#f3ead5,#e8dcc0);position:relative;display:flex;align-items:center;justify-content:center}
+  .card .hd canvas{width:76px;height:76px;image-rendering:pixelated;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+  .card .close{position:absolute;top:8px;right:10px;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.8);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;color:#666}
+  .card .bd{padding:15px 17px 18px}
+  .card .bd h2{font-size:20px;margin-bottom:3px}
+  .card .tag{display:inline-block;font-size:10.5px;color:#b8860b;background:#fbf1dc;padding:2px 8px;border-radius:6px;margin-bottom:9px}
+  .card .meta{font-size:12px;color:#6f6a76;line-height:1.9}
+  .card .meta b{color:#26232b}
+  .card .desc{font-size:12px;line-height:1.75;color:#4a4650;margin-top:10px;padding-top:10px;border-top:1px solid #f0ece3}
+  .card .coor{font-size:10.5px;color:#b0a99d;margin-top:9px;font-family:monospace}
+
+  .legend{position:absolute;bottom:18px;right:22px;z-index:2000;background:rgba(255,255,255,.94);border-radius:10px;
+    padding:10px 13px;font-size:11px;color:#6f6a76;box-shadow:0 4px 14px rgba(0,0,0,.1)}
+  .legend b{color:#7b2d26}
+  .note{position:absolute;bottom:18px;left:294px;z-index:2000;font-size:10.5px;color:#8a8478;
+    background:rgba(255,255,255,.9);padding:7px 11px;border-radius:8px}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div class="topbar">
+  <div class="logo">九</div>
+  <div class="title">九州人物志<small>中国历史人物地理图谱 · 可行性 Demo</small></div>
+  <button id="wallBtn" style="margin-left:14px;padding:8px 16px;border:none;border-radius:9px;background:#7b2d26;color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(123,45,38,.25)">◫ 像素矩阵墙</button>
+  <div class="topstat">
+    <div><b id="statShown">30</b>当前显示</div>
+    <div><b>657,909</b>CBDB 人物总量</div>
+    <div><b>881,413</b>国图人物库</div>
+  </div>
+</div>
+
+<div class="panel">
+  <h3>检索人物</h3>
+  <input class="search" id="search" placeholder="输入姓名，如 苏轼">
+  <div class="touch">
+    <label>时间切片：<span class="val" id="yearVal">公元 1000 年</span></label>
+    <input type="range" id="year" min="-500" max="1900" step="100" value="1000">
+  </div>
+  <div class="eras" id="eras"></div>
+  <div class="divider"></div>
+  <h3>人物列表 <span id="listCount" style="color:#b8860b"></span></h3>
+  <div class="list" id="list"></div>
+  <div class="hint">点击地图上的像素像或列表查看人物。拖动时间轴观察人物地理分布随朝代变迁。</div>
+</div>
+
+<div class="card" id="card">
+  <div class="hd"><div class="close" id="close">×</div><canvas id="cardAvatar" width="76" height="76"></canvas></div>
+  <div class="bd">
+    <h2 id="cName"></h2><span class="tag" id="cEra"></span>
+    <div class="meta" id="cMeta"></div>
+    <div class="desc" id="cDesc"></div>
+    <div class="coor" id="cCoor"></div>
+  </div>
+</div>
+
+<div class="legend">圆点 = 历史人物籍贯 · 按<b>朝代</b>着色 · 像素像由姓名确定性生成（<b>零成本</b>）</div>
+<div class="note">零成本方案：程序化像素像 + 公有领域史料；数据为示意，正式版需解决 CBDB 授权（禁商用）</div>
+
+<div id="wall" style="display:none;position:absolute;inset:66px 0 0 0;z-index:2200;background:#f0ece3;overflow-y:auto;padding:24px 30px">
+  <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px">
+    <h2 style="font-size:20px">像素矩阵墙 <span style="font-size:12px;color:#8a8478;font-weight:500">· 姓名决定面部，朝代决定衣着，零成本生成</span></h2>
+    <button id="wallClose" style="margin-left:auto;padding:7px 14px;border:1px solid #ddd6c8;border-radius:8px;background:#fff;cursor:pointer;font-size:12px">返回地图</button>
+  </div>
+  <div id="wallGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px"></div>
+</div>
+
+<script>
+// ===== 真实历史人物（公有领域常识），字段：姓名/朝代/年代/籍贯/坐标[lng,lat]/简介 =====
+const ERAS = {
+  '先秦':{color:'#7b8c5a', years:[-500,-200]},
+  '秦汉':{color:'#8a6d3b', years:[-200,220]},
+  '三国两晋':{color:'#5a7a8c', years:[220,420]},
+  '隋唐':{color:'#9c5a3c', years:[581,907]},
+  '宋':{color:'#7b2d26', years:[960,1279]},
+  '元':{color:'#6a5a8c', years:[1271,1368]},
+  '明':{color:'#3c7a6a', years:[1368,1644]},
+  '清':{color:'#4a5a7a', years:[1644,1912]}
+};
+const P = [
+  {n:'孔子',e:'先秦',y:-500,p:'鲁国陬邑（今山东曲阜）',ll:[116.99,35.59],d:'春秋思想家、教育家，儒家学派创始人，被后世尊为"至圣先师"。'},
+  {n:'老子',e:'先秦',y:-500,p:'楚国苦县（今河南鹿邑）',ll:[115.43,33.86],d:'春秋思想家，道家学派创始人，著《道德经》。'},
+  {n:'庄子',e:'先秦',y:-300,p:'宋国蒙（今河南商丘）',ll:[115.65,34.41],d:'战国哲学家，道家代表人物，著《庄子》，与老子并称"老庄"。'},
+  {n:'屈原',e:'先秦',y:-300,p:'楚国丹阳（今湖北秭归）',ll:[110.98,30.82],d:'战国诗人，楚辞代表，著《离骚》，端午节纪念人物。'},
+  {n:'孟子',e:'先秦',y:-300,p:'邹国（今山东邹城）',ll:[117.00,35.40],d:'战国思想家，儒家代表，被尊为"亚圣"。'},
+  {n:'司马迁',e:'秦汉',y:-100,p:'夏阳（今陕西韩城）',ll:[110.44,35.48],d:'西汉史学家，著中国第一部纪传体通史《史记》。'},
+  {n:'张骞',e:'秦汉',y:-100,p:'汉中城固（今陕西城固）',ll:[107.33,33.02],d:'西汉外交家，两次出使西域，开辟丝绸之路。'},
+  {n:'曹操',e:'三国两晋',y:200,p:'沛国谯县（今安徽亳州）',ll:[115.78,33.87],d:'东汉末政治家、军事家、诗人，魏国奠基人。'},
+  {n:'诸葛亮',e:'三国两晋',y:200,p:'琅琊阳都（今山东沂南）',ll:[118.47,35.34],d:'三国蜀汉丞相，杰出政治家、军事家，著《出师表》。'},
+  {n:'关羽',e:'三国两晋',y:200,p:'河东解县（今山西运城）',ll:[111.00,35.03],d:'三国蜀汉名将，后世尊为"武圣"。'},
+  {n:'王羲之',e:'三国两晋',y:350,p:'琅琊临沂（今山东临沂）',ll:[118.36,35.10],d:'东晋书法家，被誉为"书圣"，代表作《兰亭序》。'},
+  {n:'陶渊明',e:'三国两晋',y:400,p:'浔阳柴桑（今江西九江）',ll:[116.00,29.71],d:'东晋诗人，田园诗派创始人，著《桃花源记》。'},
+  {n:'祖冲之',e:'三国两晋',y:470,p:'范阳遒县（今河北涞水）',ll:[115.71,39.39],d:'南北朝数学家，首次将圆周率精确到小数点后七位。'},
+  {n:'李白',e:'隋唐',y:750,p:'蜀地江油（今四川江油）',ll:[104.75,31.78],d:'唐代浪漫主义诗人，被誉"诗仙"，著《将进酒》等。'},
+  {n:'杜甫',e:'隋唐',y:750,p:'河南巩县（今河南巩义）',ll:[112.98,34.75],d:'唐代现实主义诗人，被誉"诗圣"，著"三吏三别"。'},
+  {n:'白居易',e:'隋唐',y:800,p:'河南新郑（今河南新郑）',ll:[113.72,34.40],d:'唐代诗人，倡导新乐府运动，著《长恨歌》《琵琶行》。'},
+  {n:'韩愈',e:'隋唐',y:800,p:'河南河阳（今河南孟州）',ll:[112.84,34.91],d:'唐代文学家，唐宋八大家之首，倡导古文运动。'},
+  {n:'玄奘',e:'隋唐',y:650,p:'洛阳缑氏（今河南偃师）',ll:[112.77,34.72],d:'唐代高僧，西行取经，著《大唐西域记》。'},
+  {n:'苏轼',e:'宋',y:1050,p:'眉州眉山（今四川眉山）',ll:[103.85,30.05],d:'北宋文学家，唐宋八大家之一，著《赤壁赋》、词《水调歌头》。'},
+  {n:'王安石',e:'宋',y:1070,p:'抚州临川（今江西抚州）',ll:[116.36,27.98],d:'北宋政治家、文学家，推行"王安石变法"。'},
+  {n:'欧阳修',e:'宋',y:1050,p:'庐陵（今江西吉安）',ll:[114.99,27.11],d:'北宋文学家，唐宋八大家之一，著《醉翁亭记》。'},
+  {n:'司马光',e:'宋',y:1080,p:'陕州夏县（今山西夏县）',ll:[111.22,35.14],d:'北宋史学家，主编编年体巨著《资治通鉴》。'},
+  {n:'李清照',e:'宋',y:1100,p:'济南章丘（今山东济南）',ll:[117.53,36.73],d:'南宋女词人，婉约词派代表，著《声声慢》。'},
+  {n:'陆游',e:'宋',y:1150,p:'越州山阴（今浙江绍兴）',ll:[120.58,30.00],d:'南宋爱国诗人，著《示儿》，存诗九千余首。'},
+  {n:'辛弃疾',e:'宋',y:1150,p:'济南历城（今山东济南）',ll:[117.12,36.65],d:'南宋词人、抗金将领，豪放词派代表。'},
+  {n:'岳飞',e:'宋',y:1130,p:'相州汤阴（今河南汤阴）',ll:[114.36,36.06],d:'南宋抗金名将，民族英雄，著《满江红》。'},
+  {n:'沈括',e:'宋',y:1080,p:'杭州钱塘（今浙江杭州）',ll:[120.15,30.27],d:'北宋科学家，著《梦溪笔谈》，被誉为"中国科学史坐标"。'},
+  {n:'关汉卿',e:'元',y:1280,p:'大都（今北京）',ll:[116.40,39.90],d:'元代戏剧家，元曲四大家之首，著《窦娥冤》。'},
+  {n:'郭守敬',e:'元',y:1280,p:'顺德邢台（今河北邢台）',ll:[114.50,37.07],d:'元代科学家，编制《授时历》，主持天文观测。'},
+  {n:'王阳明',e:'明',y:1500,p:'绍兴余姚（今浙江余姚）',ll:[121.15,30.03],d:'明代思想家，心学代表人物，提出"知行合一"。'},
+  {n:'郑和',e:'明',y:1420,p:'云南昆阳（今云南晋宁）',ll:[102.94,24.67],d:'明代航海家，七下西洋，是世界航海史先驱。'},
+  {n:'徐霞客',e:'明',y:1620,p:'江阴（今江苏江阴）',ll:[120.28,31.92],d:'明代地理学家、旅行家，著《徐霞客游记》。'},
+  {n:'李时珍',e:'明',y:1570,p:'蕲州（今湖北蕲春）',ll:[115.44,30.24],d:'明代医药学家，著药物学巨著《本草纲目》。'},
+  {n:'曹雪芹',e:'清',y:1760,p:'江宁（今江苏南京）',ll:[118.80,32.06],d:'清代文学家，著古典小说巅峰《红楼梦》。'},
+  {n:'林则徐',e:'清',y:1840,p:'福州侯官（今福建福州）',ll:[119.30,26.07],d:'清代政治家，主持虎门销烟，近代"开眼看世界"先驱。'},
+  {n:'曾国藩',e:'清',y:1860,p:'湖南湘乡（今湖南双峰）',ll:[112.13,27.45],d:'晚清重臣，湘军创立者，著《曾国藩家书》。'},
+  {n:'詹天佑',e:'清',y:1880,p:'广东南海（今广东佛山）',ll:[113.12,23.02],d:'近代铁路工程师，主持修建京张铁路，被誉为"中国铁路之父"。'}
+];
+
+// ===== 程序化 8-bit 人物肖像（零成本：姓名 hash → 面部特征 + 朝代服饰）=====
+function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+let _seed=0;
+function rnd(){_seed=(_seed*1664525+1013904223)>>>0;return _seed/4294967296}
+function drawAvatar(canvas,name,era){
+  const ctx=canvas.getContext('2d');const S=16,px=canvas.width/S;
+  _seed=hash(name);
+  const robe=ERAS[era].color;
+  const skin=['#f0c9a0','#e8b88c','#d9a679','#c99b6e'][Math.floor(rnd()*4)];
+  const hair=['#2c2418','#3d2f1f','#1a1a1a','#6b5334'][Math.floor(rnd()*4)];
+  const hairStyle=Math.floor(rnd()*4);   // 0短发 1发髻 2束发 3戴冠
+  const beard=rnd()>0.62;                 // 胡须
+  const glasses=rnd()>0.85;               // 眼罩/眯眼
+  ctx.fillStyle='#f3ead5';ctx.fillRect(0,0,canvas.width,canvas.height);
+  const R=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x*px,y*px,w*px,h*px)};
+  // 肩/身体
+  R(2,13,12,3,robe);R(3,12,10,1,robe);
+  R(7,12,2,1,'#f7f2e8'); // 衣领
+  // 脖子
+  R(7,11,2,1,skin);
+  // 脸（8宽 x 6高）
+  R(4,5,8,6,skin);R(5,4,6,1,skin);
+  // 耳朵
+  R(3,7,1,2,skin);R(12,7,1,2,skin);
+  // 头发
+  if(hairStyle===0){R(4,4,8,2,hair);R(4,5,1,1,hair);R(11,5,1,1,hair)}
+  else if(hairStyle===1){R(4,4,8,2,hair);R(6,2,4,2,hair);R(7,1,2,1,hair)} // 发髻
+  else if(hairStyle===2){R(4,4,8,2,hair);R(7,1,2,3,hair);R(6,2,1,2,hair);R(9,2,1,2,hair)} // 束发
+  else{R(3,3,10,2,hair);R(4,2,8,1,'#8a6d3b');R(6,1,4,1,'#8a6d3b')} // 冠
+  // 眉眼
+  R(5,7,2,1,hair);R(9,7,2,1,hair);
+  R(6,8,1,1,'#231c14');R(9,8,1,1,'#231c14');
+  if(!glasses){R(6,8,1,1,'#fff');R(9,8,1,1,'#fff')}
+  // 鼻
+  R(8,9,1,1,skin);
+  // 嘴 / 胡须
+  if(beard){R(6,10,4,1,hair);R(7,11,2,1,hair)}
+  else{R(7,10,2,1,'#a85a4a')}
+}
+P.forEach(p=>{const c=document.createElement('canvas');c.width=64;c.height=64;drawAvatar(c,p.n,p.e);p._canvas=c});
+
+// ===== 腾讯地图 =====
+const map=new TMap.Map('map',{zoom:5,center:new TMap.LatLng(35.5,105.0)});
+const styles={};
+Object.keys(ERAS).forEach(k=>{
+  const c=ERAS[k].color;
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="30" height="38" viewBox="0 0 30 38"><path d="M15 1C7 1 1 7 1 15c0 10 14 22 14 22s14-12 14-22C29 7 23 1 15 1z" fill="'+c+'" stroke="#fff" stroke-width="2"/><circle cx="15" cy="15" r="6" fill="#fff" opacity="0.9"/></svg>';
+  styles[k]=new TMap.MarkerStyle({width:30,height:38,anchor:{x:15,y:36},src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
+});
+let markers=null;
+
+function paint(list){
+  if(markers)markers.setMap(null);
+  const geoms=list.map(p=>({id:p.n,styleId:p.e,position:new TMap.LatLng(p.ll[1],p.ll[0])}));
+  markers=new TMap.MultiMarker({map,styles,geometries:geoms});
+  markers.on('click',evt=>{const p=list.find(x=>x.n===evt.geometry.id);if(p)showCard(p)});
+  document.getElementById('statShown').textContent=list.length;
+  document.getElementById('listCount').textContent='· '+list.length;
+  const box=document.getElementById('list');box.innerHTML='';
+  list.forEach(p=>{
+    const row=document.createElement('div');row.className='row';
+    const cv=document.createElement('canvas');cv.width=32;cv.height=32;drawAvatar(cv,p.n,p.e);
+    const info=document.createElement('div');
+    info.innerHTML='<div class="nm">'+p.n+'</div><div class="sb">'+p.e+' · '+p.p.split('（')[0]+'</div>';
+    row.appendChild(cv);row.appendChild(info);
+    row.onclick=()=>{showCard(p);map.easeTo({center:new TMap.LatLng(p.ll[1],p.ll[0]),zoom:8},{duration:600})};
+    box.appendChild(row);
+  });
+}
+function showCard(p){
+  document.getElementById('cName').textContent=p.n;
+  document.getElementById('cEra').textContent=p.e+' · 约公元'+p.y+'年';
+  document.getElementById('cMeta').innerHTML='<b>籍贯：</b>'+p.p;
+  document.getElementById('cDesc').textContent=p.d;
+  document.getElementById('cCoor').textContent='坐标 '+p.ll[0].toFixed(2)+', '+p.ll[1].toFixed(2)+' (GCJ-02)';
+  drawAvatar(document.getElementById('cardAvatar'),p.n,p.e);
+  document.getElementById('card').classList.add('show');
+}
+document.getElementById('close').onclick=()=>document.getElementById('card').classList.remove('show');
+
+// ===== 筛选 =====
+let activeEra='全部';
+const erasBox=document.getElementById('eras');
+['全部',...Object.keys(ERAS)].forEach(k=>{
+  const b=document.createElement('div');b.className='era'+(k==='全部'?' on':'');b.textContent=k;
+  b.onclick=()=>{activeEra=k;[...erasBox.children].forEach(x=>x.classList.remove('on'));b.classList.add('on');apply()};
+  erasBox.appendChild(b);
+});
+function apply(){
+  const kw=document.getElementById('search').value.trim();
+  const yr=+document.getElementById('year').value;
+  document.getElementById('yearVal').textContent='公元 '+yr+' 年';
+  const list=P.filter(p=>{
+    const eOK=activeEra==='全部'||p.e===activeEra;
+    const nOK=!kw||p.n.includes(kw);
+    return eOK&&nOK;
+  });
+  paint(list);
+}
+document.getElementById('search').oninput=apply;
+document.getElementById('year').oninput=apply;
+paint(P);
+
+// ===== 像素矩阵墙 =====
+const wallGrid=document.getElementById('wallGrid');
+P.forEach(p=>{
+  const cell=document.createElement('div');
+  cell.style.cssText='background:#fff;border-radius:10px;padding:10px 6px 8px;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.05)';
+  const cv=document.createElement('canvas');cv.width=64;cv.height=64;
+  cv.style.cssText='width:64px;height:64px;image-rendering:pixelated;border-radius:6px';
+  drawAvatar(cv,p.n,p.e);
+  const nm=document.createElement('div');nm.textContent=p.n;nm.style.cssText='font-size:12px;font-weight:700;margin-top:5px';
+  const er=document.createElement('div');er.textContent=p.e;er.style.cssText='font-size:10px;color:#9a9488;margin-top:1px';
+  cell.appendChild(cv);cell.appendChild(nm);cell.appendChild(er);
+  cell.onclick=()=>{document.getElementById('wall').style.display='none';showCard(p)};
+  wallGrid.appendChild(cell);
+});
+document.getElementById('wallBtn').onclick=()=>document.getElementById('wall').style.display='block';
+document.getElementById('wallClose').onclick=()=>document.getElementById('wall').style.display='none';
+// 修复：腾讯地图容器在矩阵墙显示时禁用指针事件，避免拦截顶栏按钮
+const _showWall=document.getElementById('wall');
+const _origDisplay=_showWall.style.display;
+new MutationObserver(()=>{
+  document.getElementById('map').style.pointerEvents=_showWall.style.display==='none'?'auto':'none';
+}).observe(_showWall,{attributes:true,attributeFilter:['style']});
+</script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+- generic [ref=e2]:
+  - banner [ref=e3]
+  - main [ref=e4]:
+    - region "抽到的人生档案" [ref=e38]:
+      - button "收藏档案" [ref=e40] [cursor=pointer]
+      - article [ref=e44]:
+        - generic [ref=e49]:
+          - generic [ref=e50]: NO. 02457386348
+          - generic [ref=e53]:
+            - generic [ref=e54]:
+              - generic [ref=e55]: "N"
+              - heading "暖鹭·娜莎" [level=2] [ref=e56]
+              - generic "11 分" [ref=e57]: "11"
+            - paragraph [ref=e58]: 公元前60145年出生 · 东非 · 旧石器时代公元前60117年 · 女 · 火种照看者
+            - generic [ref=e59]:
+              - generic [ref=e60]:
+                - term [ref=e61]: 抽到时
+                - definition [ref=e62]:
+                  - strong [ref=e63]: "28"
+                  - text: 岁5个月
+              - generic [ref=e64]:
+                - term [ref=e65]: 还能活
+                - definition [ref=e66]:
+                  - strong [ref=e67]: "9"
+                  - text: 年6个月
+              - generic [ref=e68]:
+                - term [ref=e69]:
+                  - button "一生寿命，查看寿命排名" [ref=e70] [cursor=pointer]: 一生寿命
+                - definition [ref=e71]:
+                  - strong [ref=e72]: "37"
+                  - text: 岁11个月
+            - progressbar "已度过的寿命" [ref=e73]
+            - paragraph [ref=e75]:
+              - generic [ref=e76]: 此时的愿望
+              - text: 「希望身上的动不动就累的毛病早点过去，能睡一个安稳觉」
+            - group "六项属性雷达图" [ref=e78]:
+              - button "体质，4 分，超越了 4.49% 的人类，查看排名" [ref=e79] [cursor=pointer]:
+                - generic [ref=e80]: 体质
+                - generic [ref=e81]: "4"
+              - button "智力，50 分，超越了 50.84% 的人类，查看排名" [ref=e83] [cursor=pointer]:
+                - generic [ref=e84]: 智力
+                - generic [ref=e85]: "50"
+              - button "幸福，86 分，超越了 86.04% 的人类，查看排名" [ref=e87] [cursor=pointer]:
+                - generic [ref=e88]: 幸福
+                - generic [ref=e89]: "86"
+              - button "名气，85 分，超越了 85.57% 的人类，查看排名" [ref=e91] [cursor=pointer]:
+                - generic [ref=e92]: 名气
+                - generic [ref=e93]: "85"
+              - button "运气，50 分，超越了 50.63% 的人类，查看排名" [ref=e95] [cursor=pointer]:
+                - generic [ref=e96]: 运气
+                - generic [ref=e97]: "50"
+              - button "相貌，29 分，超越了 29.26% 的人类，查看排名" [ref=e99] [cursor=pointer]:
+                - generic [ref=e100]: 相貌
+                - generic [ref=e101]: "29"
+            - strong [ref=e104]: 天赋
+            - paragraph [ref=e105]: 无
+      - button "下一包" [ref=e107] [cursor=pointer]

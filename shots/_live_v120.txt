@@ -1,0 +1,2 @@
+正式 {"entry":true,"cave":true,"sx":10,"chu":10000,"noHidden":true} errs=0
+测试 {"entry":true,"cave":true,"sx":10,"chu":10000,"noHidden":true} errs=0

@@ -1,0 +1,10 @@
+import { chromium } from 'file:///C:/Users/12464/.workbuddy/binaries/node/workspace/node_modules/playwright-core/index.mjs';
+const b=await chromium.launch({channel:'msedge'});
+const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2});
+await c.addInitScript(()=>{localStorage.setItem('xs_cards_v4',JSON.stringify({got:Object.fromEntries(['赵伟洲·枯木逢春','杨少华·杨光时代','马三立·逗你玩','侯宝林·夜行记','刘宝瑞·官场斗','马志明·大保镖','郭德纲·你要高雅','常宝堃·小蘑菇','苏文茂·文章会','马季·宇宙牌香烟','孟鹤堂·盘它'].map(n=>['actor:'+n,1]))}))});
+const p=await c.newPage();
+await p.goto('file:///C:/Users/12464/WorkBuddy/2026-12-01-20-23-15/deploy-xs/index.html');
+await p.waitForTimeout(1300);
+await p.screenshot({path:'wx_popup.png'});
+await b.close();
+console.log('shot ok');

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
+  body{background:#eef1f6;padding:28px 0;display:flex;justify-content:center}
+  .page{width:880px;background:#fff;border-radius:18px;padding:36px 40px;box-shadow:0 6px 24px rgba(20,40,80,.08)}
+  .tag{display:inline-block;background:#eef3ff;color:#3b6fe0;font-size:13px;font-weight:700;padding:4px 12px;border-radius:20px;margin-bottom:14px}
+  h1{font-size:26px;color:#1a2233;margin-bottom:8px}
+  .sub{font-size:14px;color:#6b7686;margin-bottom:24px}
+  h2{font-size:17px;color:#1a2233;margin:26px 0 12px;padding-left:12px;border-left:4px solid #3b6fe0}
+  .box{background:#fff5f0;border:1px solid #ffd9c4;border-radius:12px;padding:16px 18px;font-size:14px;line-height:1.8;color:#4a3527}
+  .box b{color:#d4520f}
+  .fix{background:#f0fbf4;border:1px solid #bfe8cd;border-radius:12px;padding:16px 18px;font-size:14px;line-height:1.8;color:#274a35}
+  .fix b{color:#1a8f4e}
+  code{background:#f2f4f8;padding:1px 7px;border-radius:5px;font-size:13px;color:#c0392b;font-family:Consolas,monospace}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+  th{background:#f5f7fb;color:#43506b;padding:9px 12px;text-align:left;border:1px solid #e3e8f0}
+  td{padding:9px 12px;border:1px solid #e3e8f0;color:#2c3547;line-height:1.6}
+  .yes{color:#1a8f4e;font-weight:700}
+  .link{background:#f5f7fb;border-radius:12px;padding:14px 18px;font-size:14px;color:#2c3547;line-height:1.8;word-break:break-all}
+  .foot{margin-top:26px;font-size:12px;color:#9aa4b5;text-align:center}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="tag">V9.29b · 紧急修复 · 已上线</div>
+  <h1>「确定」点不动 → 已修复，全链路回归通过</h1>
+  <div class="sub">2026-12-03 · 根因修复 + 老存档场景验证</div>
+
+  <h2>💥 根因：一行代码引爆「暂时性死区」</h2>
+  <div class="box">
+    昨晚加的<b>闫鹤祥→阎鹤祥存档迁移</b>，插在了 <code>let _persistTimer=null</code> <b>声明之前</b>。老玩家存档里有闫鹤祥时，迁移会立刻调 <code>persist()</code>，而 <code>persist()</code> 内部访问还没初始化的 <code>_persistTimer</code> → JS 直接抛 <b>ReferenceError</b>，<b>整个脚本当场中断</b>。<br>
+    于是排在它后面的所有按钮绑定全部失效：免责声明「我已阅读」、口令「进入谱系」、审查站「进入」——<b>全线阵亡，进不去任何地方</b>。
+  </div>
+
+  <h2>🎯 为什么只有你中招、我测不出来</h2>
+  <table>
+    <tr><th>玩家类型</th><th>触发条件</th><th>结果</th></tr>
+    <tr><td>老玩家（存档含闫鹤祥）</td><td>迁移触发 persist() → 踩 TDZ</td><td><b style="color:#d4520f">全站按钮失效</b></td></tr>
+    <tr><td>新玩家 / 全新浏览器</td><td>存档为空，迁移不触发</td><td class="yes">一切正常</td></tr>
+  </table>
+  <div class="sub" style="margin-top:8px">我之前回归用的都是全新浏览器，恰好绕开了雷区——这次已改用「注入真实老存档」的方式复现验证。</div>
+
+  <h2>🔧 修复方式（v9.29b）</h2>
+  <div class="fix">
+    迁移代码整体挪到 <code>persist()</code> 定义之后，并包上 <code>try/catch</code> 双保险——就算未来迁移再出幺蛾子，也<b>绝不再拖垮整个页面</b>。
+  </div>
+
+  <h2>✅ 线上回归（带闫鹤祥真实存档，手机视口 390×844）</h2>
+  <table>
+    <tr><th>验证项</th><th>结果</th></tr>
+    <tr><td>存档迁移：闫鹤祥 → 阎鹤祥（数量取大），旧 key 清除</td><td class="yes">通过</td></tr>
+    <tr><td>免责声明「我已阅读 · 仅供娱乐」可点</td><td class="yes">通过</td></tr>
+    <tr><td>长按 logo 1.5s 唤出口令门 →「进入谱系」跳转成功</td><td class="yes">通过</td></tr>
+    <tr><td>审查站 #admin 密钥进入正常</td><td class="yes">通过</td></tr>
+    <tr><td>全程 JS 报错</td><td class="yes">0 条</td></tr>
+  </table>
+
+  <h2>📍 上线地址（链接不变）</h2>
+  <div class="link">https://xiangsheng-cards.app.workbuddy.host/?sharecode=DGZL52ZCWR</div>
+
+  <div class="foot">单文件离线版已同步重打包（xiangsheng-single.html · 94 图内联）</div>
+</div>
+</body>
+</html>

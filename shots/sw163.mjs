@@ -1,0 +1,14 @@
+import { createRequire } from 'module';
+import { readFileSync, writeFileSync } from 'fs';
+const rq = createRequire('file:///C:/Users/12464/.workbuddy/binaries/node/workspace/node_modules/playwright-core/index.js');
+const { chromium } = rq('playwright-core');
+const all = JSON.parse(readFileSync('contact_photos.json', 'utf8'));
+const x = all.find(a => a.id === 163);
+writeFileSync('sw163.html', `<body style="margin:0"><img src="${x.img}" style="max-height:900px"></body>`);
+const browser = await chromium.launch({ channel: 'msedge', headless: true });
+const page = await browser.newPage({ viewport: { width: 700, height: 950 } });
+await page.goto('file:///C:/Users/12464/WorkBuddy/2026-12-01-20-23-15/shots/sw163.html');
+await page.waitForTimeout(800);
+await page.screenshot({ path: 'sw163.png' });
+await browser.close();
+console.log('ok');

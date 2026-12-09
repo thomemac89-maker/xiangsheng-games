@@ -1,0 +1,2656 @@
+{
+  "head" : {
+    "vars" : [ "person", "personLabel", "img", "sites" ]
+  },
+  "results" : {
+    "bindings" : [ {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q15952062"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "高英培"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q15952943"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "王志涛"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q16076828"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "马敬伯"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q16077217"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "师胜杰"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q16078050"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "范振钰"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q16078179"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "趙小林"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q16078199"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "裘英俊"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q16078821"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "苏文茂"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q16336564"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "叶惠贤"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q16905027"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "张庆森"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q16928168"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "田立禾"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q17031392"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "闫云达"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q17061698"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "金珠"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q19561303"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "马东"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q20062520"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "賈玲"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q21040402"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "何志锋"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q28416113"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "郭麒麟"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      },
+      "img" : {
+        "type" : "uri",
+        "value" : "http://commons.wikimedia.org/wiki/Special:FilePath/Guoqilin-niutianci.jpg"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q30941572"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "劉爾金"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      },
+      "img" : {
+        "type" : "uri",
+        "value" : "http://commons.wikimedia.org/wiki/Special:FilePath/Jim%20Liu%2020150606.jpg"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q30941942"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "姬天語"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q30944815"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "姚新光"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q30950207"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "劉越逖"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q32159077"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "楊達"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q47665690"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "李伟建"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q51478861"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "吳佩凌"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q51884962"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "郝爱民"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q55287303"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "张云雷"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q59305659"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "常贵田"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q60995106"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "朱力安"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q65049610"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "方清平"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q65054151"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "弓瑞"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q65058839"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "白凯南"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q85875123"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "伊馮"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q85878622"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "孟鹤堂"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q85879673"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "张九南"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q85885361"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "马小平"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q97161976"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "何九華"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q97185684"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "尚九熙"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q97300634"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "周九良"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q97346982"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "常连安"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q97346983"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "常宝霖"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q97346989"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "常宝霆"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q97349482"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "孫九香"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q97350031"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "张九龄"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q97350387"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "張九泰"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q97350427"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "劉筱亭"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q97350428"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "孫九芳"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q97351118"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "秦霄贤"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q97447141"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "朱雲峰"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q97465978"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "高九成"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q97503247"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "尚筱菊"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q97503267"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "李鹤东"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q104722870"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "杨九郎"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q104723810"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "高筱贝"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q104723841"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "黃逸豪"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q105717780"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "张鹤伦"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q105718375"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "郎鹤炎"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q109415189"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "朱鶴松"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q110106624"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "李九春"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q110107936"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "高筱寶"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q110262429"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "谢金"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q110262441"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "閻鶴祥"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q110406234"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "陶云圣"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q111692952"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "金岩"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q112966573"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "王金宝"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q124249444"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "贾旭明"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q125473892"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "陈涌泉"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9038497"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "宋少卿"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9051216"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "唐杰忠"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9065597"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "王文林"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9068400"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "蕭艾"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9078707"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "于谦"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9106467"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "侯震"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9110253"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "刘云天"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9112453"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "劉增鍇"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9119045"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "吳兆南"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      },
+      "img" : {
+        "type" : "uri",
+        "value" : "http://commons.wikimedia.org/wiki/Special:FilePath/Wu%20Zhaonan.jpg"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9126760"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "孙越"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9127223"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "孫藝洲"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9132278"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "岳云鹏"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9133052"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "巩汉林"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9136226"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "张德武"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9187150"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "何沄伟"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9189197"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "曹云金"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9191429"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "朱军"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      },
+      "img" : {
+        "type" : "uri",
+        "value" : "http://commons.wikimedia.org/wiki/Special:FilePath/Zhu%20Jun.jpg"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9192107"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "朱德剛"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9213733"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "杨奇志"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9213754"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "杨少华"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9300256"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "歐漢聲"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      },
+      "img" : {
+        "type" : "uri",
+        "value" : "http://commons.wikimedia.org/wiki/Special:FilePath/Eddy%20Ou%20June%202007.jpg"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9315052"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "王玥波"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9316055"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "王自健"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9348491"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "赵炎"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9448253"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "高晓攀"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9542553"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "卢海潮"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q10342559"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "杨议"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q10360430"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "楊振華 (中國演員)"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q10566921"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "魏文亮"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q10875144"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "侯宝林"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q10880541"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "于俊波"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q10897099"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "刘伟"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q10897338"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "刘宝瑞"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q10897519"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "刘德治"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q10912486"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "王一明"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q10944207"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "孔云龙"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11060314"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "常宝堃"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11066403"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "张三禄"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11066931"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "张寿臣"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11067073"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "张徐"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11068531"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "張文順"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11073048"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "恩绪"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11094621"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "朱绍文"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      },
+      "img" : {
+        "type" : "uri",
+        "value" : "http://commons.wikimedia.org/wiki/Special:FilePath/Zhu%20Shaowen.jpg"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11094906"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "朱阔泉"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11096685"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "李文华"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11098180"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "李金斗"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11098400"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "李鹤彪"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11111304"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "栾云平"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11120900"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "樊光耀"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11138400"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "沈春和"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11146038"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "洛桑·尼玛"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q11177118"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "黄半仙"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q290965"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "马季"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      },
+      "img" : {
+        "type" : "uri",
+        "value" : "http://commons.wikimedia.org/wiki/Special:FilePath/Ma%20Ji%201950s%20%28cropped%29.jpg"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q3016738"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "大山"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      },
+      "img" : {
+        "type" : "uri",
+        "value" : "http://commons.wikimedia.org/wiki/Special:FilePath/Dashan%20at%20the%202017%20Melbourne%20International%20Comedy%20Festival.jpg"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q5443378"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "冯巩"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      },
+      "img" : {
+        "type" : "uri",
+        "value" : "http://commons.wikimedia.org/wiki/Special:FilePath/Feng%20Gong%20in%20December%202019.jpg"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q5619584"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "郭德綱"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      },
+      "img" : {
+        "type" : "uri",
+        "value" : "http://commons.wikimedia.org/wiki/Special:FilePath/Guo%20Degang%202023.jpg"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q5646640"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "韩劳达"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q5912657"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "侯耀文"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q5925548"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "黄宏"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      },
+      "img" : {
+        "type" : "uri",
+        "value" : "http://commons.wikimedia.org/wiki/Special:FilePath/Huang%20Hong-20260307.png"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q6119360"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "姜昆"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      },
+      "img" : {
+        "type" : "uri",
+        "value" : "http://commons.wikimedia.org/wiki/Special:FilePath/Jiang%20Kun%20at%20Meiji%20University%2020111127b.jpg"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q6720811"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "马三立"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q7237266"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "张悦楷"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q8462547"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "徐德亮"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q8936565"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "常宝华"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q8956720"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "石富宽"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q8962096"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "郭冬临"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q8964143"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "高峰"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q8968428"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "黄俊英 (演员)"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q8968560"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "黃士偉"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q8969208"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "黄馨萱"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      },
+      "img" : {
+        "type" : "uri",
+        "value" : "http://commons.wikimedia.org/wiki/Special:FilePath/Kitten%20Huang%202022%20GBA.jpg"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q8970090"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "侯冠群"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q8970176"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "侯耀华"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q8975105"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "句号"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q8982407"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "李菁"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q8984321"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "陆鸣"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q8987192"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "林兆明"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q8995980"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "李立群"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9006005"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "马志明"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9016296"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "牛群"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9029481"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "任军"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q9033526"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "郭京飞"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q13406322"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "牛振华"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q14624977"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "郭启儒"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      },
+      "img" : {
+        "type" : "uri",
+        "value" : "http://commons.wikimedia.org/wiki/Special:FilePath/Guoqiru.jpg"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q15887917"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "笑林"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q15898377"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "郎祖筠"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      },
+      "img" : {
+        "type" : "uri",
+        "value" : "http://commons.wikimedia.org/wiki/Special:FilePath/Lang%20Tzu-yun%20in%202023.png"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q15903384"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "陈四文"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q15903397"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "叶利中"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q15903715"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "馮翊綱"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      },
+      "img" : {
+        "type" : "uri",
+        "value" : "http://commons.wikimedia.org/wiki/Special:FilePath/Feng%20Yi-Kang%2020200118.jpg"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q15911325"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "魏龍豪"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q15912591"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "金炳昶"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q15913428"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "赵卫国 (相声演员)"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q15914784"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "赵佩茹"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      },
+      "img" : {
+        "type" : "uri",
+        "value" : "http://commons.wikimedia.org/wiki/Special:FilePath/Zhao%20Peiru.jpg"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q15915915"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "阿彦涛"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q15920296"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "焦德海"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q15921520"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "郭荣起"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q15926561"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "郭全宝"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q15928830"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "王平"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q15931979"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "裕二福"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q15933588"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "杜国芝"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q15935328"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "李伯祥"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "1"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q27656154"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "丁广泉"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "0"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q97274915"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "郭霄汉"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "0"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q97447139"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "曹鹤陽"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "0"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q104722992"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "梅九亮"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "0"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q104723097"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "王九龙"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "0"
+      }
+    }, {
+      "person" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q109437926"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "靳鹤岚"
+      },
+      "sites" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#integer",
+        "type" : "literal",
+        "value" : "0"
+      }
+    } ]
+  }
+}

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei",sans-serif;background:#f5f1e8;color:#2b2016;width:880px;padding:36px 40px}
+h1{font-size:26px;color:#7a4a00;margin-bottom:6px;font-family:"KaiTi","STKaiti",serif}
+.sub{font-size:13px;color:#8a7a62;margin-bottom:22px}
+.card{background:#fffdf8;border:1px solid #e0d5be;border-radius:14px;padding:20px 24px;margin-bottom:18px;break-inside:avoid}
+.card h2{font-size:17px;color:#8a5a00;margin-bottom:12px;font-family:"KaiTi","STKaiti",serif;border-left:4px solid #e0a544;padding-left:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#f2ecdf;color:#6b5a3a;padding:8px 10px;text-align:left;font-weight:700}
+td{padding:8px 10px;border-bottom:1px solid #efe8d8;vertical-align:top}
+tr:last-child td{border-bottom:none}
+.badge{display:inline-block;background:#2e7d54;color:#fff;border-radius:8px;padding:3px 12px;font-size:12px;font-weight:700;margin-left:8px}
+.link{font-size:15px;font-weight:800;color:#7a4a00;background:#fdf3dd;border:1px solid #e0c98a;border-radius:10px;padding:11px 14px;display:block;margin-top:6px;word-break:break-all}
+.ul{font-size:13.5px;line-height:2}
+.ul b{color:#8a5a00}
+.ok{color:#2e7d54;font-weight:700}
+.warn{color:#b5651d;font-weight:700}
+.good{background:#eef7ef;border:1px solid #b8d9bd;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.9}
+.code{font-family:Consolas,monospace;background:#f2ecdf;padding:2px 7px;border-radius:5px;font-size:13px;color:#8a3a00}
+</style>
+</head>
+<body>
+
+<div class="card">
+<h1>修线 + 竖屏优化 v9.29<span class="badge">已上线</span></h1>
+<div class="sub">2026-12-03 00:42 · 链接不变 · 口令照旧 jizhidejichi · 线上实测缩放后线与卡片贴合误差 0px</div>
+<div class="link">https://xiangsheng-cards.app.workbuddy.host/?sharecode=DGZL52ZCWR</div>
+</div>
+
+<div class="card">
+<h2>① 跑线的根因（这次是真找到了）</h2>
+<div class="good">
+线的容器 <span class="code">&lt;svg&gt;</span> 没写宽高，浏览器默认给它 <b>300×150</b> 的盒子，而 CSS 缩放的基准点（transform-origin）默认在<b>盒子中心 (150,75)</b>。<br>
+<b>平移</b>不受基准点影响 → 所以拖动画布一直是准的；<b>缩放</b>时整组线绕 (150,75) 转 → 放大越多偏得越狠。数值拟合完全吻合。<br>
+<b>修法：</b>把线搬进节点同一个变换容器，全图只有<b>一个变换源</b>，结构上不可能再不同步。实测放大 1.53 倍后线端点与卡片边缘误差 <b>0px</b>。
+</div>
+</div>
+
+<div class="card">
+<h2>② 竖屏（微信）操作简化 —— 功能一项没砍</h2>
+<table>
+<tr><th>新操作</th><th>说明</th></tr>
+<tr><td><b>底部拇指工具栏</b></td><td>＋ 放大 / － 缩小 / ⤢ 看全貌 / ⌂ 回到朱绍文，54px 大按钮，单手拇指可达；原右下角按钮手机上收起</td></tr>
+<tr><td><b>双击空白</b></td><td>放大看细节 ↔ 看全貌，一键来回（桌面双击同样生效）</td></tr>
+<tr><td><b>单指拖卡片</b></td><td>挪人，线实时跟；<b>单指拖空白</b>移动画布；<b>双指</b>缩放</td></tr>
+<tr><td><b>长按卡片</b></td><td>菜单：详情 / 拉线 / 删关系 / 聚焦</td></tr>
+<tr><td><b>边缘小圆点</b></td><td>手机上常显，按住拖到另一张卡建关系</td></tr>
+</table>
+<div class="ul" style="margin-top:10px"><b>全功能保留：</b>添加、图层开关、改关系、删除、投票、整理、搜索选卡都在原位。<br><span class="warn">关于横屏：</span>微信内置浏览器横屏确实不可靠（视口与触摸易错乱），所以没做横屏，而是把竖屏单手体验做足——上面这套就是按竖屏设计的。</div>
+</div>
+
+<div class="card">
+<h2>③ 验证</h2>
+<table>
+<tr><th>检查项</th><th>结果</th></tr>
+<tr><td>缩放 1.57 倍后线端点 vs 卡片边缘</td><td class="ok">误差 0px（修复前偏移 85px）</td></tr>
+<tr><td>平移后线贴合</td><td class="ok">误差 0px</td></tr>
+<tr><td>双击空白 1.33↔0.7 来回切换</td><td class="ok">通过</td></tr>
+<tr><td>工具栏回家按钮：朱绍文居中</td><td class="ok">通过</td></tr>
+<tr><td>拖卡片 / 拉线 / 长按菜单 / 点线编辑 / 密码门</td><td class="ok">全过，0 报错</td></tr>
+<tr><td>线上（手机 390×844）复测线贴合</td><td class="ok">gap=0</td></tr>
+</table>
+<div class="good" style="margin-top:12px"><b>发布的应用可在「设置—数据管理—应用」中管理。</b></div>
+</div>
+
+</body>
+</html>

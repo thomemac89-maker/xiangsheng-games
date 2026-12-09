@@ -1,0 +1,13 @@
+READY {"has":true,"man":12000}
+OPEN_ZTQ 1/true
+BEFORE {"man":12000,"detailOn":"sheet on","card":"actor:张天奇","buy":"🐹 卡皮巴拉探头 · 8888 蔓（当前 12000 蔓）","cellLayers":0,"ownedStore":null} {"show":false,"flipped":false,"opacity":"0","z":"6","imgComplete":true,"imgW":260,"imgH":154,"layerTop":400,"layerBottom":515,"faceTop":161,"faceBottom":477}
+AFTER_BUY {"man":3112,"detailOn":"sheet on","card":"actor:张天奇","buy":"🐹 卡皮巴拉探头 · 已拥有","cellLayers":0,"ownedStore":"{\"actor:张天奇\":true}"}
+AT_1P8S {"show":true,"flipped":false,"opacity":"1","z":"6","imgComplete":true,"imgW":260,"imgH":154,"layerTop":400,"layerBottom":515,"faceTop":161,"faceBottom":477}
+SHOT_OK
+AFTER_4S {"show":false,"flipped":false,"opacity":"0","z":"6","imgComplete":true,"imgW":260,"imgH":154,"layerTop":400,"layerBottom":515,"faceTop":161,"faceBottom":477}
+OPEN_ZTQ2 1/true
+AFTER_RELOAD {"man":3112,"detailOn":"sheet on","card":"actor:张天奇","buy":"🐹 卡皮巴拉探头 · 已拥有","cellLayers":0,"ownedStore":"{\"actor:张天奇\":true}"}
+OPEN_OTHER 32/true
+OTHER {"man":3112,"detailOn":"sheet on","card":"actor:马三立","buy":null,"cellLayers":0,"ownedStore":"{\"actor:张天奇\":true}"}
+ERRS []
+DONE

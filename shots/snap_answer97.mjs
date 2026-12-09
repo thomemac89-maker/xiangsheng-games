@@ -1,0 +1,12 @@
+import { chromium } from 'file:///C:/Users/12464/.workbuddy/binaries/node/workspace/node_modules/playwright-core/index.mjs';
+const b=await chromium.launch({channel:'msedge'});
+const c=await b.newContext({viewport:{width:880,height:1600},deviceScaleFactor:2});
+const p=await c.newPage();
+await p.goto('file:///C:/Users/12464/WorkBuddy/2026-12-01-20-23-15/shots/answer_v98.html');
+await p.waitForTimeout(300);
+const el=p.locator('#card');
+const box=await el.boundingBox();
+console.log('card height:',box.height);
+await el.screenshot({path:'C:/Users/12464/WorkBuddy/2026-12-01-20-23-15/shots/answer_v98.png'});
+await b.close();
+console.log('shot ok');

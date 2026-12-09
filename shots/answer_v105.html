@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei",sans-serif;background:#f5f1e8;color:#2b2016;width:880px;padding:36px 40px}
+h1{font-size:26px;color:#7a4a00;margin-bottom:6px;font-family:"KaiTi","STKaiti",serif}
+.sub{font-size:13px;color:#8a7a62;margin-bottom:24px}
+.card{background:#fffdf8;border:1px solid #e0d5be;border-radius:14px;padding:20px 24px;margin-bottom:18px;break-inside:avoid}
+.card h2{font-size:17px;color:#8a5a00;margin-bottom:12px;font-family:"KaiTi","STKaiti",serif;border-left:4px solid #e0a544;padding-left:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#f2ecdf;color:#6b5a3a;padding:8px 10px;text-align:left;font-weight:700}
+td{padding:8px 10px;border-bottom:1px solid #efe8d8;vertical-align:top}
+tr:last-child td{border-bottom:none}
+.ul{font-size:13.5px;line-height:2}
+.ul b{color:#8a5a00}
+.hi{color:#b8281e;font-weight:700}
+.ok{color:#2e7d54;font-weight:700}
+.warn{color:#b5651d;font-weight:700}
+.link{font-size:15px;font-weight:800;color:#7a4a00;background:#fdf3dd;border:1px solid #e0c98a;border-radius:10px;padding:10px 14px;display:inline-block;margin-top:6px;word-break:break-all}
+.code{font-family:Consolas,monospace;background:#f2ecdf;padding:2px 8px;border-radius:5px;font-size:15px;font-weight:800;color:#8a3a00;border:1px solid #d8bf8a}
+.q{background:#fff8e6;border:1px solid #e8d29a;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.9}
+.page{page-break-after:always}
+.badge{display:inline-block;background:#7a4a00;color:#fff;border-radius:8px;padding:3px 12px;font-size:12px;font-weight:700;margin-left:8px}
+.danger{background:#fbece8;border:1px solid #e8b9ac;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.9}
+.good{background:#eef7ef;border:1px solid #b8d9bd;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.9}
+</style>
+</head>
+<body>
+
+<div class="card">
+<h1>相声卡牌 v9.26 · 合成改版 / 审查站分栏 / 卡面立体 / 防吞卡<span class="badge">已上线</span></h1>
+<div class="sub">2026-12-02 22:45 · 吞卡诊断 + 万象融铸新配方 + 审核台 5 栏 + 图鉴式选卡 + 卡背扫光 · 本地 & 线上全过</div>
+<div class="link">https://xiangsheng-cards.app.workbuddy.host/?sharecode=DGZL52ZCWR</div>
+<div class="ul" style="margin-top:8px;font-size:12px;color:#8a7a62">链接不变，必须带 sharecode。老存档不丢，改动已即时生效。</div>
+</div>
+
+<div class="card">
+<h2>① 吞卡 / 回档：到底怎么回事？跟更新有关吗？</h2>
+<div class="danger">
+<span class="hi">先给结论：基本跟"更新版本"无关。</span>存档存在浏览器本地（localStorage），只要还是这个域名、没清缓存，重新部署新版本<b>不会动你的存档</b>。真正会吞卡/回档的是下面几种情况——
+</div>
+<table style="margin-top:12px">
+<tr><th style="width:210px">场景</th><th>为什么吞卡 / 回档</th><th style="width:88px">本次处理</th></tr>
+<tr><td><b>多标签页同时开</b>（主因）</td><td>每个标签各存一份存档在内存里。你在一个标签抽到新卡，另一个旧标签关掉时，会把<b>它记忆里的旧存档整个写回去</b>，新卡就被冲掉了。</td><td class="ok">已修</td></tr>
+<tr><td><b>云端找回覆盖</b></td><td>点"找回存档"会拿云端那份<b>整体覆盖</b>本机进度。若云端是旧的，本机新卡就没了。</td><td class="warn">有确认提示</td></tr>
+<tr><td><b>抽完立刻强杀进程</b></td><td>存档写入有 120 毫秒、云端 1.2 秒的缓冲，卡在保存前杀掉，最后一下可能没写入。</td><td class="warn">概率低</td></tr>
+<tr><td><b>清缓存 / 换浏览器 / 隐私模式</b></td><td>本地存档被清或换了隔离环境，等于空号——这不是 bug，是本地存档机制本身。</td><td class="warn">靠云码</td></tr>
+</table>
+<div class="good" style="margin-top:12px">
+<b>✓ 本次加的防吞卡保险：</b>每次保存前，把磁盘上"多出来的卡"自动并回来（卡的持有数取多的那份），抽卡次数/蔓也取较大值；其他标签页写档时，新卡即时同步到当前页，只增不减。这样多标签互盖导致回档的问题基本堵住了。<br>
+<b>给你的建议：</b>重要进度在「⚙ 玩法 → 云端存档」设个存档码，最稳；别同时开好几个标签页抽卡。
+</div>
+</div>
+
+<div class="card">
+<h2>② 万象融铸：新配方已上线（全卡存档能触发了）</h2>
+<div class="ul">
+旧规则是<b>集齐全图鉴</b>才能重铸神卡——门槛太高，基本没人达到，你的全卡存档也没触发到入口。按你说的改成了新配方：
+</div>
+<table style="margin-top:10px">
+<tr><th style="width:130px">项目</th><th>内容</th></tr>
+<tr><td><b>材料</b></td><td>11 张隐藏变体（H）各 1 张 ＋ 1 张 UR 宗师（<b>郭德纲</b> 或 <b>朱绍文·穷不怕</b>）</td></tr>
+<tr><td><b>产物</b></td><td><b>随机</b>得一张神卡：东方朔 或 穷不怕（重铸版）。普通卡不再参与融铸。</td></tr>
+<tr><td><b>消耗</b></td><td>融一次，上述材料各扣 1 张。</td></tr>
+<tr><td><b>入口</b></td><td>藏在 <b>UR 郭德纲 / UR 朱绍文</b> 的<b>卡背</b>——翻到背面才看到金色「⚒ 万象融铸 · 翻面有玄机」按钮，点它开面板。普通卡卡背没有入口。</td></tr>
+</table>
+<div class="good" style="margin-top:12px">你的全卡存档（1256/1256 张）已验证：11 张隐藏卡 + 两张 UR 门卡齐全，<b>融铸条件已满足</b>，翻到郭德纲卡背即可开融。</div>
+</div>
+
+<div class="page"></div>
+
+<div class="card">
+<h2>③ 审查站改版：分栏 + 图鉴式选卡 + 相册加图 + 拖动排序</h2>
+<div class="link">https://xiangsheng-cards.app.workbuddy.host/?sharecode=DGZL52ZCWR#admin</div>
+<div class="ul" style="margin-top:10px">密钥：<span class="code" style="font-size:13px">jiachi2026</span>　·　改完点发布，全站实时生效，随时可在「改动·统计」栏撤销。</div>
+<table style="margin-top:12px">
+<tr><th style="width:170px">改动</th><th>现在是什么样</th></tr>
+<tr><td><b>5 个分栏 Tab</b></td><td>📥 观众勘误 / ✎ 改卡·加卡 / 🎴 卡包内容 / 🖼 图片排版 / 📜 改动·统计。<b>不用再翻到最后</b>找加卡入口，点栏就切；还会记住你上次停在哪栏。</td></tr>
+<tr><td><b>图鉴式选卡</b></td><td>"改任意卡"和"图片排版"不再是输入关键词查找，而是<b>像图鉴一样把卡全铺出来</b>（缩略图＋稀有度角标＋名字），顶部搜索框<b>边打字边过滤</b>，看中哪张直接点。</td></tr>
+<tr><td><b>相册直接加图</b></td><td>图片排版里点「选择相册图片」可多选，自动压缩（长边 1280）避免超大图，加完点发布即可。也能粘贴图片网址。</td></tr>
+<tr><td><b>拖动排序</b></td><td>图集里按住 ⋮⋮ 拖一下就能调图片顺序，设封面后随发布一起生效。整集覆盖，旧截图不会残留。</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>④ 卡面视觉升级（更立体 · 文字更清楚）</h2>
+<table>
+<tr><th style="width:170px">位置</th><th>改了什么</th></tr>
+<tr><td><b>图鉴格子</b></td><td>加了多层卡边厚度（深边＋金边）、顶部高光、底部两层厚边和投射阴影，还有斜向反光——卡片明显"立"起来了，不再是一张平面图。</td></tr>
+<tr><td><b>卡片下方文字</b></td><td>名字改成<b>白字＋三层阴影</b>，压在深色渐变底上，和卡片下方的深色阴影区拉开对比，不再糊成一团看不清。</td></tr>
+<tr><td><b>卡背</b></td><td>加了<b>动态扫光</b>（一道高光循环扫过）和更强的<b>阴影投射</b>，卡背翻过去有立体悬浮感。</td></tr>
+<tr><td><b>性能</b></td><td>图鉴立体效果全部用静态样式实现，<b>不新增动画</b>，不会因为格子多而变卡。</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>⑤ 两件等你拍板的事（这次没擅自改）</h2>
+<div class="q">
+<b>1. 名票数量：</b>隐藏"后天也不能努力"后，按代码实数，X 名票仍是 <b>16 张</b>不是 15，多出来的是<b>穆岩</b>（之前你要求升 X 的那位）。要让名票真正变 15，得把穆岩降回 SR 或从名票里排除——你一句话我就改。<br><br>
+<b>2. 薄浩文名字：</b>查证大麦、搜狐等公开演出资料都写"薄浩文"，工作日志也记着官方公众号确认过"薄皓文→薄浩文"，所以这次<b>保留"薄浩文"</b>。如果你要的是别的写法，给我准确写法我就改。
+</div>
+</div>
+
+<div class="card" style="background:#fbf6ea;text-align:center;padding:16px">
+<div style="font-size:13px;color:#8a7a62">本次全部改动已本地 + 线上回归验证：全卡码、合成配方、卡背入口、防吞卡合并、分栏、图鉴选卡、相册/拖动、卡背扫光，均无 JS 报错。</div>
+<div style="font-size:11px;color:#a89a82;margin-top:6px">相声卡牌 · v9.26 · 仅供娱乐</div>
+</div>
+
+</body>
+</html>

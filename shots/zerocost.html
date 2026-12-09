@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>零成本方案</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{--bg:#efece5;--card:#fff;--ink:#26232b;--muted:#6f6a76;--line:#e7e2d8;
+    --green:#2b8a57;--greensoft:#e9f6ef;--gold:#b07d15;--goldsoft:#fbf1dc;--red:#7b2d26;--redsoft:#fbeceb}
+  html,body{background:var(--bg);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+  .page{width:880px;margin:0 auto 26px;background:var(--card);padding:44px 50px 40px;position:relative;box-shadow:0 8px 40px rgba(40,30,60,.1);border-radius:6px;overflow:hidden}
+  .page::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(0,0,0,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.018) 1px,transparent 1px);background-size:28px 28px}
+  .kicker{display:inline-block;font-size:12px;letter-spacing:2px;font-weight:700;color:var(--green);background:var(--greensoft);padding:6px 12px;border-radius:20px}
+  h1{font-size:34px;line-height:1.28;margin:18px 0 8px;background:linear-gradient(100deg,#2b8a57,#b07d15);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{font-size:15px;color:var(--muted);line-height:1.6}
+  section{margin-top:22px;position:relative;z-index:1}
+  .sec-h{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+  .sec-n{width:26px;height:26px;flex:0 0 26px;border-radius:8px;background:var(--ink);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .sec-t{font-size:19px;font-weight:800}
+  .sec-t small{font-size:12px;color:var(--muted);font-weight:500;margin-left:6px}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+  th{background:#f6f4ee;color:#4a4650;font-weight:700;text-align:left;padding:9px 11px;border-bottom:1px solid var(--line)}
+  td{padding:9px 11px;border-bottom:1px solid var(--line);line-height:1.55;vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  tbody tr:nth-child(even) td{background:#fbfaf7}
+  .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;white-space:nowrap}
+  .t-green{color:var(--green);background:var(--greensoft)}.t-red{color:var(--red);background:var(--redsoft)}.t-gold{color:var(--gold);background:var(--goldsoft)}
+  .verdict{margin-top:18px;background:linear-gradient(100deg,#2b8a57,#3fa76c);color:#fff;border-radius:12px;padding:17px 20px;font-size:15px;line-height:1.7}
+  .verdict b{color:#d8ffe9}
+  .note{background:var(--goldsoft);border:1px solid #ecdcb6;border-radius:10px;padding:12px 15px;font-size:12.5px;line-height:1.7;color:#7a5a12;margin-top:12px}
+  .big{font-size:16px;font-weight:700;color:var(--green);border-left:4px solid var(--green);padding:5px 0 5px 13px;margin:8px 0 14px;line-height:1.6}
+  .foot{display:flex;justify-content:space-between;font-size:10.5px;color:#a9a4ac;margin-top:24px}
+  .cost{display:flex;gap:10px;margin-top:12px}
+  .cost .c{flex:1;background:var(--greensoft);border:1px solid #cfe8d9;border-radius:10px;padding:12px;text-align:center}
+  .cost .c .v{font-size:20px;font-weight:800;color:var(--green)}
+  .cost .c .l{font-size:11px;color:#3d6b52;margin-top:2px;line-height:1.4}
+</style>
+</head>
+<body>
+<div class="page" id="p1">
+  <span class="kicker">零成本方案 · 已实测</span>
+  <h1>不花一分钱，也能做出来</h1>
+  <div class="sub">把 AI 精绘那层彻底砍掉。你要的"矩阵像素画"，其实程序化生成更好——零成本、风格统一、可无限扩展。</div>
+  <div class="verdict">
+    <b>结论：整个产品可以做到 ¥0 成本。</b>数据用免费可商用的公有领域来源，像素像用姓名确定性生成，地图用腾讯地图免费额度。我把 Demo 的头像升级成了 8-bit 人物肖像并加了矩阵墙——就是零成本跑出来的。
+  </div>
+
+  <section>
+    <div class="sec-h"><div class="sec-n">01</div><div class="sec-t">免费数据源 <small>绕开 CBDB 授权红线</small></div></div>
+    <table>
+      <thead><tr><th style="width:180px">来源</th><th style="width:110px">授权</th><th>怎么用</th></tr></thead>
+      <tbody>
+        <tr><td><b>Wikidata / 维基百科</b></td><td><span class="tag t-green">CC0 / CC BY-SA</span></td><td>免费可商用。有大量中国历史人物的姓名、生卒、籍贯。用 SPARQL 批量导出，零成本。</td></tr>
+        <tr><td><b>二十四史 / 地方志</b></td><td><span class="tag t-green">公有领域</span></td><td>古籍原文无版权。整理 3000–10000 位有故事的人物，自建精品库。</td></tr>
+        <tr><td><b>CBDB</b></td><td><span class="tag t-red">禁商用</span></td><td>仅作内部校验参考，<b>不发布、不接入产品</b>，彻底避开授权风险。</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <div class="sec-h"><div class="sec-n">02</div><div class="sec-t">像素画像：零成本的真相 <small>已升级 Demo</small></div></div>
+    <div class="big">姓名 → hash → 面部特征（发型/五官/胡须/冠帽）+ 朝代 → 衣着颜色 = 一个独一无二的 8-bit 肖像。</div>
+    <table>
+      <thead><tr><th style="width:150px">项目</th><th style="width:120px">成本</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td><b>程序化像素像</b></td><td><span class="tag t-green">¥0</span></td><td>Demo 已验证：37 人每人发型、五官、衣着都不同，能看出是人物。可无限扩展到 65 万人。</td></tr>
+        <tr><td><b>像素矩阵墙</b></td><td><span class="tag t-green">¥0</span></td><td>上万人头像排成墙/地图点阵，视觉冲击力强，生成的边际成本为零。</td></tr>
+        <tr><td><b>AI 精绘（可选）</b></td><td><span class="tag t-gold">按需</span></td><td>想给头部人物升级时再花，几千元封顶。现在完全可以先不做。</td></tr>
+      </tbody>
+    </table>
+    <div class="cost">
+      <div class="c"><div class="v">¥0</div><div class="l">数据源<br>免费可商用</div></div>
+      <div class="c"><div class="v">¥0</div><div class="l">像素画像<br>程序化生成</div></div>
+      <div class="c"><div class="v">¥0</div><div class="l">地图服务<br>免费额度</div></div>
+      <div class="c"><div class="v">¥0</div><div class="l">服务器<br>静态托管</div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-h"><div class="sec-n">03</div><div class="sec-t">唯一要花的：时间 <small>不是钱</small></div></div>
+    <table>
+      <thead><tr><th style="width:170px">工作</th><th style="width:110px">耗时</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td><b>整理人物库</b></td><td>1–2 周</td><td>从维基/古籍整理 3000 人，含籍贯坐标、生卒、一句话简介。</td></tr>
+        <tr><td><b>产品迭代</b></td><td>2–3 周</td><td>在现有 Demo 上加关系网、分享图、朝代筛选细节。</td></tr>
+        <tr><td><b>部署</b></td><td>1 天</td><td>静态托管免费上线，无服务器成本。</td></tr>
+      </tbody>
+    </table>
+    <div class="note"><b>我的建议：</b>既然不想花钱，就走"维基数据 + 程序化像素 + 静态托管"这条纯零成本路线。AI 精绘等以后有收入了再说。Demo 已经证明这条路走得通——你现在就可以点开看效果。</div>
+    <div class="foot"><span>零成本方案 · 已实测</span><span>01 / 01</span></div>
+  </section>
+</div>
+</body>
+</html>

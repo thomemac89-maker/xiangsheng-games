@@ -1,0 +1,14 @@
+import { createRequire } from 'module';
+const require = createRequire('file:///C:/Users/12464/.workbuddy/binaries/node/workspace/node_modules/playwright-core/index.js');
+const { chromium } = require('playwright-core');
+const b=await chromium.launch({channel:'msedge',headless:true});
+const ctx=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2});
+const p=await ctx.newPage();
+const errs=[];p.on('pageerror',e=>errs.push(String(e).slice(0,180)));
+await p.goto('http://127.0.0.1:4193/index.html?sharecode=DGZL52ZCWR',{waitUntil:'load',timeout:60000});
+await p.waitForTimeout(2600);
+const vis=await p.evaluate(()=>{const m=document.getElementById('annMask');return {disp:m.style.display,h:m.scrollHeight,title:document.querySelector('#annMask h2').textContent};});
+console.log('ANN',JSON.stringify(vis));
+await p.screenshot({path:'verify_ann.png'});
+console.log('ERRS',JSON.stringify(errs.slice(0,3)));
+await b.close();

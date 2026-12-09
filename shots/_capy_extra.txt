@@ -1,0 +1,11 @@
+1_UNOWNED {"man":12000,"bridge":true,"buy":"🐹 卡皮巴拉探头 · 8888 蔓（当前 12000 蔓）","show":false,"store":null,"bodyHasHint":true,"bodyHasPoor":false,"ALL":1873}
+1_AFTER_BUY {"man":3112,"bridge":true,"buy":"🐹 卡皮巴拉探头 · 已拥有","show":false,"store":"{\"actor:张天奇\":true}","bodyHasHint":false,"bodyHasPoor":false,"ALL":1873}
+1_AFTER_2ND_BUY {"man":3112,"bridge":true,"buy":"🐹 卡皮巴拉探头 · 已拥有","show":false,"store":"{\"actor:张天奇\":true}","bodyHasHint":false,"bodyHasPoor":false,"ALL":1873}
+1_ERRS []
+2_POOR {"man":100,"bridge":true,"buy":"🐹 卡皮巴拉探头 · 8888 蔓（当前 100 蔓）","show":false,"store":null,"bodyHasHint":false,"bodyHasPoor":true,"ALL":1873}
+2_ERRS []
+3_BOOT {"man":12000,"bridge":true,"buy":null,"show":null,"store":null,"bodyHasHint":false,"bodyHasPoor":false,"ALL":1873}
+3_OPEN {"man":12000,"bridge":true,"buy":"🐹 卡皮巴拉探头 · 8888 蔓（当前 12000 蔓）","show":false,"store":null,"bodyHasHint":false,"bodyHasPoor":false,"ALL":1873}
+3_PLAY {"man":3112,"bridge":true,"buy":"🐹 卡皮巴拉探头 · 已拥有","show":true,"store":"{\"actor:张天奇\":true}","bodyHasHint":false,"bodyHasPoor":false,"ALL":1873}
+3_ERRS []
+DONE

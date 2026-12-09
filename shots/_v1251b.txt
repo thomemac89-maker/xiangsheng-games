@@ -1,0 +1,24 @@
+==== 公告错峰 ====
+S0_BOOT {"maskHidden":false,"maskZ":"300","annDisp":"none","annZ":"130","seen":false,"hit":"okBtn"}
+S1_300ms {"maskHidden":true,"maskZ":"300","annDisp":"none","annZ":"130","seen":true,"hit":"DIV"}
+S2_1000ms {"maskHidden":true,"maskZ":"300","annDisp":"block","annZ":"130","seen":true,"hit":"annMask"}
+S3_CLOSE_ANN {"maskHidden":true,"maskZ":"300","annDisp":"none","annZ":"130","seen":true,"hit":"DIV"}
+ERRS []
+==== 卡皮巴拉回归 ====
+READY {"has":true,"man":12000}
+BEFORE {"man":12000,"detailOn":"sheet on","card":"actor:张天奇","buy":"🐹 卡皮巴拉探头 · 8888 蔓（当前 12000 蔓）","cellLayers":0,"ownedStore":null} {"show":false,"flipped":false,"opacity":"0","z":"6","imgComplete":true,"imgW":260,"imgH":154,"layerTop":400,"layerBottom":515,"faceTop":161,"faceBottom":477}
+AFTER_BUY {"man":3112,"detailOn":"sheet on","card":"actor:张天奇","buy":"🐹 卡皮巴拉探头 · 已拥有","cellLayers":0,"ownedStore":"{\"actor:张天奇\":true}"}
+AT_1P8S {"show":true,"flipped":false,"opacity":"1","z":"6","imgComplete":true,"imgW":260,"imgH":154,"layerTop":400,"layerBottom":515,"faceTop":161,"faceBottom":477}
+AFTER_4S {"show":false,"flipped":false,"opacity":"0","z":"6","imgComplete":true,"imgW":260,"imgH":154,"layerTop":400,"layerBottom":515,"faceTop":161,"faceBottom":477}
+AFTER_RELOAD {"man":3112,"detailOn":"sheet on","card":"actor:张天奇","buy":"🐹 卡皮巴拉探头 · 已拥有","cellLayers":0,"ownedStore":"{\"actor:张天奇\":true}"}
+OPEN_OTHER 32/true
+OTHER {"man":3112,"detailOn":"sheet on","card":"actor:马三立","buy":null,"cellLayers":0,"ownedStore":"{\"actor:张天奇\":true}"}
+ERRS []
+DONE
+==== 图鉴姓名/照片 ====
+  "clin": null,
+  "topEl": null
+ }
+]
+count 24 names 24 imgs 18
+ERRS []

@@ -1,0 +1,282 @@
+{
+  "head" : {
+    "vars" : [ "personLabel", "desc" ]
+  },
+  "results" : {
+    "bindings" : [ {
+      "desc" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "維基媒體消歧義頁"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "大山"
+      }
+    }, {
+      "desc" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "加拿大演员"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "大山"
+      }
+    }, {
+      "desc" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "瑞士沃州首府"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "洛桑"
+      }
+    }, {
+      "desc" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "中国演员"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "黄宏"
+      }
+    }, {
+      "desc" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "中国人民解放军开国少将"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "朱军"
+      }
+    }, {
+      "desc" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "臺灣男演員"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "李立群"
+      }
+    }, {
+      "desc" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "中国大陆男演员"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "郭京飞"
+      }
+    }, {
+      "desc" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "维基媒体消歧义页"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "黄宏"
+      }
+    }, {
+      "desc" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "中国喜剧演员"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "巩汉林"
+      }
+    }, {
+      "desc" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "中国电视主持人"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "朱军"
+      }
+    }, {
+      "desc" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "中国主持人"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "马东"
+      }
+    }, {
+      "desc" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "维基媒体消歧义页"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "朱军"
+      }
+    }, {
+      "desc" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "中国政治人物"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "洛桑"
+      }
+    }, {
+      "desc" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "日本姓氏（おおやま，Oyama）"
+      },
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "大山"
+      }
+    }, {
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "大山"
+      }
+    }, {
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "洛桑"
+      }
+    }, {
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "郭冬临"
+      }
+    }, {
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "牛振华"
+      }
+    }, {
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "大山"
+      }
+    }, {
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "大山"
+      }
+    }, {
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "大山"
+      }
+    }, {
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "大山"
+      }
+    }, {
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "大山"
+      }
+    }, {
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "大山"
+      }
+    }, {
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "大山"
+      }
+    }, {
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "大山"
+      }
+    }, {
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "大山"
+      }
+    }, {
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "大山"
+      }
+    }, {
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "大山"
+      }
+    }, {
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "大山"
+      }
+    }, {
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "大山"
+      }
+    }, {
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "大山"
+      }
+    }, {
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "大山"
+      }
+    }, {
+      "personLabel" : {
+        "xml:lang" : "zh",
+        "type" : "literal",
+        "value" : "大山"
+      }
+    } ]
+  }
+}
