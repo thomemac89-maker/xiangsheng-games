@@ -54,12 +54,13 @@ const r3 = await p.evaluate(() => ({
   sign: (document.querySelector('#rewardSheet .rwSign') || {}).textContent || '',
   oldKowtow: document.getElementById('rewardSheet').innerText.includes('磕头'),
   oldCost: document.getElementById('rewardSheet').innerText.includes('算力成本实在不低'),
-  teams: ['鸡翅','皮克斯','传奇也如风','身骑白马','语霖铃','多多','后天也不能努力吧'].filter(n => document.getElementById('rewardSheet').innerText.includes(n)),
+  teams: ['鸡翅','皮克斯','传奇也如风','身骑白马','语霖铃','多多','后天也不能努力'].filter(n => document.getElementById('rewardSheet').innerText.includes(n)),
   hasAsk: document.getElementById('rewardSheet').innerText.includes('请我们喝碗茶'),
   hasRate: document.getElementById('rewardSheet').innerText.includes('评级'),
   hasMantra: document.getElementById('rewardSheet').innerText.includes('不换概率'),
   ssr: document.getElementById('rewardSheet').innerText.includes('SSR'),
-  allOpen: document.getElementById('rewardSheet').innerText.includes('后天也不能努力吧'),
+  allOpen: document.getElementById('rewardSheet').innerText.includes('后天也不能努力'),
+  noBa: /努力吧/.test(document.getElementById('rewardSheet').innerText + document.getElementById('anText').textContent),
   noAnon: !/蔓最大的|不愿露名|不肯露名/.test(document.getElementById('rewardSheet').innerText + document.getElementById('anText').textContent),
   noPu: document.getElementById('rewardSheet').innerText.includes('谱子'),
   noNums: /两千多张|几十年/.test(document.getElementById('rewardSheet').innerText),
@@ -73,7 +74,8 @@ ok('面板署名落款为鸡翅', r3.sign.includes('鸡翅'), r3.sign);
 ok('面板正文含「请我们喝碗茶」邀约', r3.hasAsk === true);
 ok('面板正文提到评级与维护', r3.hasRate === true);
 ok('面板评级写 SSR 不写 S', r3.ssr === true);
-ok('七位成员全部实名（含「后天也不能努力吧」）', r3.allOpen === true);
+ok('七位成员全部实名（含「后天也不能努力」）', r3.allOpen === true);
+ok('名字不带「吧」（是「后天也不能努力」）', r3.noBa === false);
 ok('已去掉「蔓最大的／不愿露名」说法', r3.noAnon === true);
 ok('面板不再出现「谱子」自称', r3.noPu === false);
 ok('面板不含「两千多张/几十年」等具体量级', r3.noNums === false);
