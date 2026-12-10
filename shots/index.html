@@ -1993,7 +1993,7 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
       我是鸡翅，这事不是我一个人在做。<br>
       皮克斯、传奇也如风、身骑白马、语霖铃、多多，还有一位不愿露名的——蔓最大的那位。我们几个每天在群里脑暴，想到什么就去做，做完再回头过一遍。<br>
       最近讨论得最多的是评级：谁该是 SSR，谁被评低了，凭什么这么算才服人。这套现在还不够服人，我们正一条一条捋，也在想往后怎么接着维护。<br>
-      这事费时间也费钱，可我们几个乐意往里头搭。<br>
+      考证、各方询问、翻老资料、老照片，哪一样都要人力物力，可我们几个乐意往里头搭。<br>
       <b>你要觉得这事有点意思，请我们喝碗茶。</b>钱贴进下一批卡，集卡这边永远不收钱。
       <span class="rwSign">—— 鸡翅</span>
     </div>
@@ -2417,7 +2417,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261210m';
+const XS_VER='20261210o';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -6688,8 +6688,11 @@ async function tipStat(){
   try{
     const {data,error}=await cloud.database.rpc('xs_tip_stat_v1');
     if(error)throw error;
-    const n=(data&&(data.n7!==undefined?data.n7:data[0]&&data[0].n7))||0;
-    el.innerHTML=n>0?('最近七天 · 有 <span class="n">'+n+'</span> 位朋友来喝过茶'):'';
+    const o=(Array.isArray(data)?data[0]:data)||{};
+    const t=Number(o.today)||0,n=Number(o.n7)||0;
+    /* 今天有人就先报今天（新鲜感强），今天没人再报七天，两个都没有就整行留白 */
+    el.innerHTML=t>0?('今天有 <span class="n">'+t+'</span> 位朋友来喝过茶')
+      :(n>0?('最近七天 · 有 <span class="n">'+n+'</span> 位朋友来喝过茶'):'');
   }catch(e){el.textContent=''}
 }
 $('rwMsgToggle').onclick=()=>{if(_TIP_DONE)return;$('rwMsgForm').classList.toggle('on')};

@@ -62,7 +62,9 @@ const r3 = await p.evaluate(() => ({
   manMax: document.getElementById('rewardSheet').innerText.includes('蔓最大的'),
   noPu: document.getElementById('rewardSheet').innerText.includes('谱子'),
   noNums: /两千多张|几十年/.test(document.getElementById('rewardSheet').innerText),
-  noChao: /吵/.test(document.getElementById('rewardSheet').innerText + document.getElementById('anText').textContent)
+  noChao: /吵/.test(document.getElementById('rewardSheet').innerText + document.getElementById('anText').textContent),
+  work: ['考证','各方询问','翻老资料','老照片'].filter(k => document.getElementById('rewardSheet').innerText.includes(k)),
+  noDraw: /画卡|画出来|画一张/.test(document.getElementById('rewardSheet').innerText)
 }));
 ok('打赏面板可打开', r3.on === true);
 ok('面板六位成员全部署名', r3.teams.length === 6, r3.teams);
@@ -74,6 +76,8 @@ ok('面板用「蔓最大的」不用「蔓最多的」', r3.manMax === true);
 ok('面板不再出现「谱子」自称', r3.noPu === false);
 ok('面板不含「两千多张/几十年」等具体量级', r3.noNums === false);
 ok('面板与手记不再出现「吵」（是讨论不是争吵）', r3.noChao === false);
+ok('面板写清实际下的功夫（考证/各方询问/翻老资料/老照片）', r3.work.length === 4, r3.work);
+ok('面板不称卡是「画的」', r3.noDraw === false);
 ok('面板已删除条款式定性段（.rwDecl 空）', r3.decl.trim() === '', r3.decl.slice(0, 40));
 ok('面板不再出现「不换概率」式条款语言', r3.hasMantra === false);
 ok('旧「磕头」文案已移除', r3.oldKowtow === false);
@@ -144,7 +148,7 @@ const r7a = await p.evaluate(() => {
   window.__origFrom = db.from;
   window.__origRpc = db.rpc;
   db.rpc = (name, params) => {
-    if (name === 'xs_tip_stat_v1') return Promise.resolve({ data: { n7: window.__stub.count, all: 30 }, error: null });
+    if (name === 'xs_tip_stat_v1') return Promise.resolve({ data: { today: 1, n7: window.__stub.count, all: 30 }, error: null });
     return window.__origRpc.call(db, name, params);
   };
   db.from = (t) => {
@@ -176,9 +180,21 @@ ok('提交字段完整（nick/amt/msg/dev）',
 ok('成功后表单收起', r7b.formOpen === false);
 ok('成功后按钮变「收到了，谢谢你」并锁死', r7b.toggleTxt.includes('收到了') && r7b.toggleDis === true, r7b.toggleTxt);
 
-/* 8) 致谢计数：桩返回 3 → 面板显示 3 */
+/* 8) 致谢计数：今天有 1 位 → 优先报今天；今天 0 位 → 回退七天 */
 const r8 = await p.evaluate(async () => { await tipStat(); return document.getElementById('rwStat').innerText; });
-ok('致谢计数按云端条数渲染', /3/.test(r8) && /喝过茶/.test(r8), r8);
+ok('今天有人时优先报今天', /今天/.test(r8) && /1/.test(r8), r8);
+const r8b = await p.evaluate(async () => {
+  const db = cloud.database;
+  db.rpc = (n) => n === 'xs_tip_stat_v1' ? Promise.resolve({ data: { today: 0, n7: 3, all: 30 }, error: null }) : Promise.resolve({ data: null, error: null });
+  await tipStat(); return document.getElementById('rwStat').innerText;
+});
+ok('今天没人时回退报七天', /七天/.test(r8b) && /3/.test(r8b), r8b);
+const r8c = await p.evaluate(async () => {
+  const db = cloud.database;
+  db.rpc = (n) => n === 'xs_tip_stat_v1' ? Promise.resolve({ data: { today: 0, n7: 0, all: 0 }, error: null }) : Promise.resolve({ data: null, error: null });
+  await tipStat(); return document.getElementById('rwStat').innerText.trim();
+});
+ok('都没人时整行留白（不显示 0）', r8c === '', r8c);
 
 /* 9) 恢复真实 SDK 后插一条真数据：验证列级 INSERT 权限 + RLS 放行 */
 const r9 = await p.evaluate(async () => {
