@@ -140,83 +140,91 @@ ok('浏览器内显示一键按钮', r6.actOn === true);
 ok('按钮文案带金额', /去支付宝付 ¥9\.9/.test(r6.actTxt), r6.actTxt);
 ok('提示不再谎称「已带金额」以外的假直达', /金额 ¥9\.9/.test(r6.tip), r6.tip);
 
-/* 7) 留言：桩掉云端，验证提交契约 + 成功后按钮锁死 */
-const r7a = await p.evaluate(() => {
-  document.getElementById('rwzClose').click();
-  window.__stub = { inserts: [], count: 3 };
-  const db = cloud.database;
-  window.__origFrom = db.from;
-  window.__origRpc = db.rpc;
-  db.rpc = (name, params) => {
-    if (name === 'xs_tip_stat_v1') return Promise.resolve({ data: { today: 1, n7: window.__stub.count, all: 30 }, error: null });
-    return window.__origRpc.call(db, name, params);
-  };
-  db.from = (t) => {
-    if (t !== 'xs_tip_log') return window.__origFrom.call(db, t);
-    return {
-      insert: (row) => { window.__stub.inserts.push(row); return Promise.resolve({ error: null }); },
-      select: () => ({ gte: () => Promise.resolve({ data: [], count: window.__stub.count }) })
-    };
-  };
-  document.getElementById('rwMsgToggle').click();
-  const opened = document.getElementById('rwMsgForm').classList.contains('on');
-  document.getElementById('rwMsgNick').value = '测试义士';
-  document.getElementById('rwMsgText').value = '这谱子我常来看';
-  document.getElementById('rwMsgSend').click();
-  return { opened };
-});
-ok('点「留句话」展开输入框', r7a.opened === true);
-await p.waitForTimeout(700);
-const r7b = await p.evaluate(() => ({
-  inserts: window.__stub.inserts,
-  formOpen: document.getElementById('rwMsgForm').classList.contains('on'),
-  toggleTxt: document.getElementById('rwMsgToggle').textContent,
-  toggleDis: document.getElementById('rwMsgToggle').disabled
+/* 7) 打赏面板：统计行与私密留言已撤，改为导流按钮 */
+const r7 = await p.evaluate(() => ({
+  noStat: !document.getElementById('rwStat'),
+  noMsg: !document.getElementById('rwMsgForm'),
+  go: !!document.getElementById('rwBoardGo'),
+  goTxt: (document.getElementById('rwBoardGo') || {}).textContent || ''
 }));
-ok('提交进 xs_tip_log', r7b.inserts.length === 1, r7b.inserts.length);
-ok('提交字段完整（nick/amt/msg/dev）',
-  r7b.inserts[0] && r7b.inserts[0].nick === '测试义士' && r7b.inserts[0].amt === 9.9 && /谱子/.test(r7b.inserts[0].msg || '') && 'dev' in r7b.inserts[0],
-  r7b.inserts[0]);
-ok('成功后表单收起', r7b.formOpen === false);
-ok('成功后按钮变「收到了，谢谢你」并锁死', r7b.toggleTxt.includes('收到了') && r7b.toggleDis === true, r7b.toggleTxt);
+ok('打赏面板已移除喝茶人数统计行', r7.noStat === true);
+ok('打赏面板已移除私密留言表单', r7.noMsg === true);
+ok('打赏面板有「去留言板」导流按钮', r7.go === true, r7.goTxt);
 
-/* 8) 致谢计数：今天有 1 位 → 优先报今天；今天 0 位 → 回退七天 */
-const r8 = await p.evaluate(async () => { await tipStat(); return document.getElementById('rwStat').innerText; });
-ok('今天有人时优先报今天', /今天/.test(r8) && /1/.test(r8), r8);
-const r8b = await p.evaluate(async () => {
+/* 8) 留言板：从首页入口打开，桩云端返回 2 条 → 渲染、空态隐藏 */
+const r8a = await p.evaluate(() => {
+  window.__bd = { inserts: [], rows: [
+    { id: 12, ts: new Date().toISOString(), nick: '老王', msg: '这站有意思，我天天来抽' },
+    { id: 11, ts: new Date(Date.now() - 3600e3).toISOString(), nick: null, msg: '提个错：某某的师父写反了' }
+  ] };
   const db = cloud.database;
-  db.rpc = (n) => n === 'xs_tip_stat_v1' ? Promise.resolve({ data: { today: 0, n7: 3, all: 30 }, error: null }) : Promise.resolve({ data: null, error: null });
-  await tipStat(); return document.getElementById('rwStat').innerText;
+  window.__origFrom2 = db.from;
+  db.from = (t) => {
+    if (t !== 'xs_board') return window.__origFrom2.call(db, t);
+    const q = {
+      select: () => q, order: () => q, limit: () => q, lt: () => q,
+      insert: (row) => { window.__bd.inserts.push(row); return Promise.resolve({ error: null }); },
+      then: (res) => Promise.resolve(res({ data: window.__bd.rows, error: null }))
+    };
+    return q;
+  };
+  document.getElementById('boardSheet').classList.remove('on');
+  document.getElementById('boardEntry').click();
+  return { open: document.getElementById('boardSheet').classList.contains('on') };
 });
-ok('今天没人时回退报七天', /七天/.test(r8b) && /3/.test(r8b), r8b);
-const r8c = await p.evaluate(async () => {
-  const db = cloud.database;
-  db.rpc = (n) => n === 'xs_tip_stat_v1' ? Promise.resolve({ data: { today: 0, n7: 0, all: 0 }, error: null }) : Promise.resolve({ data: null, error: null });
-  await tipStat(); return document.getElementById('rwStat').innerText.trim();
-});
-ok('都没人时整行留白（不显示 0）', r8c === '', r8c);
+ok('首页入口可打开留言板', r8a.open === true);
+await p.waitForTimeout(400);
+const r8b = await p.evaluate(() => ({
+  n: document.querySelectorAll('#bdList .bdItem').length,
+  nicks: [...document.querySelectorAll('#bdList .bdNick')].map(x => x.textContent),
+  msgs: [...document.querySelectorAll('#bdList .bdMsg')].map(x => x.textContent),
+  emptyShown: getComputedStyle(document.getElementById('bdEmpty')).display !== 'none'
+}));
+ok('留言列表渲染 2 条', r8b.n === 2, r8b.n);
+ok('无昵称显示「匿名」', r8b.nicks[1] === '匿名', r8b.nicks);
+ok('正文按原文渲染', r8b.msgs[0].includes('我天天来抽'), r8b.msgs[0]);
+ok('有数据时不显示空态文案', r8b.emptyShown === false);
 
-/* 9) 恢复真实 SDK 后插一条真数据：验证列级 INSERT 权限 + RLS 放行 */
-const r9 = await p.evaluate(async () => {
-  const db = cloud.database; db.from = window.__origFrom; db.rpc = window.__origRpc;
-  try {
-    const { error } = await cloud.database.from('xs_tip_log').insert({ nick: '实测', amt: 0.9, msg: '__TEST_v1276__', dev: 'verify' });
-    const st = await cloud.database.rpc('xs_tip_stat_v1');
-    return { insErr: error ? JSON.stringify(error) : null, stat: st && st.data, rpcErr: st && st.error ? JSON.stringify(st.error) : null };
-  } catch (e) { return { throw: String(e).slice(0, 160) } }
+/* 9) 发送契约 + 本地 20 秒限流 */
+await p.evaluate(() => { document.getElementById('bdNick').value = '测试观众'; document.getElementById('bdText').value = '这条是测试留言'; document.getElementById('bdSend').click(); });
+await p.waitForTimeout(600);
+const r9a = await p.evaluate(() => ({
+  insert: window.__bd.inserts[0],
+  textCleared: document.getElementById('bdText').value === '',
+  btnTxt: document.getElementById('bdSend').textContent
+}));
+ok('发送写入 xs_board', !!r9a.insert && r9a.insert.msg === '这条是测试留言', r9a.insert);
+ok('提交字段为 nick/msg/dev（不带金额、不带 hidden）',
+  r9a.insert && r9a.insert.nick === '测试观众' && r9a.insert.msg === '这条是测试留言' && 'dev' in r9a.insert && !('amt' in r9a.insert) && !('hidden' in r9a.insert),
+  r9a.insert);
+ok('发送后清空输入框', r9a.textCleared === true);
+ok('发送后按钮恢复可点', r9a.btnTxt === '贴到板上', r9a.btnTxt);
+const r9b = await p.evaluate(() => {
+  const before = window.__bd.inserts.length;
+  document.getElementById('bdText').value = '连发第二条';
+  document.getElementById('bdSend').click();
+  return new Promise(r => setTimeout(() => r({ before, after: window.__bd.inserts.length }), 300));
 });
-ok('真云端可写入 xs_tip_log（INSERT 权限 + RLS 生效）', !r9.insErr && !r9.throw, r9.insErr || r9.throw);
-ok('统计 RPC 可用且能数到刚写的那条', !!r9.stat && typeof r9.stat.n7 === 'number' && r9.stat.n7 >= 1, r9.stat || r9.rpcErr);
+ok('20 秒内连发被拦（不写入）', r9b.after === r9b.before, r9b);
 
-/* 10) 前端读不到任何明细（SELECT 权已全部收回） */
+/* 10) 空态：桩返回空数组 → 空态文案显示 */
 const r10 = await p.evaluate(async () => {
+  window.__bd.rows = [];
+  document.getElementById('boardEntry').click();
+  await new Promise(r => setTimeout(r, 400));
+  return { n: document.querySelectorAll('#bdList .bdItem').length, emptyShown: getComputedStyle(document.getElementById('bdEmpty')).display !== 'none' };
+});
+ok('无留言时显示空态文案', r10.n === 0 && r10.emptyShown === true, r10);
+
+/* 10b) 打赏私密留言表权限仍收着（前端读不到） */
+const r10b = await p.evaluate(async () => {
+  const db = cloud.database; db.from = window.__origFrom2;
   try {
     const { data, error } = await cloud.database.from('xs_tip_log').select('msg,amt').limit(1);
-    return { blocked: !!error || (Array.isArray(data) && data.length === 0), err: error ? String(error.message || '').slice(0, 60) : null, n: (data || []).length };
-  } catch (e) { return { blocked: true, err: String(e).slice(0, 60) } }
+    return { blocked: !!error || (Array.isArray(data) && data.length === 0) };
+  } catch (e) { return { blocked: true } }
 });
-ok('前端读不到留言/金额明细（无 SELECT 权限）', r10.blocked === true, r10);
-
+ok('旧打赏留言表仍不可被前端读取', r10b.blocked === true);
 /* 11) 页面无脚本错误 */
 ok('无页面脚本错误', errs.length === 0, errs.slice(0, 2));
 

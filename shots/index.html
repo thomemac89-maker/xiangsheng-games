@@ -990,19 +990,23 @@ body.zzz *,body.zzz *::before,body.zzz *::after{animation-play-state:paused!impo
 .rwWords{background:#fffaf0;border:1px solid #e6d8b8;border-radius:12px;padding:11px 13px;font:12.5px/1.85 var(--kai);color:#4a3a24;margin-bottom:10px}
 .rwWords b{color:#9e2b20}
 .rwSign{display:block;text-align:right;font:11px var(--kai);color:#a09078;margin-top:6px;letter-spacing:1px}
-.rwStat{font:11px/1.7 var(--kai);color:#7a6a52;text-align:center;margin:0 0 9px;min-height:15px}
-.rwStat .n{color:#9e2b20;font-weight:800;font-size:13px;padding:0 2px}
-.rwDecl{background:#f6f1e6;border:1px dashed #cfbfa0;border-radius:10px;padding:8px 11px;font:10.5px/1.75 var(--kai);color:#7a6a52;margin-top:10px}
-.rwDecl b{color:#5a4a30}
-.rwMsgWrap{margin-top:9px}
-.rwMsgToggle{width:100%;height:36px;border:1px dashed #c9a24e;border-radius:18px;background:#fdf6e4;color:#7a5a1e;font:800 12px var(--kai);letter-spacing:1px;cursor:pointer}
-.rwMsgToggle:disabled{opacity:.6;cursor:default;border-style:solid}
-.rwMsgForm{display:none;margin-top:8px}
-.rwMsgForm.on{display:block}
-#rwMsgNick{width:100%;height:34px;box-sizing:border-box;border:1px solid #e0d5be;border-radius:10px;padding:0 10px;font:12px var(--kai);color:#3a2500;background:#fffdf8;margin-bottom:7px}
-#rwMsgText{width:100%;min-height:66px;box-sizing:border-box;border:1px solid #e0d5be;border-radius:10px;padding:8px 10px;font:12px/1.7 var(--kai);color:#3a2500;background:#fffdf8;resize:none}
-#rwMsgSend{width:100%;height:36px;margin-top:7px;border:0;border-radius:18px;background:linear-gradient(180deg,#ffe6a0,#e0a544);color:#3a2405;font:800 13px var(--kai);letter-spacing:1px;cursor:pointer}
-#rwMsgSend:disabled{opacity:.55}
+/* v12.81 留言板（公开、永久保留） */
+.bdIntro{font:11.5px/1.8 var(--kai);color:#6a5a42;background:#f6f0e2;border:1px solid #e2d5b8;border-radius:10px;padding:9px 11px;margin-bottom:10px}
+.bdList{flex:1;min-height:110px;max-height:40vh;overflow-y:auto;-webkit-overflow-scrolling:touch;border-top:1px solid #e6dcc6;padding-top:6px}
+.bdItem{padding:9px 2px;border-bottom:1px dashed #e6dcc6}
+.bdTop{display:flex;align-items:baseline;gap:8px;margin-bottom:3px}
+.bdNick{font:800 12px var(--kai);color:#9e2b20}
+.bdTs{font:10px var(--kai);color:#a09078;margin-left:auto}
+.bdMsg{font:12.5px/1.75 var(--kai);color:#3f3220;word-break:break-word;white-space:pre-wrap}
+.bdEmpty{font:11.5px/1.9 var(--kai);color:#a09078;text-align:center;padding:26px 0}
+.bdMore{width:100%;height:32px;margin-top:8px;border:1px dashed #c9a24e;border-radius:16px;background:#fdf6e4;color:#7a5a1e;font:800 11.5px var(--kai);cursor:pointer}
+.bdForm{margin-top:10px}
+#bdNick{width:100%;height:34px;box-sizing:border-box;border:1px solid #e0d5be;border-radius:10px;padding:0 10px;font:12px var(--kai);color:#3a2500;background:#fffdf8;margin-bottom:7px}
+#bdText{width:100%;min-height:64px;box-sizing:border-box;border:1px solid #e0d5be;border-radius:10px;padding:8px 10px;font:12px/1.7 var(--kai);color:#3a2500;background:#fffdf8;resize:none}
+#bdSend{width:100%;height:38px;margin-top:7px;border:0;border-radius:19px;background:linear-gradient(180deg,#ffe6a0,#e0a544);color:#3a2405;font:800 13px var(--kai);letter-spacing:1px;cursor:pointer}
+#bdSend:disabled{opacity:.55}
+.bdHint{font:10.5px/1.7 var(--kai);color:#a09078;text-align:center;margin-top:5px;min-height:14px}
+.rwBoardGo{width:100%;height:36px;margin-top:9px;border:1px dashed #c9a24e;border-radius:18px;background:#fdf6e4;color:#7a5a1e;font:800 12px var(--kai);letter-spacing:1px;cursor:pointer}
 /* 微信扫一扫两条路径的位置示意（纯 CSS，不依赖图片资源） */
 .wxGuide{display:flex;flex-direction:column;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed #ffffff24}
 .wxGuide .gr{display:flex;justify-content:center;gap:14px}
@@ -1747,6 +1751,11 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
       <div class="geTx"><b>玩家群 · 都来抽这些说相声的！</b><span>晒卡 · 审 bug · 聊活 · 新卡池第一时间在群里喊你 🎴</span></div>
       <div class="geGo">扫码进群 ›</div>
     </div>
+    <div class="lineageEntry" id="boardEntry">
+      <div class="leIcon">言</div>
+      <div class="leText"><b>留言板 · 说两句</b><span>永久留着 · 不删 · 谁都能看见</span></div>
+      <div class="leGo">进去 ›</div>
+    </div>
     <div class="lineageEntry" id="lineageEntry">
       <div class="leIcon">谱</div>
       <div class="leText"><b>相声谱系图</b><span>万人共建 · 从穷不怕到天下角儿</span></div>
@@ -1800,6 +1809,7 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
     <div class="menuList">
       <div class="menuRow" id="mRule"><span class="mi">⚙</span><span class="mt">玩法说明 · 云端存档 · 兑换码</span><span class="mgo">›</span></div>
       <div class="menuRow" id="mAdd"><span class="mi">📮</span><span class="mt">申卡 · 推荐新角儿</span><span class="mgo">›</span></div>
+      <div class="menuRow" id="mBoard"><span class="mi">💬</span><span class="mt">留言板 · 说两句</span><span class="mgo">›</span></div>
       <div class="menuRow" id="mReward"><span class="mi">💰</span><span class="mt">请作者喝碗茶</span><span class="mgo">›</span></div>
       <div class="menuRow" id="mProb"><span class="mi">ℹ</span><span class="mt">抽卡几率</span><span class="mgo">›</span></div>
       <div class="menuRow" id="mDisc"><span class="mi">§</span><span class="mt">免责声明</span><span class="mgo">›</span></div>
@@ -1997,7 +2007,6 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
       <b>你要觉得这事有点意思，请我们喝碗茶。</b>钱贴进下一批卡，集卡这边永远不收钱。
       <span class="rwSign">—— 鸡翅</span>
     </div>
-    <div class="rwStat" id="rwStat"></div>
     <div class="rwAmts" id="rwAmts">
       <button class="rwAmt on" data-amt="0.9">¥0.9</button>
       <button class="rwAmt" data-amt="4.9">¥4.9</button>
@@ -2010,15 +2019,20 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
       <div class="rwBox" id="rwWx"><b>微信</b><div class="rwTip">点开 · 3 步完成<br>不用加好友</div></div>
       <div class="rwBox" id="rwAli"><b>支付宝</b><div class="rwTip">点开 · 一键直达<br>支付页带金额</div></div>
     </div>
-    <div class="rwMsgWrap">
-      <button class="rwMsgToggle" id="rwMsgToggle">送过了？留句话给我</button>
-      <div class="rwMsgForm" id="rwMsgForm">
-        <input id="rwMsgNick" maxlength="20" placeholder="怎么称呼你（可空，默认匿名义士）">
-        <textarea id="rwMsgText" maxlength="300" placeholder="想说什么都行。只有我看得到，不会公开。"></textarea>
-        <button id="rwMsgSend">发送给作者</button>
-      </div>
-    </div>
+    <button class="rwBoardGo" id="rwBoardGo">有话想说？去留言板说两句 ›</button>
     <div class="rwNote" style="margin-top:10px">集卡永不收费 · 打赏全凭心意<br>谢谢你来看一眼</div>
+  </div></div>
+  <div class="sheet" id="boardSheet"><div class="sheetBody">
+    <div class="sheetHead"><h2>留言板</h2><div class="closeBtn" data-close>×</div></div>
+    <div class="bdIntro">这条板子上的话不删、不改、不审。夸的、损的、挑错的都收着，你别骂人、别贴广告就行。</div>
+    <div class="bdList" id="bdList"><div class="bdEmpty" id="bdEmpty">还没人说话，头一条留给你。</div></div>
+    <button class="bdMore" id="bdMore" style="display:none">看更早的 ›</button>
+    <div class="bdForm">
+      <input id="bdNick" maxlength="20" placeholder="怎么称呼（可空，默认匿名）">
+      <textarea id="bdText" maxlength="300" placeholder="想说什么就说什么，写完直接贴上去"></textarea>
+      <button id="bdSend">贴到板上</button>
+      <div class="bdHint" id="bdHint"></div>
+    </div>
   </div></div>
   <div class="rwZoom" id="rwZoom">
     <div class="rwzTop"><div class="rwzTitle" id="rwzTitle">打赏二维码</div><div class="rwzClose" id="rwzClose">×</div></div>
@@ -2417,7 +2431,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261210o';
+const XS_VER='20261210p';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -6571,7 +6585,6 @@ function rewardOpen(force){
     _rwPopped=true;$('rwPopMask').classList.add('on');return;
   }
   $('rewardSheet').classList.add('on');
-  try{tipStat()}catch(e){}
 }
 if($('rewardBtn'))$('rewardBtn').onclick=rewardOpen;
 if($('rwTopBtn'))$('rwTopBtn').onclick=rewardOpen;
@@ -6612,7 +6625,7 @@ const RW_AMT={};
 const RW_WX_AMT={};
 /* v12.76 打赏流程改为「先选金额 → 再选渠道」：
    ① 微信带金额码必须先知道金额；② 原「点金额直接跳支付宝」在微信内是死路（微信打不开支付宝链接） */
-let RW_PICK=0.9,_TIP_SENDING=false,_TIP_DONE=false;
+let RW_PICK=0.9;
 function rwAmtHint(){
   const h=$('rwAmtHint');if(!h)return;
   h.innerHTML=RW_PICK>0?('已选 <b style="color:#9e2b20">¥'+RW_PICK+'</b> · 点下面微信或支付宝完成'):'自定义金额 · 付款页自己填';
@@ -6680,45 +6693,82 @@ function rwOpen(kind){
 $('rwzClose').onclick=()=>$('rwZoom').classList.remove('on');
 $('rwWx').onclick=()=>rwOpen('wx');
 $('rwAli').onclick=()=>rwOpen('ali');
-/* v12.76 致谢计数：xs_tip_log 对前端**没有任何 SELECT 权限**（留言与金额只有作者在库里能看），
-   只放行一个 SECURITY DEFINER 的统计函数 xs_tip_stat_v1()，前端最多拿到「7 天内条数」。 */
-async function tipStat(){
-  const el=$('rwStat');if(!el)return;
-  if(typeof cloud==='undefined'||!cloud){el.textContent='';return}
-  try{
-    const {data,error}=await cloud.database.rpc('xs_tip_stat_v1');
-    if(error)throw error;
-    const o=(Array.isArray(data)?data[0]:data)||{};
-    const t=Number(o.today)||0,n=Number(o.n7)||0;
-    /* 今天有人就先报今天（新鲜感强），今天没人再报七天，两个都没有就整行留白 */
-    el.innerHTML=t>0?('今天有 <span class="n">'+t+'</span> 位朋友来喝过茶')
-      :(n>0?('最近七天 · 有 <span class="n">'+n+'</span> 位朋友来喝过茶'):'');
-  }catch(e){el.textContent=''}
+/* v12.81 公开留言板：表 xs_board。anon 只有 (nick,msg,dev) 的 INSERT 权与 (id,ts,nick,msg) 的 SELECT 权，
+   字段权限之外还有 RLS：只读 hidden=false 的行，长度 1-300 才准许写入，DB 层 20 秒限流防刷屏。
+   留言按作者承诺永久保留、不改不审。 */
+let BD_LAST=null,BD_BUSY=false,BD_DONE=false,BD_SEND_T=0;
+const BD_BATCH=30;
+function bdTime(t){
+  const d=new Date(t),df=Date.now()-d.getTime();
+  if(df<6e4)return '刚刚';
+  if(df<36e5)return Math.floor(df/6e4)+' 分钟前';
+  if(df<864e5)return Math.floor(df/36e5)+' 小时前';
+  if(df<1728e5)return '昨天';
+  return (d.getMonth()+1)+'月'+d.getDate()+'日';
 }
-$('rwMsgToggle').onclick=()=>{if(_TIP_DONE)return;$('rwMsgForm').classList.toggle('on')};
-async function tipSend(){
-  if(_TIP_SENDING||_TIP_DONE)return;
-  if(typeof cloud==='undefined'||!cloud){toast('云端没连上，过会儿再试');return}
-  const btn=$('rwMsgSend');
-  const nick=($('rwMsgNick').value||'').trim();
-  const msg=($('rwMsgText').value||'').trim();
-  _TIP_SENDING=true;btn.disabled=true;btn.textContent='发送中…';
+function bdRow(r){
+  const w=document.createElement('div');w.className='bdItem';
+  const top=document.createElement('div');top.className='bdTop';
+  const nk=document.createElement('span');nk.className='bdNick';
+  nk.textContent=(r.nick&&String(r.nick).trim())||'匿名';
+  const ts=document.createElement('span');ts.className='bdTs';ts.textContent=bdTime(r.ts);
+  top.appendChild(nk);top.appendChild(ts);
+  const ms=document.createElement('div');ms.className='bdMsg';ms.textContent=r.msg;
+  w.appendChild(top);w.appendChild(ms);
+  return w;
+}
+async function bdLoad(reset){
+  if(BD_BUSY)return;
+  if(typeof cloud==='undefined'||!cloud)return;
+  BD_BUSY=true;
+  const list=$('bdList'),more=$('bdMore'),empty=$('bdEmpty');
   try{
-    const {error}=await cloud.database.from('xs_tip_log').insert({nick:nick||null,amt:RW_PICK>0?RW_PICK:null,msg:msg||null,dev:(typeof LIN_DEV!=='undefined'?LIN_DEV:'')});
+    let q=cloud.database.from('xs_board').select('id,ts,nick,msg').order('id',{ascending:false}).limit(BD_BATCH);
+    if(!reset&&BD_LAST)q=q.lt('id',BD_LAST);
+    const {data,error}=await q;
     if(error)throw error;
-    _TIP_DONE=true;
-    $('rwMsgForm').classList.remove('on');
-    $('rwMsgToggle').disabled=true;$('rwMsgToggle').textContent='收到了，谢谢你';
-    toast(msg?'话我收到了，谢谢你':'记下了，谢谢你');
-    tipStat();
+    if(reset){list.querySelectorAll('.bdItem').forEach(x=>x.remove());BD_LAST=null}
+    const rows=data||[];
+    rows.forEach(r=>list.appendChild(bdRow(r)));
+    if(rows.length)BD_LAST=rows[rows.length-1].id;
+    BD_DONE=rows.length<BD_BATCH;
+    more.style.display=BD_DONE?'none':'';
+    empty.style.display=(BD_LAST||!BD_DONE)?'none':'';
+    $('bdHint').textContent='';
   }catch(e){
-    toast('没发出去：'+((e&&e.message)||'网络问题'));
+    $('bdHint').textContent='板子没读出来，过会儿再试';
+  }finally{BD_BUSY=false}
+}
+async function bdSend(){
+  const msg=($('bdText').value||'').trim();
+  if(!msg){toast('还没写呢');return}
+  if(typeof cloud==='undefined'||!cloud){toast('云端没连上，过会儿再试');return}
+  const wait=Math.ceil((BD_SEND_T+20000-Date.now())/1000);
+  if(wait>0){toast('刚贴过，'+wait+' 秒后再贴');return}
+  const btn=$('bdSend');btn.disabled=true;btn.textContent='贴着…';
+  try{
+    const nick=($('bdNick').value||'').trim();
+    const {error}=await cloud.database.from('xs_board').insert({nick:nick||null,msg,dev:(typeof LIN_DEV!=='undefined'?LIN_DEV:'')});
+    if(error)throw error;
+    $('bdText').value='';BD_SEND_T=Date.now();
+    toast('贴上去了');
+    await bdLoad(true);
+  }catch(e){
+    const m=(e&&e.message)||'';
+    toast(/太快/.test(m)?'贴得太快了，歇口气再贴':('没贴上：'+(m||'网络问题')));
   }finally{
-    _TIP_SENDING=false;
-    if(!_TIP_DONE){btn.disabled=false;btn.textContent='发送给作者'}
+    btn.disabled=false;btn.textContent='贴到板上';
   }
 }
-$('rwMsgSend').onclick=tipSend;
+function openBoard(){
+  $('boardSheet').classList.add('on');
+  bdLoad(true);
+}
+$('bdMore').onclick=()=>bdLoad(false);
+$('bdSend').onclick=bdSend;
+$('boardEntry').onclick=openBoard;
+$('mBoard').onclick=()=>{$('moreSheet').classList.remove('on');openBoard()};
+$('rwBoardGo').onclick=()=>{$('rewardSheet').classList.remove('on');openBoard()};
 /* v12.76 首页作者手记：每次更新改这一行。比任何「打赏引导」都更能让人知道这儿有个真人在做 */
 const AUTHOR_NOTE='我是鸡翅。这事是跟皮克斯、传奇也如风、身骑白马、语霖铃、多多，还有个不肯露名的——蔓最大的那位，一起做的。每天群里脑暴，最近讨论最多的是评级：谁该是 SSR，谁被评低了。这套还不服人，正一条一条捋。';
 (function(){const b=$('authorNote'),t=$('anText');if(!b||!t||!AUTHOR_NOTE)return;t.textContent=AUTHOR_NOTE;b.classList.add('on')})();
