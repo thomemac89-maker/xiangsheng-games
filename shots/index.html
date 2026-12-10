@@ -566,6 +566,21 @@ body:has(#tgMask.on) #detailSheet{z-index:1600}
   font:800 13.5px var(--kai);letter-spacing:1px;box-shadow:0 6px 18px -4px #000a,inset 0 1px 0 #ffffff26}
 .dtFxBtn2 .ic{font-size:16px}
 .dtFxBtn2 .ar{margin-left:auto;opacity:.7;font-size:16px}
+/* v12.85 卡面表态：赞 / 心 / 踩，一人一卡一票，可换可撤 */
+.dtReact{display:flex;gap:7px;width:100%;max-width:300px;margin:14px auto 0}
+.dtReact .rc{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;height:40px;padding:0 4px;
+  border-radius:20px;border:1px solid #d3c3a2;background:#fffdf6;color:#8a7a5a;cursor:pointer;
+  box-shadow:0 2px 0 #d8ccae,inset 0 1px 0 #fff;transition:background .16s,border-color .16s,color .16s,box-shadow .16s;
+  -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.dtReact .rc svg{width:17px;height:17px;flex:none;fill:currentColor;stroke:none}
+.dtReact .rc .n{font:800 11.5px var(--kai);font-variant-numeric:tabular-nums;min-width:9px;text-align:center}
+.dtReact .rc:active{transform:translateY(1px);box-shadow:0 1px 0 #d8ccae}
+.dtReact .rc.on{color:#7a4a06;border-color:#c9963c;background:linear-gradient(180deg,#fbe9b6,#eccb74);box-shadow:0 2px 0 #b8912f,inset 0 1px 0 #fff9dc}
+.dtReact .rcLove.on{color:#8c1f2c;border-color:#d4757f;background:linear-gradient(180deg,#ffe3e8,#f4aab4);box-shadow:0 2px 0 #c07d86,inset 0 1px 0 #fff}
+.dtReact .rcBad.on{color:#3d4550;border-color:#98a2ad;background:linear-gradient(180deg,#e8edf1,#c6d0d9);box-shadow:0 2px 0 #8d97a2,inset 0 1px 0 #fff}
+.dtReact .rc.pop svg{animation:rcPop .38s var(--ease)}
+@keyframes rcPop{0%{transform:scale(1)}42%{transform:scale(1.34)}100%{transform:scale(1)}}
+.dtRcHint{width:100%;max-width:300px;margin:7px auto 0;text-align:center;font:10px var(--kai);color:#a3967e;min-height:13px}
 .dtFxBtn2:active{transform:scale(.98)}
 .dtFxBtn2.pulse{animation:fxPulse 1.6s ease-in-out infinite}
 @keyframes fxPulse{0%,100%{box-shadow:0 0 0 0 #c9a2ff66,0 6px 18px -4px #000a}50%{box-shadow:0 0 0 8px #c9a2ff00,0 0 24px #c9a2ff88}}
@@ -990,7 +1005,7 @@ body.zzz *,body.zzz *::before,body.zzz *::after{animation-play-state:paused!impo
 .rwWords{background:#fffaf0;border:1px solid #e6d8b8;border-radius:12px;padding:11px 13px;font:12.5px/1.85 var(--kai);color:#4a3a24;margin-bottom:10px}
 .rwWords b{color:#9e2b20}
 .rwSign{display:block;text-align:right;font:11px var(--kai);color:#a09078;margin-top:6px;letter-spacing:1px}
-/* v12.81 留言板（公开、永久保留） */
+/* v12.81 留言板（公开、内容照原样保留；只有违规内容会被作者撤下，行不删） */
 .bdIntro{font:11.5px/1.8 var(--kai);color:#6a5a42;background:#f6f0e2;border:1px solid #e2d5b8;border-radius:10px;padding:9px 11px;margin-bottom:10px}
 .bdList{flex:1;min-height:110px;max-height:40vh;overflow-y:auto;-webkit-overflow-scrolling:touch;border-top:1px solid #e6dcc6;padding-top:6px}
 .bdItem{padding:9px 2px;border-bottom:1px dashed #e6dcc6}
@@ -1110,6 +1125,20 @@ body.zzz *,body.zzz *::before,body.zzz *::after{animation-play-state:paused!impo
 .grpEntry .geTx b{display:block;font:800 13.5px var(--kai);color:#c9ecd7;letter-spacing:1px}
 .grpEntry .geTx span{display:block;font:11px var(--kai);color:#8fc7a5;margin-top:3px;line-height:1.55}
 .grpEntry .geGo{flex:none;font:700 11.5px var(--kai);color:#ffd98a;white-space:nowrap}
+/* v12.85 玩家群压成一行小条：不再占首屏大篇幅，入口仍在 */
+.grpEntry{padding:7px 12px;gap:9px;margin:0 0 12px}
+.grpEntry .geIco{width:26px;height:26px;border-radius:8px;font-size:14px;box-shadow:0 1px 5px #0006}
+.grpEntry .geTx b{font-size:12px;letter-spacing:.5px}
+.grpEntry .geGo{font-size:11px}
+/* v12.85 留言板提到首屏第 2 位，加重视觉 */
+.bdTopEntry{background:linear-gradient(115deg,#3d2a12,#1a1108 72%);border-color:#f0c469a0;
+  padding:13px 14px;margin:0 0 14px;box-shadow:0 6px 0 #0a1018,0 16px 28px -12px #0009,inset 0 1px 0 #ffffff22}
+.bdTopEntry:after{background:linear-gradient(90deg,transparent,#ffd98a30,transparent)}
+.bdTopEntry .leIcon{width:46px;height:46px;font-size:25px;background:linear-gradient(145deg,#ffecb8,#c9922c);
+  border-color:#ffe9b0;box-shadow:0 2px 12px #e0b34a66}
+.bdTopEntry .leText b{font-size:16px;color:#ffe6a6;letter-spacing:1.5px}
+.bdTopEntry .leText span{font-size:10.5px;color:#c3a97e}
+.bdTopEntry .leGo{background:linear-gradient(145deg,#ffdf9e,#c9922c);color:#3a2405;padding:8px 13px;font-size:12.5px}
 .lineageEntry{display:flex;align-items:center;gap:11px;margin:2px 0 12px;padding:11px 13px;border-radius:14px;cursor:pointer;
   background:linear-gradient(115deg,#1d2f43,#0f1a28 70%);border:1px solid #b98e4c88;box-shadow:0 5px 0 #0a1018,0 10px 20px -8px #0008,inset 0 1px 0 #ffffff18;position:relative;overflow:hidden}
 .lineageEntry:after{content:"";position:absolute;top:-40%;left:-20%;width:60%;height:180%;background:linear-gradient(90deg,transparent,#f6e6bd18,transparent);transform:rotate(18deg);pointer-events:none}
@@ -1456,6 +1485,14 @@ body.adminMode #adminRoot{display:block;position:relative;z-index:5}
 #aGate .abtn.ared,#aMain .abtn.ared{color:#fff;background:linear-gradient(180deg,#c05a4a,#9a3026);border-color:#9a3026}
 #aGate .abtn.asmall,#aMain .abtn.asmall{height:27px;border-radius:8px}
 .aTab,.aTab.on{border-radius:10px}
+/* v12.85 留言板管理条目 */
+.bdARow{border:1px solid #e0d5be;border-radius:10px;padding:9px 11px;margin-top:8px;background:#fffdf8}
+.bdARow.off{opacity:.6;background:#f2ecdf;border-style:dashed}
+.bdARHead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.bdARNick{font:800 12.5px var(--kai);color:#5a3a08}
+.bdARMeta{flex:none;font:10.5px var(--kai);color:#a08a62}
+.bdARMsg{font:12px/1.75 var(--kai);color:#3a2500;margin-top:4px;white-space:pre-wrap;word-break:break-word}
+.bdARBar{display:flex;justify-content:flex-end;margin-top:6px}
 /* v9.26 图鉴式选卡网格 */
 .aPickSearch{width:100%;height:40px;border:1px solid #e0d5be;border-radius:10px;padding:0 12px;font-size:13px;background:#fffdf8;color:var(--ink);margin-bottom:10px}
 .aPickGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));grid-auto-rows:max-content;gap:7px;max-height:56vh;overflow-y:auto;padding:2px;-webkit-overflow-scrolling:touch;align-content:start}
@@ -1746,15 +1783,10 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
       <div class="leText"><b>全国排行榜</b><span>集卡数 · 总卡数 · 等级 · 抽卡数</span></div>
       <div class="leGo">看榜 ›</div>
     </div>
-    <div class="grpEntry" id="grpEntry">
-      <div class="geIco">👥</div>
-      <div class="geTx"><b>玩家群 · 都来抽这些说相声的！</b><span>晒卡 · 审 bug · 聊活 · 新卡池第一时间在群里喊你 🎴</span></div>
-      <div class="geGo">扫码进群 ›</div>
-    </div>
-    <div class="lineageEntry" id="boardEntry">
+    <div class="lineageEntry bdTopEntry" id="boardEntry">
       <div class="leIcon">言</div>
-      <div class="leText"><b>留言板 · 说两句</b><span>永久留着 · 不删 · 谁都能看见</span></div>
-      <div class="leGo">进去 ›</div>
+      <div class="leText"><b>留言板 · 说两句</b><span>谁都能看 · 永久留着 · 夸的损的都收着</span></div>
+      <div class="leGo">进去说 ›</div>
     </div>
     <div class="lineageEntry" id="lineageEntry">
       <div class="leIcon">谱</div>
@@ -1766,6 +1798,11 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
       <div class="ceTx"><b>水穴 · 群口秘境</b><span>十景卡包 · 稀有 SX 群口卡 · 以杵开包</span></div>
       <div class="ceGo">探入 ›</div>
     </div></div>
+    <div class="grpEntry" id="grpEntry">
+      <div class="geIco">👥</div>
+      <div class="geTx"><b>玩家群 · 扫码进群</b></div>
+      <div class="geGo">进群 ›</div>
+    </div>
     <div class="secTitle">随身卡包</div>
     <div class="packRail" id="packRail"></div>
     <div class="footNote">仅供娱乐 · 无商用无盈利 · 肖像来自公开网络，侵权请告知删除</div>
@@ -2025,7 +2062,7 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
   </div></div>
   <div class="sheet" id="boardSheet"><div class="sheetBody">
     <div class="sheetHead"><h2>留言板</h2><div class="closeBtn" data-close>×</div></div>
-    <div class="bdIntro">这条板子上的话不删、不改、不审。夸的、损的、挑错的都收着，你别骂人、别贴广告就行。</div>
+    <div class="bdIntro">夸的、损的、挑错的都留着，我不改你的话。只有骂到人身上、贴广告、说不能说的，才会被撤下来——撤了也还在库里，不算删。</div>
     <div class="bdList" id="bdList"><div class="bdEmpty" id="bdEmpty">还没人说话，头一条留给你。</div></div>
     <button class="bdMore" id="bdMore" style="display:none">看更早的 ›</button>
     <div class="bdForm">
@@ -2149,6 +2186,7 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
         <div class="aTab" data-p="pack">卡包内容</div>
         <div class="aTab" data-p="photo">图片排版</div>
         <div class="aTab" data-p="team">协作 · 在线留言</div>
+        <div class="aTab" data-p="board">留言板管理</div>
         <div class="aTab" data-p="log">改动可视化 · 统计</div>
       </div>
       <div class="arow" style="margin-top:12px"><button class="abtn" id="aTreeBtn" style="background:linear-gradient(180deg,#f9e4a8,#e0b95a);border-color:#c9a24e;color:#3a2500;font-weight:800">谱系定谱 · 图上直接定格 / 退回 / 删除</button><span class="anote">进入审核台后免口令直达 · 关闭后自动退出</span></div>
@@ -2238,6 +2276,14 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
         <div class="aPickGrid" id="aPhotoBody"></div>
       </div>
       </div><!-- /aPage photo -->
+      <div class="aPage" data-p="board">
+      <div class="acard">
+        <div class="astat" id="bdAStat"><b>留言板管理</b></div>
+        <div class="anote" style="margin:6px 0 10px">这里能看到全部留言（含已隐藏的）。「隐藏」只是从前台撤下，数据仍在库里、一个字都没删，随时可以恢复。只用来处理骂人、广告、违法内容；说你不好的、挑错的，一个字都别动。</div>
+        <div class="arow" style="margin-bottom:8px"><button class="abtn" id="bdARefresh">刷新留言</button><span class="anote" id="bdAHint" style="margin-left:8px"></span></div>
+        <div id="bdAList"></div>
+      </div>
+      </div><!-- /aPage board -->
       <div class="aPage" data-p="log">
       <div class="acard">
         <div class="astat" id="visitStat"><b>访问量加载中…</b></div>
@@ -2432,7 +2478,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261210s';
+const XS_VER='20261210t';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -4605,6 +4651,66 @@ function openObjPosPanel(c,face){
   $('opReset').onclick=()=>{setObjPosLocal(c,null);apply(18);mask.remove();try{renderDetail()}catch(e){}};
   $('opOk').onclick=()=>{setObjPosLocal(c,+rg.value);mask.remove();try{renderDetail()}catch(e){}toast('已保存这张卡的取景位置')};
 }
+/* v12.85 卡面表态：赞 / 心 / 踩。一人一卡一票，可换可撤；计数走云端函数，表本身不对前端开放 */
+const RC_ICON={
+  like:'<svg viewBox="0 0 24 24"><path d="M1 21h4V9H1v12zM23 10c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>',
+  love:'<svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>',
+  bad:'<svg viewBox="0 0 24 24"><g transform="rotate(180 12 12)"><path d="M1 21h4V9H1v12zM23 10c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></g></svg>'
+};
+const RC_CACHE={};
+function rcDev(){try{return (typeof LIN_DEV!=='undefined'&&LIN_DEV)||''}catch(e){return ''}}
+async function rcLoad(key,force){
+  if(!force&&RC_CACHE[key])return RC_CACHE[key];
+  if(typeof cloud==='undefined'||!cloud)return null;
+  try{
+    const {data,error}=await cloud.database.rpc('xs_react_get_v1',{p_key:key,p_dev:rcDev()});
+    if(error)throw error;
+    const v=(Array.isArray(data)?data[0]:data)||{};
+    RC_CACHE[key]={like:+v.like||0,love:+v.love||0,bad:+v.bad||0,mine:v.mine||''};
+    return RC_CACHE[key];
+  }catch(e){return null}
+}
+async function rcTap(key,kind,rowEl){
+  const st=RC_CACHE[key]||{like:0,love:0,bad:0,mine:''};
+  const prev=st.mine,next=(prev===kind?'':kind);
+  const opt={like:st.like,love:st.love,bad:st.bad,mine:next};
+  if(prev)opt[prev]=Math.max(0,opt[prev]-1);
+  if(next)opt[next]=(opt[next]||0)+1;
+  if(typeof cloud==='undefined'||!cloud){toast('联网后才能表态');return}
+  RC_CACHE[key]=opt;rcPaint(key,rowEl,next);
+  try{
+    const {data,error}=await cloud.database.rpc('xs_react_v1',{p_key:key,p_kind:next,p_dev:rcDev()});
+    if(error)throw error;
+    const v=(Array.isArray(data)?data[0]:data)||{};
+    RC_CACHE[key]={like:+v.like||0,love:+v.love||0,bad:+v.bad||0,mine:v.mine||''};
+    rcPaint(key,rowEl,'');
+  }catch(e){
+    RC_CACHE[key]={like:st.like,love:st.love,bad:st.bad,mine:st.mine};
+    rcPaint(key,rowEl,'');
+    toast('没点上，过会儿再试');
+  }
+}
+function rcPaint(key,rowEl,popKind){
+  const st=RC_CACHE[key];if(!st||!rowEl)return;
+  rowEl.querySelectorAll('.rc').forEach(b=>{
+    const k=b.dataset.k;
+    b.classList.toggle('on',st.mine===k);
+    const n=b.querySelector('.n');if(n)n.textContent=st[k]>0?st[k]:'';
+    if(popKind&&k===popKind){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
+  });
+  const h=rowEl.parentNode?rowEl.parentNode.querySelector('.dtRcHint'):null;
+  if(h)h.textContent=st.mine?'已表态 · 再点一次取消':'';
+}
+function dtReactHtml(key){
+  const st=RC_CACHE[key];
+  const nm=k=>st&&st[k]>0?st[k]:'';
+  const on=k=>st&&st.mine===k?' on':'';
+  return '<div class="dtReact" data-key="'+esc(key)+'">'+
+    '<div class="rc rcLike'+on('like')+'" data-k="like">'+RC_ICON.like+'<span class="n">'+nm('like')+'</span></div>'+
+    '<div class="rc rcLove'+on('love')+'" data-k="love">'+RC_ICON.love+'<span class="n">'+nm('love')+'</span></div>'+
+    '<div class="rc rcBad'+on('bad')+'" data-k="bad">'+RC_ICON.bad+'<span class="n">'+nm('bad')+'</span></div>'+
+  '</div>';
+}
 function renderDetail(){
   const c=DETAIL_CTX[DETAIL_IDX];if(!c)return;
   const body=$('detailBody');body.innerHTML='';
@@ -4619,6 +4725,13 @@ function renderDetail(){
   face.innerHTML=cardFaceHtml(c);bindArtSwipe(face,c);
   const bk=document.createElement('div');bk.className='card-back dbk'+(c.rare==='SH'?' gold':'');bk.innerHTML='<img src="'+CBACK+'" alt="卡背">'+synthGateHtml(c)+'<div class="bkTag">'+(c.rare==='SH'?'万象神卡 · 相声江湖':'相声江湖 · 点卡翻转')+'</div>';
   flip.appendChild(face);flip.appendChild(bk);wrap.appendChild(flip);body.appendChild(wrap);
+  /* v12.85 卡面表态条：赞 / 心 / 踩，紧贴卡面下方 */
+  const rcBox=document.createElement('div');rcBox.style.cssText='width:100%;display:flex;flex-direction:column;align-items:center';
+  rcBox.innerHTML=dtReactHtml(c.key)+'<div class="dtRcHint"></div>';
+  body.appendChild(rcBox);
+  const rcRow=rcBox.querySelector('.dtReact');
+  rcRow.querySelectorAll('.rc').forEach(b=>b.onclick=ev=>{ev.stopPropagation();rcTap(c.key,b.dataset.k,rcRow)});
+  if(typeof cloud!=='undefined'&&cloud)rcLoad(c.key).then(st=>{if(st)rcPaint(c.key,rcRow,'')});
   /* v9.40 卡面特效入口：独立在卡下（之前塞进翻转体里被卡面盖死，等于没有），改为醒目长条按钮 */
   if(fxOpen()){
     const fxBtn=document.createElement('button');fxBtn.className='dtFxBtn2';
@@ -6742,7 +6855,7 @@ $('rwWx').onclick=()=>rwOpen('wx');
 $('rwAli').onclick=()=>rwOpen('ali');
 /* v12.81 公开留言板：表 xs_board。anon 只有 (nick,msg,dev) 的 INSERT 权与 (id,ts,nick,msg) 的 SELECT 权，
    字段权限之外还有 RLS：只读 hidden=false 的行，长度 1-300 才准许写入，DB 层 20 秒限流防刷屏。
-   留言按作者承诺永久保留、不改不审。 */
+   留言照原样保留、不改；只有违规内容会被作者置 hidden 从前台撤下，行不删。 */
 let BD_LAST=null,BD_BUSY=false,BD_DONE=false,BD_SEND_T=0;
 const BD_BATCH=30;
 function bdTime(t){
@@ -8876,6 +8989,65 @@ function aUpInit(){
   const si=$('aUpSearch');
   if(si){let t=null;si.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{aUpQ=si.value.trim();aUpLoad(true)},320)}}
 }
+/* v12.85 留言板管理：仅审核账号可调 xs_board_admin_v1，能看全量（含已隐藏）并隐藏/恢复。
+   「隐藏」只改 hidden 标记，数据一个字不删，随时可恢复。 */
+let _bdABefore=null,_bdADone=false;
+function bdATime(t){const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function bdARow(r){
+  const w=document.createElement('div');w.className='bdARow'+(r.hidden?' off':'');
+  const head=document.createElement('div');head.className='bdARHead';
+  head.innerHTML='<span class="bdARNick">'+esc((r.nick&&String(r.nick).trim())||'匿名')+'</span>'+
+    '<span class="bdARMeta">'+bdATime(r.ts)+' · #'+r.id+(r.hidden?' · 已隐藏':'')+'</span>';
+  const msg=document.createElement('div');msg.className='bdARMsg';msg.textContent=r.msg;
+  const bar=document.createElement('div');bar.className='bdARBar';
+  const act=document.createElement('button');act.className='abtn asmall'+(r.hidden?'':' agray');
+  act.textContent=r.hidden?'恢复显示':'隐藏';
+  act.onclick=async()=>{
+    act.disabled=true;
+    const next=!r.hidden;
+    try{
+      const {error}=await cloud.database.rpc('xs_board_admin_v1',{p_action:next?'hide':'show',p_id:r.id});
+      if(error)throw error;
+      r.hidden=next;
+      w.classList.toggle('off',next);
+      head.querySelector('.bdARMeta').textContent=bdATime(r.ts)+' · #'+r.id+(next?' · 已隐藏':'');
+      act.textContent=next?'恢复显示':'隐藏';
+      act.className='abtn asmall'+(next?'':' agray');
+      toast(next?'已从前台撤下，随时可恢复':'已恢复显示');
+    }catch(e){toast('没改成，过会儿再试')}
+    finally{act.disabled=false}
+  };
+  bar.appendChild(act);
+  w.appendChild(head);w.appendChild(msg);w.appendChild(bar);
+  return w;
+}
+async function bdAdminLoad(reset){
+  const list=$('bdAList');if(!list)return;
+  if(typeof cloud==='undefined'||!cloud){$('bdAHint').textContent='云端未连接';return}
+  if(reset){list.innerHTML='';_bdABefore=null;_bdADone=false}
+  $('bdAHint').textContent='读取中…';
+  try{
+    const {data,error}=await cloud.database.rpc('xs_board_admin_v1',{p_action:'list',p_limit:50,p_before:_bdABefore});
+    if(error)throw error;
+    const v=(Array.isArray(data)?data[0]:data)||{};
+    const rows=v.rows||[];
+    $('bdAStat').innerHTML='<b>留言板管理</b> · 共 '+v.total+' 条 · 已隐藏 '+v.hidden+' 条';
+    const old=$('bdAMore');if(old)old.remove();
+    rows.forEach(r=>list.appendChild(bdARow(r)));
+    if(rows.length)_bdABefore=rows[rows.length-1].id;
+    _bdADone=rows.length<50;
+    if(!_bdADone){
+      const more=document.createElement('button');more.id='bdAMore';more.className='abtn agray';
+      more.style.cssText='margin-top:8px;width:100%';more.textContent='看更早的';
+      more.onclick=()=>bdAdminLoad(false);list.appendChild(more);
+    }
+    $('bdAHint').textContent=rows.length?'':'还没有留言';
+  }catch(e){
+    const m=String((e&&e.message)||e);
+    $('bdAHint').textContent=/forbidden/.test(m)?'没有权限：请先用审核账号登录':('读取失败：'+m.slice(0,40));
+  }
+}
+$('bdARefresh').onclick=()=>bdAdminLoad(true);
 /*ADMIN-JS2-END*//*ADMIN-JS-START*/function aInit(){
   if(location.hash!=='#admin')return;
   document.body.classList.add('adminMode');
@@ -8891,6 +9063,7 @@ function aUpInit(){
     try{localStorage.setItem('xs_admin_tab',t.dataset.p)}catch(e){}
     if(t.dataset.p==='team'&&typeof teamLoad==='function')teamLoad();
     if(t.dataset.p==='grade'&&typeof grRender==='function')grRender();
+    if(t.dataset.p==='board'&&typeof bdAdminLoad==='function')bdAdminLoad(true);
   });
   try{const last=localStorage.getItem('xs_admin_tab');if(last){const t=[...tabs].find(x=>x.dataset.p===last);if(t)t.click()}}catch(e){}
   if(typeof initTeamPanel==='function')initTeamPanel();
