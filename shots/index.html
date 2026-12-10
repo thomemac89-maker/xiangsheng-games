@@ -2362,7 +2362,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261210c';
+const XS_VER='20261210d';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -5223,6 +5223,7 @@ function linNoteClean(n){
   /* 结构化佐证串（EVJSON:{...}｜正文）只留正文，JSON 不外露 */
   s=s.replace(/EVJSON:\s*\{[\s\S]*?\}\s*[｜|]?/g,'');
   s=s.replace(/审查站\s*#?\s*\d*/g,'')
+     .replace(/第\s*[一二三四五六七八九十百0-9]+\s*代\s*(?:→|->|—>|=>|至|到)\s*第\s*[一二三四五六七八九十百0-9]+\s*代/g,'')
      .replace(/谱系页作者定谱|谱系页改关系|谱系页改|作者定谱/g,'')
      .replace(/【佐证】/g,'')
      .replace(/^[\s·・|｜,，、#\-\/]+/,'')
@@ -5249,10 +5250,14 @@ function buildLinSlot(c){
   const rl=e=>LIN_LABEL[e.rel]||'师承';
   const who=e=>e.parent_key===LIN_PSEUDO?'海清 · 无师承':linEsc(linNameOfKey(e.parent_key))+'<em class="linRel">（'+rl(e)+'）</em>';
   const stateTxt=e=>e.status==='confirmed'?'<span class="linOkT">已核定</span>':'<span class="linPend">待人工审核</span>';
-  const bkLine=bks.length?`<div class="linVal"><span style="font-weight:700;color:#9aa4b8;font-family:var(--kai);margin-right:6px">📕 不可考</span><span class="linMaster">史料无载 · 暂无定论</span><span class="linTag" style="background:linear-gradient(145deg,#9aa4b8,#5c6678);color:#10151d">师承不可考</span>${stateTxt(bks[0])}</div>`:'';
+  /* v12.70 已有确定师承时不再并列「不可考」行（朱绍文这类库里同时挂着 __bukao__ 边的老数据会自相矛盾） */
+  const bkLine=(bks.length&&!primary)?`<div class="linVal"><span style="font-weight:700;color:#9aa4b8;font-family:var(--kai);margin-right:6px">📕 不可考</span><span class="linMaster">史料无载 · 暂无定论</span><span class="linTag" style="background:linear-gradient(145deg,#9aa4b8,#5c6678);color:#10151d">师承不可考</span>${stateTxt(bks[0])}</div>`:'';
+  /* 祖师（LIN_NO_MASTER 定义见 genIndex 上方）：库里挂着历史「海清」边，前台按祖师说 */
 
   let valHtml;
-  if(primary){
+  if(LIN_NO_MASTER[c.key]){
+    valHtml=`<span class="linMaster">无师承</span><span class="linTag" style="background:linear-gradient(145deg,#e8c88a,#b08a3c);color:#241a06">${LIN_NO_MASTER[c.key]}</span><span class="linOkT">谱系之源</span>`;
+  }else if(primary){
     valHtml=`<span class="linMaster">${linEsc(linNameOfKey(primary.parent_key))}</span>
       <span class="linTag">${rl(primary)}</span>${stateTxt(primary)}`;
   }else if(hq){
@@ -5894,24 +5899,30 @@ function xsFuzzyScore(text,q){
    有师承但链条接不到祖师 → 未打通；明确标注无师承 → 海清；无辈分概念的非演员卡 → 其他卡。 */
 const RARE_NOTE={SH:'神·彩蛋秘藏',SX:'秘境·群口',H:'隐藏·变体',ZR:'作者·特权',X:'名票·场外',UR:'传说·宗师',SSR:'史诗·大家',SR:'稀有·名家',R:'普通·演员',N:'常规·艺人'};
 let _GEN_CACHE=null,_GEN_TAG=-1,_GEN_TRIED=false;
+/* v12.70 辈分口径修正：
+   1) 张三禄＝第 0 代（种子 -1），朱绍文＝第 1 代（种子 0）；
+   2) 代拉师弟（rel=daila）与代拉的师兄同辈 → 边权 0，阿彦涛/沈春和整支不再比朱绍文低一辈；
+   3) 父子、不可考、海清边不计代。 */
 function genIndex(){
   if(_GEN_CACHE&&_GEN_TAG===LIN_T)return _GEN_CACHE;
-  const par={},hq={};
-  (LIN_EDGES||[]).forEach(e=>{
-    if(!e.child_key||!e.parent_key)return;
-    if(e.parent_key===LIN_PSEUDO){hq[e.child_key]=1;return}          /* 海清：无师承 */
-    if(e.parent_key==='__bukao__')return;                            /* 师承不可考：不给代 */
-    if(e.rel==='fuzi'||e.rel==='bukao'||e.rel==='haiqing')return;    /* 父子/不可考不算师承代 */
-    (par[e.child_key]=par[e.child_key]||[]).push(e.parent_key);
+  const hq={},depth={'actor:张三禄':-1,'actor:朱绍文':0};
+  const edges=(LIN_EDGES||[]).filter(e=>{
+    if(!e.child_key||!e.parent_key)return false;
+    if(e.parent_key===LIN_PSEUDO){hq[e.child_key]=1;return false}          /* 海清：无师承 */
+    if(e.parent_key==='__bukao__')return false;                          /* 师承不可考：不给代 */
+    if(e.rel==='fuzi'||e.rel==='bukao'||e.rel==='haiqing')return false;  /* 父子/不可考不算师承代 */
+    return true;
   });
-  const ch={};
-  Object.keys(par).forEach(k=>par[k].forEach(p=>{(ch[p]=ch[p]||[]).push(k)}));
-  const depth={},q=[['actor:朱绍文',0],['actor:张三禄',0]];
-  while(q.length){
-    const it=q.shift(),k=it[0],d=it[1];
-    if(depth[k]!=null&&depth[k]<=d)continue;
-    depth[k]=d;
-    (ch[k]||[]).forEach(c=>{if(depth[c]==null||depth[c]>d+1)q.push([c,d+1])});
+  /* 0/1 权重最短路：深度只减不增，几轮即收敛（不用 Dijkstra） */
+  for(let pass=0;pass<12;pass++){
+    let changed=false;
+    for(let i=0;i<edges.length;i++){
+      const e=edges[i],dp=depth[e.parent_key];
+      if(dp==null)continue;
+      const nd=dp+(e.rel==='daila'?0:1);
+      if(depth[e.child_key]==null||depth[e.child_key]>nd){depth[e.child_key]=nd;changed=true}
+    }
+    if(!changed)break;
   }
   _GEN_CACHE={depth:depth,hq:hq};_GEN_TAG=LIN_T;
   if(!(LIN_EDGES||[]).length&&!_GEN_TRIED){    /* 师承谱还没拉到：拉一次再重绘 */
@@ -5920,9 +5931,14 @@ function genIndex(){
   }
   return _GEN_CACHE;
 }
+/* v12.70 三祖师：东方朔是传说人物（不是真师承），不进任何一代；张三禄＝第 0 代、朱绍文＝第 1 代由 depth 给出 */
+const LIN_LEGEND={'actor:东方朔':1};
+/* 无师承的祖师卡：图鉴小标与详情栏都按这个说，不显示「？？？」或「海清」 */
+const LIN_NO_MASTER={'actor:东方朔':'传说祖师','actor:张三禄':'开山祖师'};
 function genBucketOf(c,idx){
   if(c.type!=='actor')return {k:'zz',t:'其他卡 · 无辈分',d:null};
   const key=linBaseKey(c),d=idx.depth[key];
+  if(LIN_LEGEND[key])return {k:'zu',t:'传说祖师 · 无师承',d:-2};
   if(d!=null)return {k:'g'+d,t:'第 '+(d+1)+' 代',d:d};
   if(idx.hq[key])return {k:'hq',t:'海清 · 无师承',d:null};
   return {k:'bk',t:'未打通 · 谱系未接祖师',d:null};
@@ -5945,16 +5961,132 @@ function genSections(groups,list){
   if(un.length)out.push({gen:'未拥有',note:un.length+' 张 · 缺的卡都收在这里，点开可看是谁、可求卡',arr:un});
   return out;
 }
+/* ============ v12.70 图鉴按需渲染 ============
+   旧版一次为 1900+ 张卡建好格子（含 base64 图），却只挂 120 个 → 老玩家切一次排序要 3 秒。
+   现在先算出「渲染计划」（纯数据），只把上屏的 120 个建出来，点「加载更多」再增量建。 */
+const GRID_BATCH=120;
+let _GRID_PLAN=[],_GRID_PTR=0,_GRID_MORE=null;
+const _PY_COLL=new Intl.Collator('zh-Hans-CN-u-co-pinyin');
+const _HAY={};
+function hayOf(c){
+  let h=_HAY[c.key];
+  if(h==null){
+    h=[(c.name||''),(c.type==='actor'&&typeof c.data[4]==='string'?c.data[4]:''),
+      (typeof c.data[3]==='string'?c.data[3]:''),(typeof c.data[2]==='string'?c.data[2]:''),
+      (typeof c.data[5]==='string'?c.data[5]:'')].join(' ').toLowerCase();
+    _HAY[c.key]=h;
+  }
+  return h;
+}
+/* 师承小标缓存：按 LIN_T 失效。旧版每张 actor 卡都扫一遍 1200 条边，一轮要 140ms */
+let _LBL_MAP=null,_LBL_TAG=-2,_XKEYS=null,_XKEYS_N=-1;
+function linLabelMap(){
+  if(_LBL_MAP&&_LBL_TAG===LIN_T)return _LBL_MAP;
+  if(!_XKEYS||_XKEYS_N!==ALL.length){
+    _XKEYS=new Set();ALL.forEach(c=>{if(c.rare==='X')_XKEYS.add(c.key)});_XKEYS_N=ALL.length;
+  }
+  const m={},rank=e=>((e.status==='confirmed')?1000:0)+(e.yes||0);
+  (LIN_EDGES||[]).forEach(e=>{
+    if(!e||!e.child_key||!e.parent_key)return;
+    const o=m[e.child_key]||(m[e.child_key]={p:null,hq:0});
+    if(e.parent_key===LIN_PSEUDO){o.hq=1;return}
+    if(e.parent_key==='__bukao__'||e.rel==='fuzi'||e.rel==='bukao'||e.rel==='haiqing')return;
+    if(_XKEYS.has(e.parent_key))return;
+    if(!o.p||rank(e)>rank(o.p))o.p=e;
+  });
+  _LBL_MAP=m;_LBL_TAG=LIN_T;return m;
+}
+function gridSortArr(arr){
+  if(curSortMode==='gen'||curSortMode==='py'||curSearch)arr.sort((a,b)=>_PY_COLL.compare(a.name,b.name));
+  else arr.sort((a,b)=>(save.got[b.key]?1:0)-(save.got[a.key]?1:0));
+  return arr;
+}
+function gridTitleNode(sec){
+  const t=document.createElement('div');
+  if(sec.gen){t.className='secGen';t.innerHTML='<b>'+sec.gen+'</b><span>'+sec.note+'</span>';}
+  else{t.className='secRare set-'+sec.rare;t.innerHTML='<span class="rb">'+rdisp(sec.rare)+'</span> '+sec.note;}
+  return t;
+}
+function gridCellNode(c){
+  const got=!!save.got[c.key];
+  const bt=got?brdTier(c.key):0;
+  const cell=document.createElement('div');cell.className='cell set-'+c.rare+(got?'':' locked')+(got&&isBlacked(c)?' blacked':'')+(bt?' brd'+bt:'')+((got&&!isBlacked(c))?(' '+fxClasses(c)):'');
+  let thumb='',ci='';
+  if(got&&isBlacked(c)){
+    thumb=`<div class="art-none" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><div class="seal" style="font-size:26px;width:40px;height:40px">🚫</div></div>`;
+  }else if(got){
+    ci=coverImg(c)||'';
+    /* v12.41 移动端：base64 大图不走 innerHTML 的 src 属性，改用 DOM 赋值 + 同步解码 */
+    const noneInner='<div class="seal" style="font-size:26px;width:40px;height:40px">'+esc((c.name||'笑')[0])+'</div>';
+    thumb='<div class="thumb"></div>'
+      +`<div class="art-none" style="${ci?'display:none':'display:flex'};position:absolute;inset:0;align-items:center;justify-content:center">`+noneInner+`</div>`;
+  }else thumb=`<div class="art-none" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><div class="seal" style="font-size:26px;width:40px;height:40px">?</div></div>`;
+  const cnt=got&&save.got[c.key]>1?'<div class="cnt">×'+save.got[c.key]+'</div>':'';
+  const btg=bt?'<div class="brdTag t'+bt+'">'+BRD_NAMES[bt]+'</div>':'';
+  /* v12.70 师承小标：祖师卡写「无 · 传说祖师/开山祖师」；朱绍文不再隐藏，走真实师承（张三禄） */
+  let clin='';
+  if(c.type==='actor'&&!linTicket(c)){
+    let mt;
+    if(LIN_NO_MASTER[c.key])mt='无 · '+LIN_NO_MASTER[c.key];
+    else{
+      const lm=linLabelMap()[linBaseKey(c)];
+      mt=(lm&&lm.p)?(linNameOfKey(lm.p.parent_key)+(lm.p.status==='confirmed'?'':'？')):((lm&&lm.hq)?'海清（无师承）':'？？？');
+    }
+    clin='<div class="clin">师承:'+mt+'</div>';
+  }
+  const fxCls=(got&&!isBlacked(c))?fxClasses(c):'';
+  const fxDot=fxCls?'<div class="fxDot">✨</div>':'';
+  const nmTxt=got?(isBlacked(c)?'已屏蔽':c.name):(c.name+'<span class="nmUn" style="font-size:9px;color:#b0835a;font-weight:400"> · 未拥有</span>');
+  cell.innerHTML=thumb+`<div class="nm">${nmTxt}</div><div class="rt">${rdisp(c.rare)}</div>${cnt}${btg}${clin}${fxDot}${(got&&(c.shiny||c.rare==='UR'))?'<div class="sh">✨</div>':''}`;
+  if(ci){
+    const _im=document.createElement('img');
+    _im.alt='';_im.decoding='sync';
+    _im.onerror=()=>{_im.style.display='none';const fb=cell.querySelector('.art-none');if(fb)fb.style.display='flex'};
+    _im.src=ci;
+    const th=cell.querySelector('.thumb');if(th)th.appendChild(_im);
+  }
+  if(got&&isBlacked(c)){bindTap(cell,()=>toast('该卡已屏蔽 · 长按可解除拉黑'),()=>toggleBlack(c))}
+  else if(got){bindTap(cell,()=>showDetail(c,[c]),()=>toggleBlack(c))}
+  else bindTap(cell,()=>showDetail(c,[c]),()=>showDetail(c));/* v12.65 未拥有卡也能点进详情，看名字/稀有度并求卡 */
+  return cell;
+}
+function gridUpdateMore(){
+  const grid=$('grid'),left=_GRID_PLAN.length-_GRID_PTR;
+  if(!left){if(_GRID_MORE&&_GRID_MORE.parentNode)_GRID_MORE.remove();_GRID_MORE=null;return}
+  if(!_GRID_MORE){
+    const m=document.createElement('div');
+    m.className='moreCells';
+    m.style.cssText='grid-column:1/-1;text-align:center;padding:14px;margin:6px 0;color:#8a7a62;font:14px var(--kai);border:1px dashed #c9b89a;border-radius:10px';
+    m.onclick=()=>gridMount(GRID_BATCH);
+    grid.appendChild(m);_GRID_MORE=m;
+  }
+  _GRID_MORE.textContent='加载更多 · 还有 '+left+' 张';
+}
+function gridMount(n){
+  const grid=$('grid');
+  let made=0;
+  while(_GRID_PTR<_GRID_PLAN.length&&made<n){
+    const it=_GRID_PLAN[_GRID_PTR++];
+    let node;
+    if(it.t==='tip'){
+      node=document.createElement('div');
+      node.style.cssText='grid-column:1/-1;padding:8px 10px;margin:0 0 6px;border:1px dashed #c9b89a;border-radius:9px;background:#fffaf0;color:#7a6440;font:12px var(--kai);line-height:1.7';
+      node.textContent=it.text;
+    }else if(it.t==='title')node=gridTitleNode(it.sec);
+    else node=gridCellNode(it.c);
+    if(_GRID_MORE&&_GRID_MORE.parentNode)grid.insertBefore(node,_GRID_MORE);
+    else grid.appendChild(node);
+    made++;
+  }
+  gridUpdateMore();
+}
 function buildGrid(){
   const grid=$('grid');grid.innerHTML='';CODEX_ALL=codexAll();
-  const frag=document.createDocumentFragment();
+  _GRID_MORE=null;_GRID_PTR=0;_GRID_PLAN=[];
   const q=(curSearch||'').toLowerCase().trim();
   const pass=c=>(c.rare!=='SH'||(save.got[c.key]||0)>0)&&c.rare!=='ki'&&(curFilter==='all'||c.type===curFilter)&&(curRareFilter==='all'||c.rare===curRareFilter)
     &&!EXCL_KEYS.includes(c.key)&&(!curBlOnly||isBlacked(c));
-  const hay=c=>[(c.name||''),(c.type==='actor'&&typeof c.data[4]==='string'?c.data[4]:''),
-    (typeof c.data[3]==='string'?c.data[3]:''),(typeof c.data[2]==='string'?c.data[2]:''),
-    (typeof c.data[5]==='string'?c.data[5]:'')].join(' ').toLowerCase();
-  let list=ALL.filter(c=>pass(c)&&(!q||hay(c).includes(q)));
+  let list=ALL.filter(c=>pass(c)&&(!q||hayOf(c).includes(q)));
   let nearN=0;
   if(q&&!list.length&&q.length>=3){
     /* 只对姓名做容错，不拿简介/团体去模糊匹配，否则 2 字查询会命中一堆无关卡 */
@@ -5962,86 +6094,19 @@ function buildGrid(){
     list=ALL.filter(c=>pass(c)&&xsFuzzyScore(c.name,q)<=th);
     nearN=list.length;
   }
+  if(nearN)_GRID_PLAN.push({t:'tip',text:'没有完全匹配「'+curSearch+'」的卡，以下是字形相近的 '+nearN+' 张（例如「涵」与「翰」这类同音形近字）。'});
   const groups={};list.forEach(c=>{(groups[c.rare]=groups[c.rare]||[]).push(c)});
-  if(nearN){
-    const tip=document.createElement('div');
-    tip.style.cssText='grid-column:1/-1;padding:8px 10px;margin:0 0 6px;border:1px dashed #c9b89a;border-radius:9px;background:#fffaf0;color:#7a6440;font:12px var(--kai);line-height:1.7';
-    tip.textContent='没有完全匹配「'+curSearch+'」的卡，以下是字形相近的 '+nearN+' 张（例如「涵」与「翰」这类同音形近字）。';
-    frag.appendChild(tip);
-  }
   genSections(groups,list).forEach(sec=>{
     const arr=sec.arr;
     if(!arr||!arr.length)return;
-    const title=document.createElement('div');
-    if(sec.gen){title.className='secGen';title.innerHTML='<b>'+sec.gen+'</b><span>'+sec.note+'</span>';}
-    else{title.className='secRare set-'+sec.rare;title.innerHTML='<span class="rb">'+rdisp(sec.rare)+'</span> '+sec.note;}
-    frag.appendChild(title);
-    arr.sort((a,b)=>{
-      if(curSortMode==='gen'||curSortMode==='py'||curSearch)return a.name.localeCompare(b.name,'zh-Hans-CN-u-co-pinyin');
-      return (save.got[b.key]?1:0)-(save.got[a.key]?1:0);
-    });
-    arr.forEach(c=>{
-      const got=!!save.got[c.key],d=c.data;
-      const bt=got?brdTier(c.key):0;
-      const cell=document.createElement('div');cell.className='cell set-'+c.rare+(got?'':' locked')+(got&&isBlacked(c)?' blacked':'')+(bt?' brd'+bt:'')+((got&&!isBlacked(c))?(' '+fxClasses(c)):'');
-      let thumb='';
-      if(got&&isBlacked(c)){
-        thumb=`<div class="art-none" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><div class="seal" style="font-size:26px;width:40px;height:40px">🚫</div></div>`;
-      }else if(got){
-        const ci=coverImg(c);
-        /* v12.41 根治移动端图鉴预览空白：不再把 base64 大图塞进 innerHTML 的 src 属性
-           （部分 iOS/微信 WebView 解析超长属性会失败），也不再用 decoding="async"
-           （data URI 异步解码在 WKWebView 上常不触发 → 格子空白、点进详情才有图）。
-           改为 innerHTML 后用 DOM 属性赋值 + 同步解码，并保留加载失败的名帖兜底。 */
-        const noneInner='<div class="seal" style="font-size:26px;width:40px;height:40px">'+esc((c.name||'笑')[0])+'</div>';
-        thumb='<div class="thumb"></div>'
-          +`<div class="art-none" style="${ci?'display:none':'display:flex'};position:absolute;inset:0;align-items:center;justify-content:center">`+noneInner+`</div>`;
-        cell.__ci=ci;
-      }else thumb=`<div class="art-none" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><div class="seal" style="font-size:26px;width:40px;height:40px">?</div></div>`;
-      const cnt=got&&save.got[c.key]>1?'<div class="cnt">×'+save.got[c.key]+'</div>':'';
-      const btg=bt?'<div class="brdTag t'+bt+'">'+BRD_NAMES[bt]+'</div>':'';
-      /* v9.30 图鉴格子师承小标（actor 卡，朱绍文除外；v12.9 票友 X 卡不显示） */
-      let clin='';
-      if(c.type==='actor'&&c.key!=='actor:朱绍文'&&!linTicket(c)){
-        const bk=linBaseKey(c),ps=linParentsOf(bk),hq=linHaiqingOf(bk);
-        const mt=ps[0]?linNameOfKey(ps[0].parent_key)+(ps[0].status==='confirmed'?'':'？'):(hq?'海清（无师承）':'？？？');
-        clin='<div class="clin">师承:'+mt+'</div>';
-      }
-      const fxCls=(got&&!isBlacked(c))?fxClasses(c):'';
-      const fxDot=fxCls?'<div class="fxDot">✨</div>':'';
-      /* v12.65 图鉴缺卡也显示真实姓名+「未拥有」：让玩家知道自己缺哪张，点进去可求卡。
-         旧版非搜索时只写「未收录」，玩家根本不知道缺的是谁。 */
-      const nmTxt=got?(isBlacked(c)?'已屏蔽':c.name):(c.name+'<span class="nmUn" style="font-size:9px;color:#b0835a;font-weight:400"> · 未拥有</span>');
-      cell.innerHTML=thumb+`<div class="nm">${nmTxt}</div><div class="rt">${rdisp(c.rare)}</div>${cnt}${btg}${clin}${fxDot}${(got&&(c.shiny||c.rare==='UR'))?'<div class="sh">✨</div>':''}`;
-      /* v12.41 src 走 DOM 属性赋值，绕开 HTML 解析器对超长 base64 属性的兼容问题 */
-      if(cell.__ci){
-        const _im=document.createElement('img');
-        _im.alt='';_im.decoding='sync';
-        _im.onerror=()=>{_im.style.display='none';const fb=cell.querySelector('.art-none');if(fb)fb.style.display='flex'};
-        _im.src=cell.__ci;
-        const th=cell.querySelector('.thumb');if(th)th.appendChild(_im);
-        delete cell.__ci;
-      }
-      if(got&&isBlacked(c)){bindTap(cell,()=>toast('该卡已屏蔽 · 长按可解除拉黑'),()=>toggleBlack(c))}
-      else if(got){bindTap(cell,()=>showDetail(c,[c]),()=>toggleBlack(c))}
-      else bindTap(cell,()=>showDetail(c,[c]),()=>showDetail(c));/* v12.65 未拥有卡也能点进详情，看名字/稀有度并求卡 */
-      frag.appendChild(cell);
-    });
+    _GRID_PLAN.push({t:'title',sec:sec});
+    gridSortArr(arr).forEach(c=>_GRID_PLAN.push({t:'cell',c:c}));
   });
-  // 分批挂载：先显示前 120 格，其余点「加载更多」再挂载，避免一次渲染上千格卡顿
-  const nodes=Array.from(frag.childNodes),CAP=120;
-  nodes.slice(0,CAP).forEach(n=>grid.appendChild(n));
-  let rest=nodes.slice(CAP);
-  if(rest.length){
-    const more=document.createElement('div');
-    more.className='moreCells';
-    more.style.cssText='grid-column:1/-1;text-align:center;padding:14px;margin:6px 0;color:#8a7a62;font:14px var(--kai);border:1px dashed #c9b89a;border-radius:10px';
-    const load=()=>{rest.splice(0,CAP).forEach(n=>grid.insertBefore(n,more));
-      if(rest.length)more.textContent='加载更多 · 还有 '+rest.length+' 张';
-      else more.remove()};
-    more.textContent='加载更多 · 还有 '+rest.length+' 张';more.onclick=load;grid.appendChild(more);
+  if(!list.length){
+    grid.innerHTML='<div class="emptyTip" style="grid-column:1/-1">'+(curSearch?'没有匹配「'+curSearch+'」的卡片':'该分类下暂无卡片')+'</div>';
+  }else{
+    gridMount(GRID_BATCH);
   }
-  if(!list.length)grid.innerHTML='<div class="emptyTip" style="grid-column:1/-1">'+(curSearch?'没有匹配「'+curSearch+'」的卡片':'该分类下暂无卡片')+'</div>';
   const gotCount=CODEX_ALL.filter(c=>save.got[c.key]).length;
   $('codexCount').textContent=gotCount+'/'+CODEX_ALL.length;
   const rs=$('rareStat');rs.innerHTML='';
