@@ -1013,6 +1013,15 @@ body.zzz *,body.zzz *::before,body.zzz *::after{animation-play-state:paused!impo
 .bdNick{font:800 12px var(--kai);color:#9e2b20}
 .bdTs{font:10px var(--kai);color:#a09078;margin-left:auto}
 .bdMsg{font:12.5px/1.75 var(--kai);color:#3f3220;word-break:break-word;white-space:pre-wrap}
+/* v12.87 留言点赞点踩：一人一条一票，可换可撤；踩满 10 人自动下架 */
+.bdVote{display:flex;gap:6px;margin-top:5px}
+.bdVote .bv{display:flex;align-items:center;gap:4px;height:24px;padding:0 9px;border:1px solid #e2d5b8;border-radius:12px;background:#fffdf8;color:#8a7a60;font:800 10.5px var(--kai);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+.bdVote .bv svg{width:12px;height:12px;flex:none;fill:currentColor}
+.bdVote .bv .n{font-variant-numeric:tabular-nums;min-width:7px;text-align:center}
+.bdVote .bv:active{transform:scale(.95)}
+.bdVote .bv.pop svg{animation:rcPop .38s var(--ease)}
+.bdVote .bvUp.on{color:#7a4a06;border-color:#c9963c;background:linear-gradient(180deg,#fbe9b6,#eccb74)}
+.bdVote .bvDown.on{color:#3d4550;border-color:#98a2ad;background:linear-gradient(180deg,#e8edf1,#c6d0d9)}
 .bdEmpty{font:11.5px/1.9 var(--kai);color:#a09078;text-align:center;padding:26px 0}
 .bdMore{width:100%;height:32px;margin-top:8px;border:1px dashed #c9a24e;border-radius:16px;background:#fdf6e4;color:#7a5a1e;font:800 11.5px var(--kai);cursor:pointer}
 .bdForm{margin-top:10px}
@@ -2062,7 +2071,7 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
   </div></div>
   <div class="sheet" id="boardSheet"><div class="sheetBody">
     <div class="sheetHead"><h2>留言板</h2><div class="closeBtn" data-close>×</div></div>
-    <div class="bdIntro">夸的、损的、挑错的都留着，我不改你的话。只有骂到人身上、贴广告、说不能说的，才会被撤下来——撤了也还在库里，不算删。</div>
+    <div class="bdIntro">夸的、损的、挑错的都留着，我不改你的话。只有骂到人身上、贴广告、说不能说的才会被撤下；被十个人踩下去的也一样——撤了都还在库里，不算删。</div>
     <div class="bdList" id="bdList"><div class="bdEmpty" id="bdEmpty">还没人说话，头一条留给你。</div></div>
     <button class="bdMore" id="bdMore" style="display:none">看更早的 ›</button>
     <div class="bdForm">
@@ -2322,14 +2331,16 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
   <div class="toast" id="toast"></div>
   <div id="annMask" style="display:none;position:fixed;inset:0;z-index:130;background:rgba(20,14,8,.55)">
     <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:86%;max-width:380px;background:#f7efe2;border-radius:16px;padding:18px 16px;box-shadow:0 10px 40px rgba(0,0,0,.35);max-height:80vh;overflow-y:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box">
-      <h2 style="margin:0 0 6px;font-size:18px;color:#6b4a12;font-family:var(--kai);text-align:center">📢 更新公告 · v12.50</h2>
+      <h2 style="margin:0 0 6px;font-size:18px;color:#6b4a12;font-family:var(--kai);text-align:center">📢 更新公告 · 这几天改了什么</h2>
       <div style="font-size:12.5px;line-height:1.9;color:#3a2f20;font-family:var(--kai)">
-        ① <b>三个群并排</b>：底部「玩家群」里观众群、二群、一群三张码一样大。<b>观众群演员勿进</b>；二群「抽说相声的二群」扫码直接进；一群 200 人已满，要邀请。
-        ② <b>图鉴姓名恢复</b>：有照片的卡不再只显示照片，姓名、稀有度、师承会一起显示，照片和名字都看得清。
-        ③ <b>师承全站打通</b>：审查站、谱系图、卡牌详情里改一处，其他位置立即同步；关系可以<b>改类型、换师父、增删</b>，不是只能加一行。
-        ④ <b>删除改为归档</b>：师承记录不再物理删除，统一保留为「已驳回」并写入审计，改错了也能追溯。
-        ⑤ <b>图鉴搜索容错</b>：同音形近字（如「涵」与「翰」）搜不到时会提示相近结果；审查站申卡、勘误、师承、照片、待定各栏都有独立搜索。
-        ⑥ <b>详情页资料完整看</b>：演员介绍过长时可点「全文」查看完整资料。
+        <div style="margin-bottom:5px">① <b>换卡大厅改成「一对一指定」</b>：挂单时必须选一张你想换到的卡，别人点这单<b>只能用那张卡换</b>，给别的卡换不走。想求某张卡，从那张卡详情点「求这张卡」，想换到的位置已经替你填好。</div>
+        <div style="margin-bottom:5px">② <b>卡面表态</b>：抽到的卡、图鉴里点开的卡，下面一排<b>赞 / 心 / 踩</b>。一人一卡一票，可以换、可以撤。</div>
+        <div style="margin-bottom:5px">③ <b>留言板</b>：首页就能看见。现在每条都能点赞点踩，<b>被十个人踩下去的自动下架</b>；撤下去的只是不在前台显示，话还留着。</div>
+        <div style="margin-bottom:5px">④ <b>申卡必填</b>：搭档卡、师徒卡拆成两个人两个框，只填一位会被弹回去补，不会再出现半张卡。</div>
+        <div style="margin-bottom:5px">⑤ <b>开包</b>：没撕开就叉掉的包全额退回，不再吞包；刚通过的新卡会自动刷新出来，不用等更新。</div>
+        <div style="margin-bottom:5px">⑥ <b>用字与谱系</b>：全站统一写「海青」；张三禄单列一档（无师无徒），相声传承从朱绍文起，代拉师弟按同辈显示。</div>
+        <div>⑦ <b>图鉴</b>：默认按辈分排序，切换排序不再卡；同一个名字的卡可以并存，不会互相顶掉。</div>
+        <div style="margin-top:9px;padding-top:8px;border-top:1px dashed #d9c9a6">这几天审卡、对资料的活儿，<b>皮克斯</b>几乎一个人扛着，一张张看、一条条核。谢谢他。</div>
       </div>
       <button class="btnGold" id="annOk" style="width:100%;margin-top:12px">知道了，去抽卡</button>
     </div>
@@ -2478,7 +2489,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261210u';
+const XS_VER='20261211a';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -6879,6 +6890,9 @@ $('rwAli').onclick=()=>rwOpen('ali');
    留言照原样保留、不改；只有违规内容会被作者置 hidden 从前台撤下，行不删。 */
 let BD_LAST=null,BD_BUSY=false,BD_DONE=false,BD_SEND_T=0;
 const BD_BATCH=30;
+/* v12.87 踩到这个数就下架（hidden=true，行不删，审查端仍能看到） */
+const BD_HIDE_N=10;
+const BD_VOTES={};
 function bdTime(t){
   const d=new Date(t),df=Date.now()-d.getTime();
   if(df<6e4)return '刚刚';
@@ -6889,6 +6903,7 @@ function bdTime(t){
 }
 function bdRow(r){
   const w=document.createElement('div');w.className='bdItem';
+  w.setAttribute('data-id',r.id);
   const top=document.createElement('div');top.className='bdTop';
   const nk=document.createElement('span');nk.className='bdNick';
   nk.textContent=(r.nick&&String(r.nick).trim())||'匿名';
@@ -6896,7 +6911,63 @@ function bdRow(r){
   top.appendChild(nk);top.appendChild(ts);
   const ms=document.createElement('div');ms.className='bdMsg';ms.textContent=r.msg;
   w.appendChild(top);w.appendChild(ms);
+  /* v12.87 每条都带赞 / 踩；计数异步补，先渲染骨架 */
+  w.insertAdjacentHTML('beforeend',bdVoteBar(r.id));
   return w;
+}
+/* 赞/踩条的 HTML：空计数不占位，选中态高亮 */
+function bdVoteBar(id){
+  const s=BD_VOTES[id]||{up:0,down:0,mine:''};
+  return '<div class="bdVote">'+
+    '<div class="bv bvUp'+(s.mine==='up'?' on':'')+'" data-v="up">'+RC_ICON.like+'<span class="n">'+(s.up||'')+'</span></div>'+
+    '<div class="bv bvDown'+(s.mine==='down'?' on':'')+'" data-v="down">'+RC_ICON.bad+'<span class="n">'+(s.down||'')+'</span></div>'+
+    '</div>';
+}
+function bdPaint(id){
+  const row=$('bdList').querySelector('.bdItem[data-id="'+id+'"]');if(!row)return;
+  const box=row.querySelector('.bdVote');if(!box)return;
+  box.outerHTML=bdVoteBar(id);
+}
+/* 一次批量取计数，避免每条一次请求 */
+async function bdVotes(ids){
+  if(!ids||!ids.length)return;
+  if(typeof cloud==='undefined'||!cloud)return;
+  try{
+    const {data,error}=await cloud.database.rpc('xs_board_votes_v1',{p_ids:ids.map(Number),p_dev:rcDev()});
+    if(error||!Array.isArray(data))return;
+    data.forEach(o=>{BD_VOTES[o.id]={up:o.up|0,down:o.down|0,mine:o.mine||''}});
+    ids.forEach(bdPaint);
+  }catch(e){}
+}
+async function bdVote(id,v){
+  if(typeof cloud==='undefined'||!cloud){toast('云端没连上，过会儿再试');return}
+  if(!id||!v)return;
+  const prev=BD_VOTES[id]||{up:0,down:0,mine:''};
+  const next={up:prev.up|0,down:prev.down|0,mine:prev.mine||''};
+  /* 先按点击算一遍（同格再点=取消，换另一格=改票），再等服务端真值覆盖 */
+  if(next.mine===v){
+    if(v==='up')next.up=Math.max(0,next.up-1);else next.down=Math.max(0,next.down-1);
+    next.mine='';
+  }else{
+    if(next.mine==='up')next.up=Math.max(0,next.up-1);
+    if(next.mine==='down')next.down=Math.max(0,next.down-1);
+    if(v==='up')next.up++;else next.down++;
+    next.mine=v;
+  }
+  BD_VOTES[id]=next;bdPaint(id);
+  try{
+    const {data,error}=await cloud.database.rpc('xs_board_vote_v1',{p_id:Number(id),p_kind:next.mine,p_dev:rcDev()});
+    if(error)throw error;
+    BD_VOTES[id]={up:data.up|0,down:data.down|0,mine:data.mine||''};
+    if(data.hidden){
+      const row=$('bdList').querySelector('.bdItem[data-id="'+id+'"]');
+      if(row){row.style.transition='opacity .45s,transform .45s';row.style.opacity='0';row.style.transform='translateX(-14px)';setTimeout(()=>{if(row.parentNode)row.remove()},460)}
+      toast('这条被踩到 '+BD_HIDE_N+' 个，下架了');
+    }else bdPaint(id);
+  }catch(e){
+    BD_VOTES[id]=prev;bdPaint(id);
+    toast('没记上：'+((e&&e.message)?String(e.message).slice(0,30):'网络问题'));
+  }
 }
 async function bdLoad(reset){
   if(BD_BUSY)return;
@@ -6912,6 +6983,7 @@ async function bdLoad(reset){
     const rows=data||[];
     rows.forEach(r=>list.appendChild(bdRow(r)));
     if(rows.length)BD_LAST=rows[rows.length-1].id;
+    if(rows.length)bdVotes(rows.map(r=>r.id));
     BD_DONE=rows.length<BD_BATCH;
     more.style.display=BD_DONE?'none':'';
     empty.style.display=(BD_LAST||!BD_DONE)?'none':'';
@@ -6947,6 +7019,12 @@ function openBoard(){
 }
 $('bdMore').onclick=()=>bdLoad(false);
 $('bdSend').onclick=bdSend;
+/* 赞/踩走事件委托：重新渲染行不用重绑 */
+$('bdList').addEventListener('click',e=>{
+  const b=e.target&&e.target.closest?e.target.closest('.bv'):null;if(!b)return;
+  const row=b.closest('.bdItem');if(!row)return;
+  bdVote(row.getAttribute('data-id'),b.getAttribute('data-v'));
+});
 $('boardEntry').onclick=openBoard;
 $('mBoard').onclick=()=>{$('moreSheet').classList.remove('on');openBoard()};
 $('rwBoardGo').onclick=()=>{$('rewardSheet').classList.remove('on');openBoard()};
@@ -9246,7 +9324,7 @@ function grApply(target){
 })();
 /*ADMIN-JS-END*/
 /* v12.51 开屏弹窗互斥：免责声明优先，公告错峰。版本键提为全局，供关闭回调共用 */
-const ANN_KEY='ann_v12490';
+const ANN_KEY='ann_v12870';
 /* v12.27 更新公告：每个版本弹一次（仅已读过免责声明的用户自动弹，避免两层叠加） */
 (function(){
   let seen=false;try{seen=localStorage.getItem(ANN_KEY)==='1'}catch(e){}
