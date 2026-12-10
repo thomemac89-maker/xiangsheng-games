@@ -53,12 +53,19 @@ const r3 = await p.evaluate(() => ({
   decl: (document.querySelector('#rewardSheet .rwDecl') || {}).innerText || '',
   sign: (document.querySelector('#rewardSheet .rwSign') || {}).textContent || '',
   oldKowtow: document.getElementById('rewardSheet').innerText.includes('磕头'),
-  oldCost: document.getElementById('rewardSheet').innerText.includes('算力成本实在不低')
+  oldCost: document.getElementById('rewardSheet').innerText.includes('算力成本实在不低'),
+  teams: ['鸡翅','皮克斯','传奇也如风','身骑白马','语霖铃','多多'].filter(n => document.getElementById('rewardSheet').innerText.includes(n)),
+  hasAsk: document.getElementById('rewardSheet').innerText.includes('请我们喝碗茶'),
+  hasRate: document.getElementById('rewardSheet').innerText.includes('评级'),
+  hasMantra: document.getElementById('rewardSheet').innerText.includes('不换概率')
 }));
 ok('打赏面板可打开', r3.on === true);
-ok('面板有作者第一人称的话', /打谱人/.test(r3.words) && r3.words.length > 30, r3.words.slice(0, 24));
-ok('面板有署名', r3.sign.includes('打谱'), r3.sign);
-ok('面板写清「无偿赠与·不换卡」', /无偿赠与/.test(r3.decl) && /不换卡/.test(r3.decl), r3.decl.slice(0, 40));
+ok('面板六位成员全部署名', r3.teams.length === 6, r3.teams);
+ok('面板署名落款为鸡翅', r3.sign.includes('鸡翅'), r3.sign);
+ok('面板正文含「请我们喝碗茶」邀约', r3.hasAsk === true);
+ok('面板正文提到评级与维护', r3.hasRate === true);
+ok('面板已删除条款式定性段（.rwDecl 空）', r3.decl.trim() === '', r3.decl.slice(0, 40));
+ok('面板不再出现「不换概率」式条款语言', r3.hasMantra === false);
 ok('旧「磕头」文案已移除', r3.oldKowtow === false);
 ok('旧「算力成本实在不低」已移除', r3.oldCost === false);
 

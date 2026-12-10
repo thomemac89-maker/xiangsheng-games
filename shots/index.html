@@ -1990,9 +1990,12 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
   <div class="sheet" id="rewardSheet"><div class="sheetBody">
     <div class="sheetHead"><h2>请作者喝碗茶</h2><div class="closeBtn" data-close>×</div></div>
     <div class="rwWords">
-      我是这个谱子的打谱人。两千多张卡，一张一张考证、一张一张画出来，都是这么攒的。<br>
-      <b>你送的茶水钱，我全花在下一批卡上</b>——算力、素材、老照片。集卡这边，一分钱不收。
-      <span class="rwSign">—— 打谱的人</span>
+      我是鸡翅，这谱子不是我一个人打的。<br>
+      皮克斯、传奇也如风、身骑白马、语霖铃、多多，还有一位不愿露名的——蔓最多的那位。我们几个每天在群里脑暴，想到什么就动手做，做完再吵一轮。<br>
+      最近吵得最多的是评级：谁该是 S，谁被评低了，凭什么这么算才服人。这套现在并不完美，我们正一条一条捋，也在想往后几十年怎么接着维护下去。<br>
+      考证、画卡、翻老照片，都是人力物力。两千多张卡，就是这么一张一张攒出来的。<br>
+      <b>你要觉得这事有点意思，请我们喝碗茶。</b>钱全贴进下一批卡，集卡这边永远不收钱。
+      <span class="rwSign">—— 鸡翅</span>
     </div>
     <div class="rwStat" id="rwStat"></div>
     <div class="rwAmts" id="rwAmts">
@@ -2006,9 +2009,6 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
     <div class="rwGrid">
       <div class="rwBox" id="rwWx"><b>微信</b><div class="rwTip">点开 · 3 步完成<br>不用加好友</div></div>
       <div class="rwBox" id="rwAli"><b>支付宝</b><div class="rwTip">点开 · 一键直达<br>支付页带金额</div></div>
-    </div>
-    <div class="rwDecl">
-      <b>说清楚：</b>本站没有任何付费内容、付费服务或付费权益。这里的钱是<b>无偿赠与</b>——不换卡、不换概率、不换稀有度、不影响任何内容怎么排。送或不送，看到的都是同一份谱子。
     </div>
     <div class="rwMsgWrap">
       <button class="rwMsgToggle" id="rwMsgToggle">送过了？留句话给我</button>
@@ -2417,7 +2417,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261210j';
+const XS_VER='20261210k';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -6717,7 +6717,7 @@ async function tipSend(){
 }
 $('rwMsgSend').onclick=tipSend;
 /* v12.76 首页作者手记：每次更新改这一行。比任何「打赏引导」都更能让人知道这儿有个真人在做 */
-const AUTHOR_NOTE='这周把曹云金的清门关系理顺了——被清出师门的，按行内规矩就当海青算。图鉴换排序不再卡了，卡池现在会自己刷，别人刚通过的卡你这边也能搜到。';
+const AUTHOR_NOTE='我是鸡翅。谱子是跟皮克斯、传奇也如风、身骑白马、语霖铃、多多，还有个不肯露名的蔓大户一起做的。每天群里脑暴，最近吵得最凶的是评级——谁该是 S，谁被评低了。这套还不服人，正一条一条捋。';
 (function(){const b=$('authorNote'),t=$('anText');if(!b||!t||!AUTHOR_NOTE)return;t.textContent=AUTHOR_NOTE;b.classList.add('on')})();
 
 /* ============ 访问量统计（云端 xs_visit）============ */
