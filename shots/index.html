@@ -802,7 +802,7 @@ body:has(#tgMask.on) #detailSheet{z-index:1600}
 .rwNote{font-size:11px;color:#8a7a62;font-family:var(--kai);line-height:1.8;text-align:center}
 /* 打赏 · 全屏放大/一键直达层 */
 /* v11.3 微信长按修复：去掉 backdrop-filter 合成层（iOS 微信长按图片会消失）、去裁剪/object-fit，让微信按真实图片取图 */
-.rwZoom{position:fixed;inset:0;z-index:120;display:none;flex-direction:column;align-items:center;background:#0f1722;backdrop-filter:none;-webkit-backdrop-filter:none;padding:calc(14px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+.rwZoom{position:fixed;inset:0;z-index:260;display:none;flex-direction:column;align-items:center;background:#0f1722;backdrop-filter:none;-webkit-backdrop-filter:none;padding:calc(14px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
 .rwZoom.on{display:flex}
 .rwzTop{width:100%;max-width:430px;display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .rwzTitle{font-size:14px;color:#f2e6c8;font-family:var(--kai);letter-spacing:2px}
@@ -981,10 +981,43 @@ body.zzz *,body.zzz *::before,body.zzz *::after{animation-play-state:paused!impo
 .cell.blacked .nm::before{content:'🚫 '}
 /* 快捷金额打赏 */
 .rwAmts{display:flex;gap:7px;margin-bottom:12px}
-.rwAmt{flex:1;height:40px;border-radius:20px;border:1px solid #e0d5be;background:#fffdf8;color:#5a3a08;font-size:14px;font-weight:800;font-family:var(--kai);cursor:pointer;padding:0}
+.rwAmt{flex:1;min-width:0;height:40px;border-radius:20px;border:1px solid #e0d5be;background:#fffdf8;color:#5a3a08;font-size:14px;font-weight:800;font-family:var(--kai);cursor:pointer;padding:0}
 .rwAmt:active{transform:scale(.95)}
 .rwAmt.gold{border-color:#c9a24e;background:linear-gradient(180deg,#fff3cf,#f5d98f);color:#7a4a00}
 .rwAmtHint{font-size:10px;color:#a09078;font-family:var(--kai);text-align:center;margin:-4px 0 10px;line-height:1.6}
+.rwAmt.on{border-color:#a8331f;background:linear-gradient(180deg,#ffd9c8,#f0b39a);color:#6a1d10;box-shadow:inset 0 0 0 1px #a8331f55,0 2px 8px #a8331f33}
+/* v12.76 打赏面板重做：作者的话 / 致谢 / 定性声明 / 留言 */
+.rwWords{background:#fffaf0;border:1px solid #e6d8b8;border-radius:12px;padding:11px 13px;font:12.5px/1.85 var(--kai);color:#4a3a24;margin-bottom:10px}
+.rwWords b{color:#9e2b20}
+.rwSign{display:block;text-align:right;font:11px var(--kai);color:#a09078;margin-top:6px;letter-spacing:1px}
+.rwStat{font:11px/1.7 var(--kai);color:#7a6a52;text-align:center;margin:0 0 9px;min-height:15px}
+.rwStat .n{color:#9e2b20;font-weight:800;font-size:13px;padding:0 2px}
+.rwDecl{background:#f6f1e6;border:1px dashed #cfbfa0;border-radius:10px;padding:8px 11px;font:10.5px/1.75 var(--kai);color:#7a6a52;margin-top:10px}
+.rwDecl b{color:#5a4a30}
+.rwMsgWrap{margin-top:9px}
+.rwMsgToggle{width:100%;height:36px;border:1px dashed #c9a24e;border-radius:18px;background:#fdf6e4;color:#7a5a1e;font:800 12px var(--kai);letter-spacing:1px;cursor:pointer}
+.rwMsgToggle:disabled{opacity:.6;cursor:default;border-style:solid}
+.rwMsgForm{display:none;margin-top:8px}
+.rwMsgForm.on{display:block}
+#rwMsgNick{width:100%;height:34px;box-sizing:border-box;border:1px solid #e0d5be;border-radius:10px;padding:0 10px;font:12px var(--kai);color:#3a2500;background:#fffdf8;margin-bottom:7px}
+#rwMsgText{width:100%;min-height:66px;box-sizing:border-box;border:1px solid #e0d5be;border-radius:10px;padding:8px 10px;font:12px/1.7 var(--kai);color:#3a2500;background:#fffdf8;resize:none}
+#rwMsgSend{width:100%;height:36px;margin-top:7px;border:0;border-radius:18px;background:linear-gradient(180deg,#ffe6a0,#e0a544);color:#3a2405;font:800 13px var(--kai);letter-spacing:1px;cursor:pointer}
+#rwMsgSend:disabled{opacity:.55}
+/* 微信扫一扫两条路径的位置示意（纯 CSS，不依赖图片资源） */
+.wxGuide{display:flex;flex-direction:column;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed #ffffff24}
+.wxGuide .gr{display:flex;justify-content:center;gap:14px}
+.wxGuide .gd{flex:none;width:58px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.wxGuide .g{position:relative;width:46px;height:56px;border-radius:7px;background:#f2f2f5;border:2px solid #cfcfd8}
+.wxGuide .g i{position:absolute;top:5px;right:5px;font:800 14px/1 sans-serif;color:#111;font-style:normal}
+.wxGuide .g.album i{top:auto;bottom:9px;right:auto;left:50%;transform:translateX(-50%);font-size:12px}
+.wxGuide .gd .lb{font:8.5px/1.3 sans-serif;color:#cbba94;white-space:nowrap;letter-spacing:0}
+.wxGuide .gtx{font:11px/1.75 var(--kai);color:#e6d9b8;text-align:center}
+.wxGuide .gtx b{color:#ffe6a0}
+/* v12.76 首页作者手记 */
+.authorNote{display:none;align-items:flex-start;gap:8px;background:#fdf7e8;border:1px solid #e8d9b6;border-radius:12px;padding:9px 11px;margin-bottom:8px}
+.authorNote.on{display:flex}
+.authorNote .anLbl{flex:none;font:800 10px var(--kai);color:#9e2b20;background:#f7e2c8;border:1px solid #e0b98a;border-radius:6px;padding:2px 6px;letter-spacing:1px;margin-top:1px}
+.authorNote #anText{flex:1;font:11.5px/1.8 var(--kai);color:#5a4a32}
 
 /* 勘误 */
 .fixTarget{font-size:12px;font-weight:800;color:#9e2b20;font-family:var(--kai);margin-bottom:8px}
@@ -1702,6 +1735,7 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
     <button class="levelInfo" id="probBtn2">i</button>
   </div>
   <div class="scroll">
+    <div class="authorNote" id="authorNote"><span class="anLbl">作者手记</span><span id="anText"></span></div>
     <div class="reviewNotice" id="reviewNotice"></div>
     <div class="lineageEntry lbTopEntry" id="lbTopEntry">
       <div class="leIcon">🏆</div>
@@ -1954,20 +1988,37 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
   </div></div>
   <div class="sheet" id="battleSheet"><div class="sheetBody" style="align-items:center" id="battleBody"></div></div>
   <div class="sheet" id="rewardSheet"><div class="sheetBody">
-    <div class="sheetHead"><h2>💰 请作者喝碗茶</h2><div class="closeBtn" data-close>×</div></div>
+    <div class="sheetHead"><h2>请作者喝碗茶</h2><div class="closeBtn" data-close>×</div></div>
+    <div class="rwWords">
+      我是这个谱子的打谱人。两千多张卡，一张一张考证、一张一张画出来，都是这么攒的。<br>
+      <b>你送的茶水钱，我全花在下一批卡上</b>——算力、素材、老照片。集卡这边，一分钱不收。
+      <span class="rwSign">—— 打谱的人</span>
+    </div>
+    <div class="rwStat" id="rwStat"></div>
     <div class="rwAmts" id="rwAmts">
-      <button class="rwAmt gold" data-amt="0.9">¥0.9</button>
+      <button class="rwAmt on" data-amt="0.9">¥0.9</button>
       <button class="rwAmt" data-amt="4.9">¥4.9</button>
       <button class="rwAmt" data-amt="9.9">¥9.9</button>
       <button class="rwAmt" data-amt="19.9">¥19.9</button>
       <button class="rwAmt" data-amt="0">自定义</button>
     </div>
-    <div class="rwAmtHint" id="rwAmtHint">微信付款 → 点下方微信码按 3 步走　·　支付宝付款 → 点金额直达</div>
+    <div class="rwAmtHint" id="rwAmtHint"></div>
     <div class="rwGrid">
-      <div class="rwBox" id="rwWx"><b>微信收款码</b><div class="rwTip">点开大图<br>按 3 步保存付款</div></div>
-      <div class="rwBox" id="rwAli"><b>支付宝收款码</b><div class="rwTip">点开一键直达<br>支付宝付款</div></div>
+      <div class="rwBox" id="rwWx"><b>微信</b><div class="rwTip">点开 · 3 步完成<br>不用加好友</div></div>
+      <div class="rwBox" id="rwAli"><b>支付宝</b><div class="rwTip">点开 · 一键直达<br>支付页带金额</div></div>
     </div>
-    <div class="rwNote">制作不易，算力成本实在不低——每一张 AI 卡面、每一次师承考证，都是真金白银一点点烧出来的。<br>感谢您的打赏，您的每一次打赏，都为相声谱系图的完善做出了巨大贡献。<br>集卡永不收费 · 打赏全凭心意<br>祝您生活笑口常开，舞台上张口山崩地，调瓢大咔嚓！<br><b style="color:#a8763a">给您磕头了 🍵</b></div>
+    <div class="rwDecl">
+      <b>说清楚：</b>本站没有任何付费内容、付费服务或付费权益。这里的钱是<b>无偿赠与</b>——不换卡、不换概率、不换稀有度、不影响任何内容怎么排。送或不送，看到的都是同一份谱子。
+    </div>
+    <div class="rwMsgWrap">
+      <button class="rwMsgToggle" id="rwMsgToggle">送过了？留句话给我</button>
+      <div class="rwMsgForm" id="rwMsgForm">
+        <input id="rwMsgNick" maxlength="20" placeholder="怎么称呼你（可空，默认匿名义士）">
+        <textarea id="rwMsgText" maxlength="300" placeholder="想说什么都行。只有我看得到，不会公开。"></textarea>
+        <button id="rwMsgSend">发送给作者</button>
+      </div>
+    </div>
+    <div class="rwNote" style="margin-top:10px">集卡永不收费 · 打赏全凭心意<br>谢谢你来看这个谱子</div>
   </div></div>
   <div class="rwZoom" id="rwZoom">
     <div class="rwzTop"><div class="rwzTitle" id="rwzTitle">打赏二维码</div><div class="rwzClose" id="rwzClose">×</div></div>
@@ -1993,6 +2044,7 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
       <li>本作品与任何相声团体、艺人及其经纪方<b>无关联、无授权、无背书</b>。</li>
       <li>若您认为任何内容涉及肖像权、名誉权或其他权益，请告知，我们将<b>立即删除或修改</b>。</li>
       <li>稀有度与卡包设定均为娱乐化设计，不代表对艺术成就的客观评价。</li>
+      <li>本站<b>不提供任何付费内容、付费服务或付费权益</b>；页面上的「喝茶」为<b>无偿赠与</b>，不换取任何东西，不影响卡池概率、稀有度与内容呈现。</li>
     </ul>
     <button class="okBtn" id="okBtn">我已阅读 · 仅供娱乐</button>
   </div></div>
@@ -2026,7 +2078,7 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
     <div class="rwPop">
       <div class="rwPopClose" id="rwPopClose">×</div>
       <div class="rwPopTitle">🍵 请作者喝碗茶</div>
-      <div class="rwPopText"><b>制作不易，算力成本实在不低。</b><br>感谢您的打赏，<br>每一次打赏都为相声谱系图的完善<br>增添了实实在在的一笔。<br>给您磕头了 🍵</div>
+      <div class="rwPopText"><b>这儿有个真人在一张一张攒这个谱子。</b><br>茶水管够就多画几张，<br>不送也照样看得见全部卡。<br>谢谢你来看。</div>
       <div class="rwPopBtns">
         <button id="rwPopGo">💰 去打赏</button>
         <button id="rwPopToday">本日不再显示</button>
@@ -2365,7 +2417,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261210i';
+const XS_VER='20261210j';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -6519,6 +6571,7 @@ function rewardOpen(force){
     _rwPopped=true;$('rwPopMask').classList.add('on');return;
   }
   $('rewardSheet').classList.add('on');
+  try{tipStat()}catch(e){}
 }
 if($('rewardBtn'))$('rewardBtn').onclick=rewardOpen;
 if($('rwTopBtn'))$('rwTopBtn').onclick=rewardOpen;
@@ -6552,43 +6605,74 @@ function rwImg(src){
 /* 一键打赏：支付宝码直链唤起 App；微信码全屏放大后长按识别 */
 const RQ_ALI='https://qr.alipay.com/fkx134659s7sii5uqego5d9';
 const IN_WX=/MicroMessenger/i.test(navigator.userAgent);
-/* 快捷金额专属链接：作者生成支付宝固定金额收款码后填入，如 {0.9:'https://qr.alipay.com/xxx'}；未填则打开基础收款页手输金额 */
+/* 支付宝固定金额码：作者生成后填，如 {0.9:'https://qr.alipay.com/xxx'}；未填则打开基础收款页、金额在页面手填 */
 const RW_AMT={};
-function rwGo(amt){
-  const url=(amt>0&&RW_AMT[amt])?RW_AMT[amt]:RQ_ALI;
-  if(IN_WX){toast('微信内无法直达支付宝：请点右上角 ··· 选「在浏览器打开」后再点金额');return}
-  toast(amt>0?('正在打开支付宝 · 付款金额 '+amt+' 元'):'正在打开支付宝 · 金额自填');
-  setTimeout(()=>{location.href=url},350);
+/* v12.76 微信带金额收款码：微信「收付款 → 二维码收款 → 右上角… → 设置金额」可生成带金额的码，
+   生成后按金额填文件名（放 deploy 同目录，如 9.9:'rw_wx_99.png'）；未填的档位回退通用码，付款页手输金额 */
+const RW_WX_AMT={};
+/* v12.76 打赏流程改为「先选金额 → 再选渠道」：
+   ① 微信带金额码必须先知道金额；② 原「点金额直接跳支付宝」在微信内是死路（微信打不开支付宝链接） */
+let RW_PICK=0.9,_TIP_SENDING=false,_TIP_DONE=false;
+function rwAmtHint(){
+  const h=$('rwAmtHint');if(!h)return;
+  h.innerHTML=RW_PICK>0?('已选 <b style="color:#9e2b20">¥'+RW_PICK+'</b> · 点下面微信或支付宝完成'):'自定义金额 · 付款页自己填';
 }
-document.querySelectorAll('#rwAmts .rwAmt').forEach(b=>b.onclick=()=>rwGo(parseFloat(b.dataset.amt)));
+function rwPick(amt){
+  RW_PICK=amt;
+  document.querySelectorAll('#rwAmts .rwAmt').forEach(b=>b.classList.toggle('on',parseFloat(b.dataset.amt)===amt));
+  rwAmtHint();
+}
+document.querySelectorAll('#rwAmts .rwAmt').forEach(b=>b.onclick=()=>rwPick(parseFloat(b.dataset.amt)));
+rwPick(0.9);
+function rwGo(amt){
+  const fixed=(amt>0&&RW_AMT[amt])?RW_AMT[amt]:'';
+  if(IN_WX){toast('微信内打不开支付宝：点右上角 ··· 选「在浏览器打开」再点');return}
+  toast(fixed?('正在打开支付宝 · 已带金额 ¥'+amt):('正在打开支付宝 · 金额请在页面填 ¥'+amt));
+  setTimeout(()=>{location.href=fixed||RQ_ALI},350);
+}
+function wxGuideHtml(){
+  return '<div class="wxGuide">'+
+    '<div class="gr">'+
+      '<div class="gd"><div class="g"><i>+</i></div><span class="lb">微信首页右上</span></div>'+
+      '<div class="gd"><div class="g album"><i>▣</i></div><span class="lb">扫一扫右下</span></div>'+
+    '</div>'+
+    '<div class="gtx">照这两个位置点：先 <b>+</b>，再扫一扫，最后点 <b>相册</b>。</div>'+
+  '</div>';
+}
 function rwOpen(kind){
   const box=$('rwzImgBox');box.innerHTML='';
-  const file=kind==='wx'?'rw_wx.png':'rw_ali.png';
-  const im=rwImg(file);box.appendChild(im);
-  const act=$('rwzAct');act.classList.remove('on');
+  const amt=RW_PICK;
+  const act=$('rwzAct');act.classList.remove('on');act.onclick=null;
   const steps=$('rwzSteps');
   const raw=$('rwzRaw');
-  const abs=new URL(file+(location.search||''),location.href).href;
-  raw.href=abs;raw.target='_blank';raw.style.display='';
   if(kind==='wx'){
-    /* v11.4 微信官方禁止个人收款码长按识别/网页唤起，唯一可行路径：保存图片→微信扫一扫→从相册识别 */
-    $('rwzTitle').textContent='微信付款 · 3 步走';
+    const file=(amt>0&&RW_WX_AMT[amt])?RW_WX_AMT[amt]:'rw_wx.png';
+    box.appendChild(rwImg(file));
+    const abs=new URL(file+(location.search||''),location.href).href;
+    raw.href=abs;raw.target='_blank';raw.style.display='';
+    $('rwzTitle').textContent=amt>0?('微信收款 · ¥'+amt):'微信收款 · 金额自填';
     steps.style.display='';
     steps.innerHTML=
-      '<div class="st"><span class="n">1</span><span>长按下方收款码 → 点 <b>「保存图片」</b></span></div>'+
-      '<div class="st"><span class="n">2</span><span>打开微信右上角 <b>「+」→「扫一扫」</b></span></div>'+
-      '<div class="st"><span class="n">3</span><span>点扫一扫 <b>右下角「相册」</b> → 选刚存的图 → 付款</span></div>'+
-      '<div class="warn">微信不支持直接识别个人收款码，必须用「扫一扫 → 相册」这条路，不是没设置好 🙏</div>';
-    $('rwzTip').innerHTML=IN_WX?'按上面 3 步操作即可付款 · 保存不了就点上方「打开原图」再长按 🍵':'把图片保存到手机 → 打开微信扫一扫 → 从相册选图识别付款';
+      '<div class="st"><span class="n">1</span><span><b>长按</b>上面这张码 → 选 <b>「保存图片」</b></span></div>'+
+      '<div class="st"><span class="n">2</span><span>回微信首页，点右上角 <b>「+」→「扫一扫」</b></span></div>'+
+      '<div class="st"><span class="n">3</span><span>点扫一扫 <b>右下角「相册」</b> → 选刚存的那张 → 付款</span></div>'+
+      '<div class="warn">微信不让长按直接识别个人收款码，只能走「扫一扫 → 相册」这一条路，不是没设好。</div>'+
+      wxGuideHtml();
+    $('rwzTip').innerHTML=amt>0
+      ?('这张码已带 ¥'+amt+'，扫出来不用再输数 · 存不下来就点上面「打开原图」再长按')
+      :'这张码扫出来请自己填金额 · 存不下来就点上面「打开原图」再长按';
   }else{
+    box.appendChild(rwImg('rw_ali.png'));
+    const abs=new URL('rw_ali.png'+(location.search||''),location.href).href;
+    raw.href=abs;raw.target='_blank';raw.style.display='';
     steps.style.display='none';
-    $('rwzTitle').textContent='支付宝收款码';
+    $('rwzTitle').textContent=amt>0?('支付宝收款 · ¥'+amt):'支付宝收款';
     if(IN_WX){
-      $('rwzTip').innerHTML='微信内无法直达支付宝：<br>点右上角 ··· 选「在浏览器打开」<br>再回来点「一键打开支付宝」即可';
+      $('rwzTip').innerHTML='微信内打不开支付宝：<br>点右上角 ··· 选「在浏览器打开」<br>回来点「一键打开支付宝」即可';
     }else{
-      $('rwzTip').innerHTML='手机点击下方按钮直达支付宝付款页<br>电脑打开会显示付款二维码，扫码即可';
-      act.textContent='⚡ 一键打开支付宝';act.classList.add('on');
-      act.onclick=()=>{location.href=RQ_ALI};
+      $('rwzTip').innerHTML='点下面按钮直达支付宝'+(amt>0?'（金额 ¥'+amt+'）':'（金额自填）');
+      act.textContent=amt>0?('⚡ 去支付宝付 ¥'+amt):'⚡ 打开支付宝';
+      act.classList.add('on');act.onclick=()=>rwGo(amt);
     }
   }
   $('rwZoom').classList.add('on');
@@ -6596,6 +6680,45 @@ function rwOpen(kind){
 $('rwzClose').onclick=()=>$('rwZoom').classList.remove('on');
 $('rwWx').onclick=()=>rwOpen('wx');
 $('rwAli').onclick=()=>rwOpen('ali');
+/* v12.76 致谢计数：xs_tip_log 对前端**没有任何 SELECT 权限**（留言与金额只有作者在库里能看），
+   只放行一个 SECURITY DEFINER 的统计函数 xs_tip_stat_v1()，前端最多拿到「7 天内条数」。 */
+async function tipStat(){
+  const el=$('rwStat');if(!el)return;
+  if(typeof cloud==='undefined'||!cloud){el.textContent='';return}
+  try{
+    const {data,error}=await cloud.database.rpc('xs_tip_stat_v1');
+    if(error)throw error;
+    const n=(data&&(data.n7!==undefined?data.n7:data[0]&&data[0].n7))||0;
+    el.innerHTML=n>0?('最近七天 · 有 <span class="n">'+n+'</span> 位朋友来喝过茶'):'';
+  }catch(e){el.textContent=''}
+}
+$('rwMsgToggle').onclick=()=>{if(_TIP_DONE)return;$('rwMsgForm').classList.toggle('on')};
+async function tipSend(){
+  if(_TIP_SENDING||_TIP_DONE)return;
+  if(typeof cloud==='undefined'||!cloud){toast('云端没连上，过会儿再试');return}
+  const btn=$('rwMsgSend');
+  const nick=($('rwMsgNick').value||'').trim();
+  const msg=($('rwMsgText').value||'').trim();
+  _TIP_SENDING=true;btn.disabled=true;btn.textContent='发送中…';
+  try{
+    const {error}=await cloud.database.from('xs_tip_log').insert({nick:nick||null,amt:RW_PICK>0?RW_PICK:null,msg:msg||null,dev:(typeof LIN_DEV!=='undefined'?LIN_DEV:'')});
+    if(error)throw error;
+    _TIP_DONE=true;
+    $('rwMsgForm').classList.remove('on');
+    $('rwMsgToggle').disabled=true;$('rwMsgToggle').textContent='收到了，谢谢你';
+    toast(msg?'话我收到了，谢谢你':'记下了，谢谢你');
+    tipStat();
+  }catch(e){
+    toast('没发出去：'+((e&&e.message)||'网络问题'));
+  }finally{
+    _TIP_SENDING=false;
+    if(!_TIP_DONE){btn.disabled=false;btn.textContent='发送给作者'}
+  }
+}
+$('rwMsgSend').onclick=tipSend;
+/* v12.76 首页作者手记：每次更新改这一行。比任何「打赏引导」都更能让人知道这儿有个真人在做 */
+const AUTHOR_NOTE='这周把曹云金的清门关系理顺了——被清出师门的，按行内规矩就当海青算。图鉴换排序不再卡了，卡池现在会自己刷，别人刚通过的卡你这边也能搜到。';
+(function(){const b=$('authorNote'),t=$('anText');if(!b||!t||!AUTHOR_NOTE)return;t.textContent=AUTHOR_NOTE;b.classList.add('on')})();
 
 /* ============ 访问量统计（云端 xs_visit）============ */
 async function visitStat(){
