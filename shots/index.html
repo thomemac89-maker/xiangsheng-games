@@ -2362,7 +2362,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261210d';
+const XS_VER='20261210e';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -5251,12 +5251,12 @@ function buildLinSlot(c){
   const who=e=>e.parent_key===LIN_PSEUDO?'海清 · 无师承':linEsc(linNameOfKey(e.parent_key))+'<em class="linRel">（'+rl(e)+'）</em>';
   const stateTxt=e=>e.status==='confirmed'?'<span class="linOkT">已核定</span>':'<span class="linPend">待人工审核</span>';
   /* v12.70 已有确定师承时不再并列「不可考」行（朱绍文这类库里同时挂着 __bukao__ 边的老数据会自相矛盾） */
-  const bkLine=(bks.length&&!primary)?`<div class="linVal"><span style="font-weight:700;color:#9aa4b8;font-family:var(--kai);margin-right:6px">📕 不可考</span><span class="linMaster">史料无载 · 暂无定论</span><span class="linTag" style="background:linear-gradient(145deg,#9aa4b8,#5c6678);color:#10151d">师承不可考</span>${stateTxt(bks[0])}</div>`:'';
-  /* 祖师（LIN_NO_MASTER 定义见 genIndex 上方）：库里挂着历史「海清」边，前台按祖师说 */
+  /* v12.71 无师承的祖师卡：东方朔＝传说祖师、张三禄＝单列一档（无师无徒）、朱绍文＝开创者（他也没师父） */
+  const bkLine=(bks.length&&!primary&&!LIN_NO_MASTER[c.key])?`<div class="linVal"><span style="font-weight:700;color:#9aa4b8;font-family:var(--kai);margin-right:6px">📕 不可考</span><span class="linMaster">史料无载 · 暂无定论</span><span class="linTag" style="background:linear-gradient(145deg,#9aa4b8,#5c6678);color:#10151d">师承不可考</span>${stateTxt(bks[0])}</div>`:'';
 
   let valHtml;
   if(LIN_NO_MASTER[c.key]){
-    valHtml=`<span class="linMaster">无师承</span><span class="linTag" style="background:linear-gradient(145deg,#e8c88a,#b08a3c);color:#241a06">${LIN_NO_MASTER[c.key]}</span><span class="linOkT">谱系之源</span>`;
+    valHtml=`<span class="linMaster">无师承</span><span class="linTag" style="background:linear-gradient(145deg,#e8c88a,#b08a3c);color:#241a06">${LIN_NO_MASTER[c.key]}</span><span class="linOkT">${LIN_NO_MASTER_SUB[c.key]||'谱系之源'}</span>`;
   }else if(primary){
     valHtml=`<span class="linMaster">${linEsc(linNameOfKey(primary.parent_key))}</span>
       <span class="linTag">${rl(primary)}</span>${stateTxt(primary)}`;
@@ -5313,12 +5313,12 @@ function linLockHint(c,primary){
   $('fixMsg').focus();
   toast('已填好「师承勘误」类型，请补充申请内容');
 }
-/* v9.38 伪造祖师拦截：东方朔是传说祖师（SH 纪念卡），张三禄只传朱绍文一人——
-   其他任何「拜东方朔/张三禄为师」的提交一律拒绝，云端同步清理。 */
+/* v12.71 伪造祖师拦截：东方朔是传说祖师（SH 纪念卡），张三禄无师无徒、与相声传承并非师承——
+   任何人（含朱绍文）都不能填东方朔/张三禄为师父，这类提交一律拒绝。 */
 function linFakeMasterMsg(parentKey,childKey){
   const nm=linNameOfKey(parentKey);
   if(nm==='东方朔')return '⚠ 东方朔是西汉传说中的相声祖师（纪念卡），不能填为师父。祖师爷只是敬奉，不是拜师。';
-  if(nm==='张三禄'&&childKey!=='actor:朱绍文')return '⚠ 张三禄只传了朱绍文一人——跟他攀师承没有依据。';
+  if(nm==='张三禄')return '⚠ 张三禄无师无徒，与朱绍文一支并非师承，单列一档——不能填为师父。';
   return null;
 }
 function linVote(){
@@ -5443,7 +5443,7 @@ async function linSubmit(){
   else{
     const sel=mode==='tiaomen'?linForm.sel[1]:linForm.sel[0];
     if(!sel){toast(mode==='tiaomen'?'请搜索并点选「现在的师父」':'请先搜索并点选一位');return}
-    /* v9.38 禁止瞎攀祖师：东方朔（任何情况）/张三禄（仅朱绍文可记）不可填为师父 */
+    /* v12.71 禁止瞎攀祖师：东方朔、张三禄一律不可填为师父（张三禄无师无徒，单列一档） */
     const gmsg=linFakeMasterMsg(sel,bk);
     if(gmsg){toast(gmsg);return}
     /* v9.36 父亲 ≠ 师父：同一个人不能既是父亲又是师父 */
@@ -5895,19 +5895,20 @@ function xsFuzzyScore(text,q){
   return best;
 }
 /* ============ v12.68 图鉴辈分排序 ============
-   从祖师（朱绍文 / 张三禄）沿云端师承谱 BFS 出代数：第 1 代为祖师，逐层 +1。
+   从朱绍文（相声传承之始，第 1 代）沿云端师承谱 BFS 出代数：第 1 代为祖师，逐层 +1。
+   张三禄不参与排代（无师无徒，单列一档）；东方朔为传说祖师，也不排代。
    有师承但链条接不到祖师 → 未打通；明确标注无师承 → 海清；无辈分概念的非演员卡 → 其他卡。 */
 const RARE_NOTE={SH:'神·彩蛋秘藏',SX:'秘境·群口',H:'隐藏·变体',ZR:'作者·特权',X:'名票·场外',UR:'传说·宗师',SSR:'史诗·大家',SR:'稀有·名家',R:'普通·演员',N:'常规·艺人'};
 let _GEN_CACHE=null,_GEN_TAG=-1,_GEN_TRIED=false;
-/* v12.70 辈分口径修正：
-   1) 张三禄＝第 0 代（种子 -1），朱绍文＝第 1 代（种子 0）；
-   2) 代拉师弟（rel=daila）与代拉的师兄同辈 → 边权 0，阿彦涛/沈春和整支不再比朱绍文低一辈；
-   3) 父子、不可考、海清边不计代。 */
+/* v12.71 辈分口径（作者定）：相声传承由朱绍文开启——他是第 1 代，他也没师父；
+   张三禄与朱绍文并非师承关系（张三禄无师无徒），单列一档，不参与排代；
+   代拉师弟（rel=daila）与代拉的师兄同辈 → 边权 0；父子、不可考、海清边不计代。 */
 function genIndex(){
   if(_GEN_CACHE&&_GEN_TAG===LIN_T)return _GEN_CACHE;
-  const hq={},depth={'actor:张三禄':-1,'actor:朱绍文':0};
+  const hq={},depth={'actor:朱绍文':0};
   const edges=(LIN_EDGES||[]).filter(e=>{
     if(!e.child_key||!e.parent_key)return false;
+    if(e.parent_key==='actor:张三禄')return false;                        /* 张三禄无徒弟：不往下给代 */
     if(e.parent_key===LIN_PSEUDO){hq[e.child_key]=1;return false}          /* 海清：无师承 */
     if(e.parent_key==='__bukao__')return false;                          /* 师承不可考：不给代 */
     if(e.rel==='fuzi'||e.rel==='bukao'||e.rel==='haiqing')return false;  /* 父子/不可考不算师承代 */
@@ -5931,14 +5932,18 @@ function genIndex(){
   }
   return _GEN_CACHE;
 }
-/* v12.70 三祖师：东方朔是传说人物（不是真师承），不进任何一代；张三禄＝第 0 代、朱绍文＝第 1 代由 depth 给出 */
-const LIN_LEGEND={'actor:东方朔':1};
+/* v12.71 不进任何一代的两个人：东方朔是传说（不是真师承）；张三禄无师无徒、单列一档。
+   朱绍文不在此列——他就是第 1 代，靠 depth 种子给出。 */
+const LIN_LEGEND={'actor:东方朔':{t:'传说祖师 · 无师承',d:-3},'actor:张三禄':{t:'张三禄 · 单列一档',d:-2}};
 /* 无师承的祖师卡：图鉴小标与详情栏都按这个说，不显示「？？？」或「海清」 */
-const LIN_NO_MASTER={'actor:东方朔':'传说祖师','actor:张三禄':'开山祖师'};
+const LIN_NO_MASTER={'actor:东方朔':'传说祖师','actor:张三禄':'单列一档','actor:朱绍文':'开创者'};
+/* 详情栏右侧的补充标签 */
+const LIN_NO_MASTER_SUB={'actor:东方朔':'传说人物','actor:张三禄':'无师无徒','actor:朱绍文':'相声之始'};
 function genBucketOf(c,idx){
   if(c.type!=='actor')return {k:'zz',t:'其他卡 · 无辈分',d:null};
   const key=linBaseKey(c),d=idx.depth[key];
-  if(LIN_LEGEND[key])return {k:'zu',t:'传说祖师 · 无师承',d:-2};
+  const lg=LIN_LEGEND[key];
+  if(lg)return {k:'zu'+lg.d,t:lg.t,d:lg.d};
   if(d!=null)return {k:'g'+d,t:'第 '+(d+1)+' 代',d:d};
   if(idx.hq[key])return {k:'hq',t:'海清 · 无师承',d:null};
   return {k:'bk',t:'未打通 · 谱系未接祖师',d:null};
@@ -6023,7 +6028,7 @@ function gridCellNode(c){
   }else thumb=`<div class="art-none" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><div class="seal" style="font-size:26px;width:40px;height:40px">?</div></div>`;
   const cnt=got&&save.got[c.key]>1?'<div class="cnt">×'+save.got[c.key]+'</div>':'';
   const btg=bt?'<div class="brdTag t'+bt+'">'+BRD_NAMES[bt]+'</div>':'';
-  /* v12.70 师承小标：祖师卡写「无 · 传说祖师/开山祖师」；朱绍文不再隐藏，走真实师承（张三禄） */
+  /* v12.71 师承小标：东方朔「无 · 传说祖师」、张三禄「无 · 单列一档」、朱绍文「无 · 开创者」 */
   let clin='';
   if(c.type==='actor'&&!linTicket(c)){
     let mt;

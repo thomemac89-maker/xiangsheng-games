@@ -598,7 +598,7 @@ const NW=104,NH=146;
 
 /* ============ v9.40 谱系总谱：三门金字塔 ============
    塔尖只有三个人：朱绍文 / 沈春和 / 阿彦涛（公认的开山三位）。
-   张三禄是艺祖（传说人物，不入金字塔，只在朱绍文卡上注明）。
+   张三禄不入金字塔：他无师无徒，与相声传承并非师承，单列一档（v12.71）。
    往下严格按「一人一父」的树排布：师承 > 跳门 > 父子，代拉/清门/海清不构成上下代，
    因此永远不会有交叉线，永远是一座（三座）金字塔。 */
 const APEX=[
@@ -610,7 +610,8 @@ const APEX_KEY=APEX.map(a=>a.key);
 const APEX_OF={};APEX.forEach(a=>APEX_OF[a.key]=a);
 const MEN_OF={};APEX.forEach(a=>MEN_OF[a.key]=a.men);
 /* 艺祖只作注脚 */
-const YIZU={'actor:朱绍文':'张三禄（艺祖）','actor:沈春和':'张三禄（艺祖）','actor:阿彦涛':'张三禄（艺祖）'};
+/* v12.71 张三禄无师无徒、与相声传承并非师承 → 只作「别派艺祖」注脚，不写成师父 */
+const YIZU={'actor:朱绍文':'艺祖张三禄 · 别派（非师承）','actor:沈春和':'艺祖张三禄 · 别派（非师承）','actor:阿彦涛':'艺祖张三禄 · 别派（非师承）'};
 /* v12.11 自降一辈人物：谱系图节点、详情页、文字版统一标 ⤵ 说明 */
 const DEMOTE_INFO={
   'actor:高德亮':'兄长高德明于卢德俊坟头叩师入门，为寿字辈；弟不能高于兄，且年岁轻而辈过大（与侯宝林同列相声改进小组，辈分却高两辈），故自降一辈——降后恰与张寿臣同辈，这正是其徒高凤山能拜张寿臣为义父的缘由（义父须与师父同辈）',
@@ -749,8 +750,9 @@ function nmOf(key){const c=CARD(key);return c?c.name:(key.split(':')[1]||key)}
 
 /* ---------- 云端数据 + 本地隐藏 ---------- */
 /* SEED_EDGES：云端不可用时的兜底谱系（与云端种子一致，朱绍文一支按公认谱系铺开） */
+/* v12.71 张三禄→朱绍文 不是师承（张三禄无师无徒），兜底谱系里不再挂这条边；
+   朱绍文是塔尖、第 1 代，他没有师父。 */
 const SEED_EDGES=[
-  {id:-1,parent_key:'actor:张三禄',child_key:'actor:朱绍文',rel:'shicheng',status:'confirmed',yes:2,no:0,note:'第一代 → 第二代'},
   {id:-2,parent_key:'actor:朱绍文',child_key:'actor:阿彦涛',rel:'daila',status:'confirmed',yes:2,no:0,note:'朱绍文代拉为师弟，平辈'},
   {id:-3,parent_key:'actor:朱绍文',child_key:'actor:沈春和',rel:'daila',status:'confirmed',yes:2,no:0,note:'朱绍文代拉为师弟，平辈'},
   {id:-4,parent_key:'actor:朱绍文',child_key:'actor:春长隆',rel:'shicheng',status:'confirmed',yes:2,no:0,note:''},
@@ -1929,9 +1931,9 @@ $('addSubmit').onclick=async()=>{
     if(note.length<8){toast('请写明佐证出处：资料名称、作者、页码或可靠链接，至少 8 个字');return}
     if(t.needImg&&!evState.add.img){toast('「'+t.name+'」必须上传一张佐证照片');return}
   }
-  /* v9.38 禁止瞎攀祖师：东方朔（任何情况）/张三禄（仅朱绍文可记）不可填为师父 */
+  /* v12.71 禁止瞎攀祖师：东方朔、张三禄一律不可填为师父（张三禄无师无徒，单列一档） */
   {
-    const pn=isBukao?'':nmOf(parent),fakeMsg=pn==='东方朔'?'⚠ 东方朔是西汉传说中的相声祖师（纪念卡），不能填为师父。':(pn==='张三禄'&&child!=='actor:朱绍文'?'⚠ 张三禄只传了朱绍文一人——跟他攀师承没有依据。':null);
+    const pn=isBukao?'':nmOf(parent),fakeMsg=pn==='东方朔'?'⚠ 东方朔是西汉传说中的相声祖师（纪念卡），不能填为师父。':(pn==='张三禄'?'⚠ 张三禄无师无徒，与朱绍文一支并非师承，单列一档——不能填为师父。':null);
     if(fakeMsg){toast(fakeMsg);return}
   }
   /* v9.36 父亲 ≠ 师父：同一个人不能既是父亲又是师父 */
