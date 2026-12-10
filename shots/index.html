@@ -1777,6 +1777,7 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
     <div class="secTitle" style="margin-top:14px">偏好设置</div>
     <div class="quickRow"><button class="quickBtn" id="quickBtn">⚡ 一键开包：关</button><span class="quickTip">普通包跳过开封动画</span></div>
     <div class="quickRow"><button class="quickBtn" id="noPhotoBtn">🖼 无照片模式：关</button><span class="quickTip">只留老先生黑白影像</span></div>
+    <div class="quickRow"><button class="quickBtn" id="poolRefBtn">🔄 刷新卡池</button><span class="quickTip">别人刚通过的新卡没搜到，点这里立刻拉取</span></div>
     <div class="footNote" style="padding-top:6px">仅供娱乐 · 无商用无盈利 · 肖像来自公开网络，侵权请告知删除</div>
   </div></div>
   <!-- v12.0 水穴·群口秘境：独立全屏界面，仅主页入口可进 -->
@@ -2364,7 +2365,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261210g';
+const XS_VER='20261210h';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -3099,6 +3100,33 @@ if(XS_BAKED_SEED){
   if(typeof BAKED_DIRECT!=='undefined'&&BAKED_DIRECT)OVR_DIRECT=BAKED_DIRECT;
   Promise.resolve().then(()=>{try{applyOverrides(true)}catch(e){}});
 }
+/* v12.74 卡池热刷新：此前 loadOverrides() 只在页面加载时跑一次，微信 WebView 常年不重载，
+   作者审过的新卡在别人手机上就一直搜不到。现在切回前台 / 打开图鉴时按节流重新拉一次；
+   设置里再给一个手动按钮兜底。applyOverrides 靠 OVR_SEEN 幂等，重复拉取不会重复建卡。 */
+let POOL_T=0,POOL_BUSY=false;
+async function refreshPool(manual){
+  if(POOL_BUSY){if(manual)toast('正在刷新，稍等…');return}
+  if(!manual&&Date.now()-POOL_T<180000)return;
+  if(typeof cloud==='undefined'||!cloud){if(manual)toast('云端未连接 · 联网后再试');return}
+  POOL_BUSY=true;
+  const before=ALL.length;
+  try{
+    await loadOverrides();
+    POOL_T=Date.now();
+    try{CODEX_ALL=codexAll()}catch(e){}
+    try{if($('codexSheet').classList.contains('on'))buildGrid()}catch(e){}
+    try{renderPacks()}catch(e){}
+    const add=ALL.length-before;
+    if(manual)toast(add>0?('卡池已刷新 · 新增 '+add+' 张'):'卡池已刷新 · 暂无新卡');
+  }catch(e){
+    if(manual)toast('刷新失败：'+(String(e&&e.message||e).slice(0,40)));
+  }finally{POOL_BUSY=false}
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible')return;
+  if(location.hash==='#admin')return;      /* 审查站自己会手动拉，不必抢 */
+  refreshPool(false);
+});
 loadOverrides();
 /* v12.17 ?diag=1 诊断：加载完成后自动跑一次云端体检并显示，便于_remote定位个别设备云端失败 */
 if(/[?&]diag=1\b/.test(location.search))setTimeout(async()=>{
@@ -3279,7 +3307,8 @@ function drawCard(p){
 /* ============ 卡包渲染：只显示拥有的 ============ */
 function renderPacks(){
   // 经典包用之不竭：所有包抽空后静默补 10 个（不写明）
-  const tot=Object.values(save.packs).reduce((a,b)=>a+(b||0),0);
+  const reserved=(typeof curOpen!=='undefined'&&curOpen&&!curOpen.done)?curOpen.n:0;
+  const tot=Object.values(save.packs).reduce((a,b)=>a+(b||0),0)+reserved;
   if(tot<=0){save.packs.classic=(save.packs.classic||0)+10;persist()}
   const rail=$('packRail');rail.innerHTML='';
   const owned=PACKS.filter(p=>!p.cave&&(save.packs[p.id]||0)>0);
@@ -3369,6 +3398,7 @@ function renderQuick(){$('quickBtn').textContent='⚡ 一键开包：'+(save.qui
 $('quickBtn').onclick=()=>{save.quick=!save.quick;persist();renderQuick();toast(save.quick?'一键开包已开启：仅普通卡包生效':'一键开包已关闭：恢复开封动画')};
 /* v9.36 性能：页面切后台时暂停所有 CSS 动画，回前台恢复——不耗电不抢帧 */
 document.addEventListener('visibilitychange',()=>document.body.classList.toggle('zzz',document.hidden));
+(function(){const b=$('poolRefBtn');if(b)b.onclick=()=>refreshPool(true)})();
 $('noPhotoBtn').onclick=()=>{
   save.noPhoto=!save.noPhoto;persist();renderQuick();
   try{if($('codexSheet').classList.contains('on'))buildGrid()}catch(e){}
@@ -3720,6 +3750,9 @@ $('achBtn').onclick=()=>{renderAch();$('achSheet').classList.add('on')};
 
 /* ============ 开包 ============ */
 let curPack=null,curCount=1,revealing=false,lastCards=[],stagedMode=false,staged=[],stagedMan=0,visQ=[],visBusy=false;
+/* v12.74 开包记账：startOpen 先扣包，撕开成功才「算开」；叉掉/退出的未撕开包原样退回。
+   curOpen={id,n,done}；OP_TOK 是本次开包令牌，关闭时自增让在途的定时抽卡作废。 */
+let curOpen=null,OP_TOK=0,RV_TOK=0;
 const HI_RARE=['SSR','UR','X','ZR','H','SX'];
 function burst(glow){
   const b=$('burstRing');b.style.setProperty('--bc',glow);b.style.display='flex';
@@ -3759,6 +3792,10 @@ function startOpen(id,n){
   // v9.23：所有卡包统一交互——点开一包 / ×N 连开 N 包（与普通包一致），不再逐张点
   stagedMode=false;
   curCount=Math.max(1,Math.min(n||1,have,50));
+  /* v12.74 记账：此刻只是「垫付」，撕开成功（doReveal 发卡）才置 done；中途叉掉全额退回。
+     必须先记账再扣包——否则 renderPacks 看到「全空」会立刻补 10 个经典包，
+     玩家用「开→叉」反复操作就能白刷包（真 bug，不是理论风险）。 */
+  curOpen={id:id,n:curCount,done:false};OP_TOK++;RV_TOK=0;revealing=false;
   save.packs[id]-=curCount;persist();renderPacks();
   $('opHint').style.display='block';$('opHint').textContent='按住卡包 · 向上撕开';
   $('opAgain').textContent='再开一包';
@@ -3828,9 +3865,24 @@ function finishStaged(){
   checkAch();persist();renderLevel();renderPacks();
 }
 $('stagedDone').onclick=finishStaged;
+/* v12.74 叉掉不开＝不算开：把垫付的包原额退回，并让在途抽卡作废 */
+function refundOpen(){
+  const o=curOpen;if(!o||o.done)return;
+  curOpen=null;OP_TOK++;
+  const p=PACKS.find(x=>x.id===o.id);
+  save.packs[o.id]=(save.packs[o.id]||0)+o.n;
+  try{persist()}catch(e){}
+  try{renderPacks()}catch(e){}
+  try{revealing=false;$('pack3d').style.animation='';PackTear.reset()}catch(e){}
+  $('opHint').style.display='block';
+  toast('已退回 '+o.n+' 个「'+(p?p.name:'卡包')+'」 · 没撕开不算开');
+}
 $('opClose').onclick=$('opClose2').onclick=$('opClose3').onclick=()=>{
   if(stagedMode){finishStaged();return}
-  if(!revealing){$('openMask').classList.remove('on');if(curPack&&curPack.cave){renderCave();$('caveApp').classList.add('on')}}
+  if(!revealing){
+    refundOpen();
+    $('openMask').classList.remove('on');if(curPack&&curPack.cave){renderCave();$('caveApp').classList.add('on')}
+  }
 };
 /* v9.31 塑料膜卡包：换肤 + 拖拽撕开（状态机 IDLE→ARMED→DRAGGING→SETTLE）
    规格：触发 10px / 完全撕开 140px / 阻尼 140*(1-e^(-dy/90)) / 阈值 42% /
@@ -3907,18 +3959,23 @@ const PackTear=(function(){
 $('opHint').onclick=()=>{if(stagedMode){tapOpen();return}reveal(false)};
 function reveal(instant){
   if(revealing||$('opResult').classList.contains('on'))return;
-  revealing=true;
+  revealing=true;RV_TOK=OP_TOK;
   $('opHint').style.display='none';
   if(instant){
     const pk=$('pack3d');pk.classList.remove('quickfx');void pk.offsetWidth;pk.classList.add('quickfx');
-    setTimeout(()=>{pk.classList.remove('quickfx');doReveal()},480);
+    const tok=OP_TOK;
+    setTimeout(()=>{pk.classList.remove('quickfx');doReveal(tok)},480);
     return;
   }
   $('pack3d').style.animation='packout .5s cubic-bezier(.5,0,.9,.4) both';
-  setTimeout(doReveal,520);
+  const tok=OP_TOK;
+  setTimeout(()=>doReveal(tok),520);
 }
-function doReveal(){
+function doReveal(tok){
+  /* v12.74 本次开包已被关闭（仓库退回、令牌自增）→ 这次定时抽卡直接作废，不发卡不扣包 */
+  if(tok!=null&&tok!==OP_TOK){if(RV_TOK===tok)revealing=false;return}
   const p=curPack,total=p.cave?CAVE_N:((p.size||1)*curCount),cards=[];
+  if(curOpen&&curOpen.id===p.id)curOpen.done=true;   /* 已开始发卡，不再可退 */
   for(let i=0;i<total;i++)cards.push(drawCard(p));
   /* v12.1 软保底：水穴包没出 SX 则累积未出次数，下包概率递增；出过（drawCard 内已清零）不重复累加 */
   if(p.cave&&!cards.some(c=>c.rare==='SX')){save.sxDry=(save.sxDry||0)+1;persist()}
@@ -3991,6 +4048,8 @@ function doReveal(){
   persist();renderLevel();renderPacks();flushLevel();
   $('gainMan').textContent='本次 '+curCount+' 包 '+total+' 张 · 获得 蔓 +'+gained;checkAch();
   $('opResult').classList.add('on');
+  /* 玩家在开包动画途中已经叉掉界面：卡照发，但要单独告诉他一声，别让人以为白扣 */
+  if(!$('openMask').classList.contains('on'))toast('已开出 '+total+' 张 · 蔓 +'+gained);
   revealing=false;
   /* v9.41 只在抽到「隐藏」「神卡」时请他喝茶：SSR/UR 现在常见，一抽就弹反而招人烦 */
   if(cards.some(c=>['H','SH'].includes(c.rare)))setTimeout(rwMaybePop,2600);
@@ -6160,7 +6219,7 @@ function buildGrid(){
   const rs=$('rareStat');rs.innerHTML='';
   RORDER.forEach(r=>{const span=document.createElement('span');span.className='set-'+r;span.textContent=rdisp(r)+' '+ALL.filter(c=>c.rare===r&&save.got[c.key]).length;rs.appendChild(span)});
 }
-$('codexBtn').onclick=()=>{buildFilters();buildGrid();$('codexSheet').classList.add('on')};
+$('codexBtn').onclick=()=>{try{refreshPool(false)}catch(e){}buildFilters();buildGrid();$('codexSheet').classList.add('on')};
 /* v12.8 谱系入口全面开放：长按 logo 直达（旧口令门移除）；作者模式在谱系页内解锁 */
 $('lineageEntry').onclick=()=>{location.href='lineage.html'+location.search};
 let _brandTimer=null,_brandT=0;
