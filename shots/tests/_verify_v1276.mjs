@@ -54,12 +54,13 @@ const r3 = await p.evaluate(() => ({
   sign: (document.querySelector('#rewardSheet .rwSign') || {}).textContent || '',
   oldKowtow: document.getElementById('rewardSheet').innerText.includes('磕头'),
   oldCost: document.getElementById('rewardSheet').innerText.includes('算力成本实在不低'),
-  teams: ['鸡翅','皮克斯','传奇也如风','身骑白马','语霖铃','多多'].filter(n => document.getElementById('rewardSheet').innerText.includes(n)),
+  teams: ['鸡翅','皮克斯','传奇也如风','身骑白马','语霖铃','多多','后天也不能努力吧'].filter(n => document.getElementById('rewardSheet').innerText.includes(n)),
   hasAsk: document.getElementById('rewardSheet').innerText.includes('请我们喝碗茶'),
   hasRate: document.getElementById('rewardSheet').innerText.includes('评级'),
   hasMantra: document.getElementById('rewardSheet').innerText.includes('不换概率'),
   ssr: document.getElementById('rewardSheet').innerText.includes('SSR'),
-  manMax: document.getElementById('rewardSheet').innerText.includes('蔓最大的'),
+  allOpen: document.getElementById('rewardSheet').innerText.includes('后天也不能努力吧'),
+  noAnon: !/蔓最大的|不愿露名|不肯露名/.test(document.getElementById('rewardSheet').innerText + document.getElementById('anText').textContent),
   noPu: document.getElementById('rewardSheet').innerText.includes('谱子'),
   noNums: /两千多张|几十年/.test(document.getElementById('rewardSheet').innerText),
   noChao: /吵/.test(document.getElementById('rewardSheet').innerText + document.getElementById('anText').textContent),
@@ -67,12 +68,13 @@ const r3 = await p.evaluate(() => ({
   noDraw: /画卡|画出来|画一张/.test(document.getElementById('rewardSheet').innerText)
 }));
 ok('打赏面板可打开', r3.on === true);
-ok('面板六位成员全部署名', r3.teams.length === 6, r3.teams);
+ok('面板七位成员全部署名', r3.teams.length === 7, r3.teams);
 ok('面板署名落款为鸡翅', r3.sign.includes('鸡翅'), r3.sign);
 ok('面板正文含「请我们喝碗茶」邀约', r3.hasAsk === true);
 ok('面板正文提到评级与维护', r3.hasRate === true);
 ok('面板评级写 SSR 不写 S', r3.ssr === true);
-ok('面板用「蔓最大的」不用「蔓最多的」', r3.manMax === true);
+ok('七位成员全部实名（含「后天也不能努力吧」）', r3.allOpen === true);
+ok('已去掉「蔓最大的／不愿露名」说法', r3.noAnon === true);
 ok('面板不再出现「谱子」自称', r3.noPu === false);
 ok('面板不含「两千多张/几十年」等具体量级', r3.noNums === false);
 ok('面板与手记不再出现「吵」（是讨论不是争吵）', r3.noChao === false);
