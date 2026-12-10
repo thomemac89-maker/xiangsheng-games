@@ -1032,7 +1032,7 @@ body.zzz *,body.zzz *::before,body.zzz *::after{animation-play-state:paused!impo
 #addSheet .fixRare{display:flex}
 .fixRare .fchip{padding:4px 9px}
 #fixMsg,#fixCode,#addMsg{width:100%;min-height:72px;border:1px solid #e0d5be;border-radius:10px;padding:10px;font-size:12px;font-family:var(--song);color:var(--ink);background:#fffdf8;resize:none;margin-bottom:9px}
-#fixContact,#addName,#addContact,#cloudCodeInput,#cloudRestoreInput{width:100%;height:36px;border:1px solid #e0d5be;border-radius:10px;padding:0 10px;font-size:12px;font-family:var(--song);color:var(--ink);background:#fffdf8;margin-bottom:9px}
+#fixContact,#addName,#addNameB,#addContact,#cloudCodeInput,#cloudRestoreInput{width:100%;height:36px;border:1px solid #e0d5be;border-radius:10px;padding:0 10px;font-size:12px;font-family:var(--song);color:var(--ink);background:#fffdf8;margin-bottom:9px}
 .fixPhotoRow{display:flex;align-items:center;gap:10px;margin-bottom:9px}
 .fixPhotoBtn{display:inline-flex;align-items:center;gap:5px;padding:8px 14px;border-radius:12px;border:1px dashed #c9a24e;background:#f9e9bf55;color:#5a3a12;font-size:12px;cursor:pointer;font-family:var(--kai)}
 .fixPhotoBtn:active{transform:scale(.97)}
@@ -1974,6 +1974,7 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
     <div class="fixTarget" style="color:#6b4a12">把卡面信息一次填全：师承、地区、评级、介绍——作者通过后直接按你填的上卡，点开图鉴就能看到这张新卡；已收录的角儿再提交，就是直接改这张卡，不会多出新卡。</div>
     <div class="fixRare">申请类型：<span id="addTypeChips" style="display:flex;flex-wrap:wrap;gap:5px"></span></div>
     <input id="addName" placeholder="姓名 / 搭档两人 / 作品名（必填）">
+    <input id="addNameB" style="display:none" placeholder="第二位（必填）">
     <div id="addActorFields">
       <input id="addEra" placeholder="年代（如：民国 / 当代，选填）">
       <input id="addRegion" placeholder="地区（如：北京 / 天津，选填）">
@@ -2431,7 +2432,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261210r';
+const XS_VER='20261210s';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -5835,13 +5836,41 @@ $('fixSubmit').onclick=async()=>{
 /* ============ 申卡：线上申请添加卡面 ============ */
 let addRare='R',addType='actor';
 const ADD_TYPES=[['actor','演员'],['duo','搭档'],['work','作品'],['spring','春晚'],['master','师徒'],['history','事件'],['region','地区']];
+/* v12.84 双人卡（搭档/师徒）必须两位齐全：以前只有一个输入框，只填甲也能提交，
+   审核端 split('·')[1] 拿到空串，最终上架一张只有半边的卡。现拆成两个必填框 + 提交前校验。 */
+function pairSplit(s){
+  const t=String(s||'').trim();
+  if(!t)return null;
+  const m=t.split(/[·・•‧/／、,，]+/).map(x=>x.trim()).filter(Boolean);
+  return m.length>=2?[m[0],m.slice(1).join('·')]:null;
+}
 function buildAddTypes(){
   const tr=$('addTypeChips');tr.innerHTML='';
   ADD_TYPES.forEach(([k,label])=>{const chip=document.createElement('span');chip.className='fchip'+(k===addType?' on':'');chip.textContent=label;
     chip.onclick=()=>{addType=k;/* v12.67 切到地区卡时清掉已选照片，避免带着图提交 */
       if(k==='region'){try{addImg=null}catch(e){}const pv=$('addPrev');if(pv)pv.style.display='none';const fi=$('addFile');if(fi)fi.value=''}
-      buildAddTypes();$('addName').placeholder=k==='duo'?'两位搭档，如：张三·李四':k==='master'?'师徒两人，如：师父·徒弟':k==='spring'?'节目名，如：如此家长':k==='history'?'事件名，如：启明茶社创办':k==='region'?'地区名，如：云南':k==='work'?'作品名，如：报菜名':'姓名（必填）'};
+      buildAddTypes()};
     tr.appendChild(chip)});
+  /* v12.84 搭档/师徒卡双输入框：显示切换、占位文案、整串「甲·乙」自动拆分、切回单人卡自动合并 */
+  const pair=(addType==='duo'||addType==='master');
+  const na=$('addName'),nb=$('addNameB');
+  if(na){
+    na.placeholder=pair?'':(addType==='spring'?'节目名，如：如此家长':addType==='history'?'事件名，如：启明茶社创办':addType==='region'?'地区名，如：云南':addType==='work'?'作品名，如：报菜名':'姓名（必填）');
+  }
+  if(nb&&na){
+    nb.style.display=pair?'':'none';
+    if(pair){
+      na.placeholder=addType==='duo'?'甲（第一位，必填）':'师父（必填）';
+      nb.placeholder=addType==='duo'?'乙（第二位，必填）':'徒弟（必填）';
+      if(!nb.value.trim()){
+        const p=pairSplit(na.value);
+        if(p){na.value=p[0];nb.value=p[1]}
+      }
+    }else if(nb.value.trim()){
+      na.value=(na.value.trim()?na.value.trim()+'·':'')+nb.value.trim();
+      nb.value='';
+    }
+  }
   /* v9.37 年代/地区/师承团体仅演员/搭档/师徒卡需要 */
   const af=$('addActorFields');
   if(af)af.style.display=(addType==='actor'||addType==='duo'||addType==='master')?'':'none';
@@ -5938,7 +5967,7 @@ function openAddSheet(preset){
   /* v12.6 兜底：无论上次如何退出（重复申请/异常/强关），打开时都复位提交按钮，杜绝残留禁用态 */
   $('addSubmit').disabled=false;$('addSubmit').textContent='云端提交申请';
   addDupOk=false;sheetErr('addErr','');
-  $('addName').value=preset&&preset.n||'';$('addMsg').value='';$('addContact').value='';$('addFile').value='';$('addPrev').style.display='none';addImg=null;
+  $('addName').value=preset&&preset.n||'';if($('addNameB'))$('addNameB').value='';$('addMsg').value='';$('addContact').value='';$('addFile').value='';$('addPrev').style.display='none';addImg=null;
   $('addEra').value='';$('addRegion').value='';$('addOrg').value='';$('addTags').value='';
   if($('addFemale'))$('addFemale').checked=false;
   if(window.resetApplyExtras)resetApplyExtras('add');
@@ -5965,9 +5994,27 @@ $('addSubmit').onclick=async()=>{
   if($('addSubmit').disabled)return;
   const _btn=$('addSubmit'),_orig=_btn.textContent;
   const err=m=>{toast(m);sheetErr('addErr',m)};
-  const name=$('addName').value.trim(),msg=$('addMsg').value.trim(),ct=$('addContact').value.trim();
+  let name=$('addName').value.trim(),msg=$('addMsg').value.trim(),ct=$('addContact').value.trim();
   const era=$('addEra').value.trim(),region=$('addRegion').value.trim(),org=$('addOrg').value.trim(),tags=$('addTags').value.trim();
-  if(!name){err('请填写姓名');return}
+  const _pair=(addType==='duo'||addType==='master');
+  if(!name){
+    err(addType==='duo'?'搭档卡要填两位：请先填甲（第一位）':addType==='master'?'师徒卡要填两人：请先填师父':'请填写姓名');
+    try{$('addName').focus()}catch(e){}
+    return;
+  }
+  /* v12.84 搭档/师徒卡：甲、乙都必须填。缺一个就弹回重填，不带着半边名字提交——
+     提交时拼成「甲·乙」，审核端 split('·')[1] 才拿得到第二位。 */
+  if(_pair){
+    const nb=$('addNameB');
+    let b=nb?nb.value.trim():'';
+    if(!b){const p=pairSplit(name);if(p){name=p[0];b=p[1];if(nb)nb.value=p[1]}}
+    if(!b){
+      err(addType==='duo'?'乙（第二位）还没填，两位都在才能上卡':'徒弟还没填，师徒两人都在才能上卡');
+      try{(nb||$('addName')).focus()}catch(e){}
+      return;
+    }
+    name=name+'·'+b;
+  }
   if(!msg){err('请写一点介绍（代表作/师承/特色），方便作者核实');return}
   /* v11.7b 防脏数据：个别审核卡 name 字段缺失（如李昂 张云帆· / 陈淞·李玉强），
      直接 c.name.split 会抛 TypeError 让整个提交崩溃——申卡/勘误都进不去。统一安全取值。 */
@@ -8278,6 +8325,8 @@ function ovEdit(r){
     let photoAdded=false;
     if(ovImgNew){row.img=ovImgNew;photoAdded=true}/* v9.43 编辑器新上传的照片优先 */
     else if($('ov_useimg')&&$('ov_useimg').checked&&d.img){row.img=d.img;photoAdded=true}
+    /* v12.84 审核端兜底：双人/师徒卡缺一位不许发布，防止绕过申卡端校验上架半张卡 */
+    if((ty==='duo'||ty==='master')&&(!row.a||!row.b))return {err:(ty==='duo'?'双人卡甲、乙都要填，缺一位不能发布':'师徒卡师父、徒弟都要填，缺一位不能发布'),row,photoAdded};
     if(isAdd&&!row.n&&!row.a)return {err:'请填写名称',row,photoAdded};
     return {row,photoAdded};
   }
