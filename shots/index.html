@@ -1436,6 +1436,7 @@ body.adminMode #adminRoot{display:block;position:relative;z-index:5}
 .grItem.on{background:linear-gradient(180deg,#fbe6a8,#edd08a);border-color:#c08f2e;box-shadow:inset 0 0 0 1px #c08f2e}
 .grItem b{font-weight:800;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .grItem .rt2{flex:none;font-size:9px;font-weight:800;padding:1px 5px;border-radius:5px;background:#00000010;color:#7a5a2a}
+.grItem .ty2{flex:none;font-style:normal;font-size:9px;padding:1px 4px;border-radius:5px;background:#e8dcc2;color:#8a7346}
 .grItem.on .rt2{background:#ffffffaa;color:#5a3a08}
 .grItem.no{opacity:.5;cursor:not-allowed}
 .grFoot{position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:70;width:100%;max-width:560px;
@@ -2136,9 +2137,10 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
       </div><!-- /aPage edit -->
       <div class="aPage" data-p="grade">
       <div class="acard">
-        <div class="astat"><b>批量评级</b>（按等级排序 · 只显示名字与等级 · 多选一键升降）</div>
-        <div class="anote" style="margin-bottom:8px">点名字即选中，可连续点多张，再点一次取消。选好后用下方按钮「升一级 / 降一级 / 直接设为某档」，提交即写云端，全站立即同步。只有常规五档 N → R → SR → SSR → UR 参与批量升降；H / X / ZR / SX / SH 等特殊档会列出来但不参与，避免误伤。</div>
-        <input type="text" class="aPickSearch" id="grQ" placeholder="搜演员名字，即时过滤">
+        <div class="astat"><b>批量评级</b>（按等级排序 · 全类型卡 · 多选一键升降）</div>
+        <div class="anote" style="margin-bottom:8px">点名字即选中，可连续点多张，再点一次取消。选好后用下方按钮「升一级 / 降一级 / 直接设为某档」，提交即写云端，全站立即同步。演员、搭档、师徒、作品、春晚、事件、地区、秘境全类型都在这里；只有常规五档 N → R → SR → SSR → UR 参与批量升降，H / X / ZR / SX / SH 等特殊档会列出来但不参与，避免误伤。</div>
+        <input type="text" class="aPickSearch" id="grQ" placeholder="搜卡名，即时过滤（演员 / 作品 / 事件…）">
+        <div class="grChips" id="grTyChips"></div>
         <div class="grChips" id="grChips"></div>
         <div id="grList"></div>
       </div>
@@ -2362,7 +2364,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261210f';
+const XS_VER='20261210g';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -8643,11 +8645,23 @@ function aUpInit(){
 /* ============ v12.68 审查站 · 批量评级（按等级排序 / 只显示名字+等级 / 多选一键升降 / 直连云端同步）============ */
 const GR_LADDER=['N','R','SR','SSR','UR'];          /* 低 → 高，只有这五档参与批量 */
 const GR_NOTE={SH:'神·彩蛋秘藏',SX:'秘境·群口',H:'隐藏·变体',ZR:'作者·特权',X:'名票·场外',UR:'传说·宗师',SSR:'史诗·大家',SR:'稀有·名家',R:'普通·演员',N:'常规·艺人'};
-let GR_SEL=new Set(),GR_FILTER='all',GR_BUSY=false,GR_T=null;
+let GR_SEL=new Set(),GR_FILTER='all',GR_TYPE='all',GR_BUSY=false,GR_T=null;
+/* v12.73 批量评级覆盖全类型：此前只筛 type==='actor'，事件卡/师徒卡/作品卡/搭档卡等根本进不了列表 */
+const GR_TY=[['actor','演员'],['duo','搭档'],['master','师徒'],['work','作品'],['spring','春晚'],['history','事件'],['region','地区'],['sx','秘境']];
+const GR_TYNAME={};GR_TY.forEach(p=>GR_TYNAME[p[0]]=p[1]);
+function grNameOf(c){
+  if(c&&typeof c.name==='string'&&c.name)return c.name;
+  if(c&&(c.type==='duo'||c.type==='master')){
+    const j=(c.data&&[c.data[0],c.data[1]].filter(Boolean).join('·'))||'';
+    if(j)return j;
+  }
+  return (c&&(c.name||String(c.key||'').replace(/^[^:]+:/,'')))||'未命名';
+}
 function grPool(){
   const q=(($('grQ')&&$('grQ').value)||'').trim().toLowerCase();
-  let arr=ALL.filter(c=>c.type==='actor'&&!EXCL_KEYS.includes(c.key));
-  if(q)arr=arr.filter(c=>(c.name||'').toLowerCase().includes(q));
+  let arr=ALL.filter(c=>c&&c.type&&GR_TYNAME[c.type]&&!EXCL_KEYS.includes(c.key));
+  if(GR_TYPE!=='all')arr=arr.filter(c=>c.type===GR_TYPE);
+  if(q)arr=arr.filter(c=>grNameOf(c).toLowerCase().includes(q)||String(c.key||'').toLowerCase().includes(q));
   if(GR_FILTER!=='all')arr=arr.filter(c=>c.rare===GR_FILTER);
   return arr;
 }
@@ -8656,10 +8670,19 @@ function grRender(){
   const box=$('grList');if(!box)return;
   const chips=$('grChips');
   if(chips&&!chips.childElementCount){
-    [['all','全部']].concat(RORDER.map(r=>[r,rdisp(r)])).forEach(p=>{
+    [['all','全部档位']].concat(RORDER.map(r=>[r,rdisp(r)])).forEach(p=>{
       const el=document.createElement('span');el.className='grChip'+(p[0]===GR_FILTER?' on':'');el.textContent=p[1];
       el.onclick=()=>{GR_FILTER=p[0];[].forEach.call(chips.children,x=>x.classList.remove('on'));el.classList.add('on');grRender()};
       chips.appendChild(el);
+    });
+  }
+  /* v12.73 卡类型筛选：全类型都在池里，类型多时用它收窄 */
+  const tyc=$('grTyChips');
+  if(tyc&&!tyc.childElementCount){
+    [['all','全部类型']].concat(GR_TY).forEach(p=>{
+      const el=document.createElement('span');el.className='grChip'+(p[0]===GR_TYPE?' on':'');el.textContent=p[1];
+      el.onclick=()=>{GR_TYPE=p[0];[].forEach.call(tyc.children,x=>x.classList.remove('on'));el.classList.add('on');grRender()};
+      tyc.appendChild(el);
     });
   }
   const pool=grPool();
@@ -8668,16 +8691,17 @@ function grRender(){
   RORDER.forEach(r=>{
     const g=pool.filter(c=>c.rare===r);
     if(!g.length)return;
-    g.sort((a,b)=>a.name.localeCompare(b.name,'zh-Hans-CN-u-co-pinyin'));
+    g.sort((a,b)=>grNameOf(a).localeCompare(grNameOf(b),'zh-Hans-CN-u-co-pinyin'));
     const editable=GR_LADDER.indexOf(r)>=0;
     const head=document.createElement('div');head.className='grSec';
-    head.innerHTML='<b>'+rdisp(r)+'</b><i>'+(GR_NOTE[r]||'')+' · '+g.length+' 人'+(editable?'':' · 特殊档不参与批量')+'</i>';
+    head.innerHTML='<b>'+rdisp(r)+'</b><i>'+(GR_NOTE[r]||'')+' · '+g.length+' 张'+(editable?'':' · 特殊档不参与批量')+'</i>';
     box.appendChild(head);
     const wrap=document.createElement('div');wrap.className='grGrid';
     g.forEach(c=>{
       const el=document.createElement('div');
       el.className='grItem'+(GR_SEL.has(c.key)?' on':'')+(editable?'':' no');
-      el.innerHTML='<b>'+esc(c.name)+'</b><span class="rt2">'+rdisp(c.rare)+'</span>';
+      el.innerHTML='<b>'+esc(grNameOf(c))+'</b>'+(c.type==='actor'?'':'<i class="ty2">'+(GR_TYNAME[c.type]||'')+'</i>')+'<span class="rt2">'+rdisp(c.rare)+'</span>';
+      el.title=(GR_TYNAME[c.type]||'')+' · '+grNameOf(c)+' · '+rdisp(c.rare)+' · '+String(c.key||'');
       el.onclick=()=>{
         if(!editable){toast('「'+rdisp(c.rare)+'」属特殊档，不参与批量升降；要改请到「改卡 · 加卡」里单独改');return}
         if(GR_SEL.has(c.key))GR_SEL.delete(c.key);else GR_SEL.add(c.key);
@@ -8687,7 +8711,7 @@ function grRender(){
     });
     box.appendChild(wrap);
   });
-  if(!shown)box.innerHTML='<div class="aempty">没有匹配的演员卡</div>';
+  if(!shown)box.innerHTML='<div class="aempty">没有匹配的卡（换档位 / 换类型 / 清空搜索试试）</div>';
   grCount();
 }
 async function grPublish(plan){
@@ -8696,9 +8720,9 @@ async function grPublish(plan){
   let ok=0,fail=0;
   for(let i=0;i<plan.length;i++){
     const c=plan[i][0],to=plan[i][1];
-    if(tip)tip.textContent='同步中… '+(i+1)+'/'+plan.length+'（'+c.name+'）';
+    if(tip)tip.textContent='同步中… '+(i+1)+'/'+plan.length+'（'+grNameOf(c)+'）';
     try{
-      const res=await cloud.database.rpc('xs_ov_set',{p_secret:ADMIN_KEY,p_kind:c.type,p_okey:c.key,p_row:{rare:to},p_note:'批量评级 '+c.name+' '+c.rare+'→'+to});
+      const res=await cloud.database.rpc('xs_ov_set',{p_secret:ADMIN_KEY,p_kind:c.type,p_okey:c.key,p_row:{rare:to},p_note:'批量评级 '+grNameOf(c)+' '+c.rare+'→'+to});
       if(res&&res.error)throw res.error;
       c.rare=to;ok++;
     }catch(e){fail++;}
@@ -8724,7 +8748,7 @@ function grApply(target){
     plan.push([c,to]);
   });
   if(!plan.length){toast('选中的卡已在端点档位或都是特殊档，没有可改的');return}
-  const head=plan.slice(0,10).map(p=>p[0].name+'  '+rdisp(p[0].rare)+' → '+rdisp(p[1])).join('\n');
+  const head=plan.slice(0,10).map(p=>grNameOf(p[0])+'  '+rdisp(p[0].rare)+' → '+rdisp(p[1])).join('\n');
   if(!confirm('即将同步 '+plan.length+' 张卡的评级到全站：\n\n'+head+(plan.length>10?'\n…等共 '+plan.length+' 张':'')+'\n\n确认后立即生效，玩家端刷新即换档。'))return;
   grPublish(plan);
 }
