@@ -25,6 +25,10 @@ tests/_tmp*
 tests/*.png
 tmp_*.png
 
+# ===== 宣传片工作目录（录屏素材 / 中间片段 / 成片，体积极大，不入库）=====
+ad_video/
+shots/ad_video/
+
 # ===== 系统文件 =====
 .DS_Store
 Thumbs.db

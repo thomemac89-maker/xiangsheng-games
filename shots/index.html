@@ -418,7 +418,10 @@ body{background:#e6e0d2}
 .tgClose{position:absolute;right:10px;top:calc(10px + env(safe-area-inset-top));border:0;background:none;color:#8fd8c8;font-size:24px;line-height:1;cursor:pointer;z-index:8}
 .tgTitle{font:800 15px var(--kai);color:#8fe8cf;letter-spacing:3px;margin:2px 0 2px;position:relative;z-index:6}
 .tgSub{font:600 11px var(--kai);color:#6fbfae;letter-spacing:1px;margin-bottom:8px;position:relative;z-index:6}
-.tgStage{position:relative;margin:0 auto 6px}
+/* v12.67 换卡到账大卡居中根治：.tgStage 原本是普通 block，而 .bigCardWrap 是固定 236×336 的块级元素，
+   会在 block 里靠左排（面板 text-align 对块级无效），于是卡偏左、与居中定位的 .rays 光晕错位 —— 就是"歪"。
+   改成 flex 居中后，卡与光芒同心。 */
+.tgStage{position:relative;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;min-height:336px}
 .tgSwapRow{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font:700 12px var(--kai);color:#dff5ee;margin:8px 0 2px;position:relative;z-index:6}
 .tgSwapRow .tgCardChip{display:inline-flex;align-items:center;gap:5px;background:#123831;border:1px solid #2f7a70;border-radius:20px;padding:4px 10px 4px 5px;max-width:150px}
 .tgSwapRow .tgCardChip img{width:20px;height:26px;object-fit:cover;border-radius:3px;flex:none;background:#0d2b27}
@@ -990,6 +993,12 @@ body.zzz *,body.zzz *::before,body.zzz *::after{animation-play-state:paused!impo
 .fixPhotoBtn{display:inline-flex;align-items:center;gap:5px;padding:8px 14px;border-radius:12px;border:1px dashed #c9a24e;background:#f9e9bf55;color:#5a3a12;font-size:12px;cursor:pointer;font-family:var(--kai)}
 .fixPhotoBtn:active{transform:scale(.97)}
 #fixPrev{max-width:110px;max-height:110px;border-radius:8px;box-shadow:0 2px 8px #0003;display:none}
+/* v12.67 上传合规：地区卡（相声大地图）关闭图片上传 + 上传入口免责声明 */
+.fixPhotoBan{display:none;margin:0 0 9px;padding:8px 10px;border-radius:9px;font-size:11px;line-height:1.7;color:#8a3418;background:#fdf1e8;border:1px dashed #d99a6a;font-family:var(--kai)}
+.fixPhotoBan.on{display:block}
+.upWarn{margin:0 0 9px;padding:9px 11px;border-radius:9px;font-size:10px;line-height:1.8;color:#7d2b1c;background:#fff5f1;border:1px solid #e6b9a6;font-family:var(--kai);text-align:left}
+.upWarn b{display:block;font-size:11px;color:#a8261a;letter-spacing:1px;margin-bottom:4px}
+.upWarn i{font-style:normal;color:#a8261a;font-weight:800}
 /* v9.41 上传前排版：卡面比例取景框，拖动/缩放后直接烤成图，免得 object-fit 把人脸裁掉 */
 .cropMask{position:fixed;inset:0;z-index:260;background:#0b1220ee;display:flex;align-items:center;justify-content:center;padding:16px}
 .cropBox{width:100%;max-width:330px;background:#141c2b;border:1px solid #b98e4c66;border-radius:16px;padding:14px;box-shadow:0 18px 48px #000a}
@@ -1874,10 +1883,12 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
     <div class="fixRare" id="fixRareRow">建议评级：<span id="fixRareChips"></span></div>
     <textarea id="fixMsg" placeholder="请描述具体问题，如年代、师承、所属团体、代表作品等"></textarea>
     <input id="fixContact" placeholder="联系方式（选填，便于反馈结果）">
-    <div class="fixPhotoRow">
-      <label class="fixPhotoBtn">📷 附上照片（选填）<input type="file" id="fixFile" accept="image/*" hidden></label>
+    <div class="fixPhotoBan" id="fixPhotoBan">相声大地图 · 地区卡不开放图片上传，只收文字勘误。地图卡以地区纹样成卡，不采用观众照片。</div>
+    <div class="fixPhotoRow" id="fixPhotoRow">
+      <label class="fixPhotoBtn" id="fixPhotoBtn">📷 附上照片（选填）<input type="file" id="fixFile" accept="image/*" hidden></label>
       <img id="fixPrev" alt="照片预览">
     </div>
+    <div class="upWarn" id="fixUpWarn"><b>上传须知（请务必阅读）</b>请勿上传<i>违法违规、色情低俗、暴力恐怖、辱骂攻击、侵犯他人肖像权或著作权</i>的内容，也不要上传与相声曲艺无关的图片。上传即表示你确认拥有该图片的合法使用权，并同意内容经审核后公开展示；作者有权随时下架。违规内容一经发现立即移除，并保留依法处理的权利。</div>
     <button class="btnGold" id="fixSubmit">云端提交勘误 · 直达作者审核台</button>
     <div class="sheetErr" id="fixErr"></div>
     <div class="fixNote">提交后直达作者审核台，人工审核通过后全站数据立即更新并致谢；云端不可用时自动回退为勘误码。</div>
@@ -1898,10 +1909,12 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
     <textarea id="addMsg" placeholder="介绍：代表作 / 艺术特色 / 趣闻等，越具体越好（必填）"></textarea>
     <div class="fixRare" id="addRareRow">建议评级：<span id="addRareChips"></span></div>
     <input id="addTags" placeholder="标签（逗号分隔，选填，如：文哏大师，津门，茶馆人气）">
-    <div class="fixPhotoRow">
-      <label class="fixPhotoBtn">📷 附上照片（选填，审核通过后随卡上图）<input type="file" id="addFile" accept="image/*" hidden></label>
+    <div class="fixPhotoBan" id="addPhotoBan">相声大地图 · 地区卡不开放图片上传，请只填文字资料。地图卡以地区纹样成卡，不采用观众照片。</div>
+    <div class="fixPhotoRow" id="addPhotoRow">
+      <label class="fixPhotoBtn" id="addPhotoBtn">📷 附上照片（选填，审核通过后随卡上图）<input type="file" id="addFile" accept="image/*" hidden></label>
       <img id="addPrev" alt="照片预览">
     </div>
+    <div class="upWarn" id="addUpWarn"><b>上传须知（请务必阅读）</b>请勿上传<i>违法违规、色情低俗、暴力恐怖、辱骂攻击、侵犯他人肖像权或著作权</i>的内容，也不要上传与相声曲艺无关的图片。上传即表示你确认拥有该图片的合法使用权，并同意内容经审核后公开展示；作者有权随时下架。违规内容一经发现立即移除，并保留依法处理的权利。</div>
     <input id="addContact" placeholder="联系方式（选填，便于反馈结果）">
     <button class="btnGold" id="addSubmit">云端提交申请</button>
     <div class="sheetErr" id="addErr"></div>
@@ -2300,7 +2313,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261209n';
+const XS_VER='20261210a';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -5415,13 +5428,19 @@ async function linSubmit(){
 /* ============ 勘误 ============ */
 const FIX_TYPES=[['data','资料错误'],['lin','师承勘误'],['rare','评级建议'],['photo','提交照片'],['del','删除卡面'],['other','其他']];
 let fixState={type:'data',rare:'SR',card:null,img:null};
+/* v12.67 地区卡（相声大地图）关闭图片上传：进入勘误面板前先判定锁定态，双入口统一拦 */
+let fixPhotoLocked=false;
+const isMapCard=c=>!!(c&&c.type==='region');
 function openFix(c,presetType){
   fixState={type:presetType||'data',rare:'SR',card:c,img:null};
   /* v11.7b 脏卡 name 兜底：个别审核搭档卡缺 name 字段，避免显示 undefined / 提交异常 */
   if(typeof c.name!=='string'||!c.name)c.name=(Array.isArray(c.data)?[c.data[0],c.data[1]].filter(Boolean).join('·'):'')||(c.key||'').replace(/^[^:]+:/,'')||'未命名';
   $('fixTarget').textContent='关于：'+c.name+'（'+c.rare+'）';
+  /* v12.67 地区卡：撤掉「提交照片」类型，改回资料错误（只收文字） */
+  fixPhotoLocked=isMapCard(c);
+  if(fixPhotoLocked&&fixState.type==='photo')fixState.type='data';
   const tr=$('fixTypes');tr.innerHTML='';
-  FIX_TYPES.forEach(([k,label])=>{const chip=document.createElement('div');chip.className='fchip'+(k===fixState.type?' on':'');chip.textContent=label;
+  FIX_TYPES.filter(t=>!(fixPhotoLocked&&t[0]==='photo')).forEach(([k,label])=>{const chip=document.createElement('div');chip.className='fchip'+(k===fixState.type?' on':'');chip.textContent=label;
     chip.onclick=()=>{fixState.type=k;tr.querySelectorAll('.fchip').forEach(x=>x.classList.remove('on'));chip.classList.add('on');
       $('fixRareRow').classList.toggle('on',k==='rare');$('fixMsg').placeholder=k==='photo'?'可简单说明照片来源或拍摄背景':k==='del'?'删除理由（必填）：请说明为什么该卡面不该收录，如查无此人/重复收录/信息严重错误':k==='lin'?'请写清师承问题：他是谁的徒弟、师承哪一门，父亲另用详情页「👨 标父亲」标注':'请描述具体问题，如年代、师承、所属团体、代表作品等'};
     tr.appendChild(chip)});
@@ -5430,6 +5449,10 @@ function openFix(c,presetType){
     chip.onclick=()=>{fixState.rare=r;rr.querySelectorAll('.fchip').forEach(x=>x.classList.remove('on'));chip.classList.add('on')};rr.appendChild(chip)});
   $('fixRareRow').classList.toggle('on',fixState.type==='rare');
   $('fixMsg').value='';$('fixContact').value='';$('fixPrev').style.display='none';$('fixFile').value='';
+  /* v12.67 地区卡隐藏附图入口与上传须知，换成「本类卡不接收图片」的说明 */
+  $('fixPhotoRow').style.display=fixPhotoLocked?'none':'';
+  $('fixPhotoBan').classList.toggle('on',fixPhotoLocked);
+  $('fixUpWarn').style.display=fixPhotoLocked?'none':'';
   sheetErr('fixErr','');
   if(fixState.type==='lin')$('fixMsg').placeholder='请写清师承问题：他是谁的徒弟、师承哪一门，父亲另用详情页「👨 标父亲」标注';
   $('detailSheet').classList.remove('on');
@@ -5510,6 +5533,8 @@ function openCrop(file,cb,tip){
 }
 $('fixFile').onchange=e=>{
   const file=e.target.files&&e.target.files[0];if(!file)return;
+  /* v12.67 地区卡不接收图片：选文件直接拦掉，避免绕过隐藏入口 */
+  if(fixPhotoLocked||isMapCard(fixState.card)){e.target.value='';toast('相声大地图 · 地区卡不接收图片');return}
   window._fixFile=file;
   openCrop(file,data=>{fixState.img=data;$('fixPrev').src=data;$('fixPrev').style.display='block';toast('构图已应用')},'调整构图 · 勘误附图');
 };
@@ -5611,7 +5636,9 @@ const ADD_TYPES=[['actor','演员'],['duo','搭档'],['work','作品'],['spring'
 function buildAddTypes(){
   const tr=$('addTypeChips');tr.innerHTML='';
   ADD_TYPES.forEach(([k,label])=>{const chip=document.createElement('span');chip.className='fchip'+(k===addType?' on':'');chip.textContent=label;
-    chip.onclick=()=>{addType=k;buildAddTypes();$('addName').placeholder=k==='duo'?'两位搭档，如：张三·李四':k==='master'?'师徒两人，如：师父·徒弟':k==='spring'?'节目名，如：如此家长':k==='history'?'事件名，如：启明茶社创办':k==='region'?'地区名，如：云南':k==='work'?'作品名，如：报菜名':'姓名（必填）'};
+    chip.onclick=()=>{addType=k;/* v12.67 切到地区卡时清掉已选照片，避免带着图提交 */
+      if(k==='region'){try{addImg=null}catch(e){}const pv=$('addPrev');if(pv)pv.style.display='none';const fi=$('addFile');if(fi)fi.value=''}
+      buildAddTypes();$('addName').placeholder=k==='duo'?'两位搭档，如：张三·李四':k==='master'?'师徒两人，如：师父·徒弟':k==='spring'?'节目名，如：如此家长':k==='history'?'事件名，如：启明茶社创办':k==='region'?'地区名，如：云南':k==='work'?'作品名，如：报菜名':'姓名（必填）'};
     tr.appendChild(chip)});
   /* v9.37 年代/地区/师承团体仅演员/搭档/师徒卡需要 */
   const af=$('addActorFields');
@@ -5619,6 +5646,12 @@ function buildAddTypes(){
   /* v11.2 女相声演员勾选只对演员卡显示 */
   const fr=$('addFemaleRow');
   if(fr)fr.style.display=addType==='actor'?'flex':'none';
+  /* v12.67 地区卡（相声大地图）不开放图片上传：隐藏附图入口与上传须知，改为显式说明 */
+  const lock=addType==='region';
+  const pr=$('addPhotoRow'),pb=$('addPhotoBan'),pw=$('addUpWarn');
+  if(pr)pr.style.display=lock?'none':'';
+  if(pb)pb.classList.toggle('on',lock);
+  if(pw)pw.style.display=lock?'none':'';
 }
 function buildAddRare(){
   const rr=$('addRareChips');rr.innerHTML='';
@@ -5630,6 +5663,8 @@ $('fixPrev').onclick=()=>{if(window._fixFile)openCrop(window._fixFile,data=>{fix
 $('addPrev').onclick=()=>{if(window._addFile)openCrop(window._addFile,data=>{addImg=data;$('addPrev').src=data},'重新调整构图 · 随卡上图')};
 $('addFile').onchange=e=>{
   const file=e.target.files&&e.target.files[0];if(!file)return;
+  /* v12.67 地区卡不接收图片：选文件直接拦掉，避免绕过隐藏入口 */
+  if(addType==='region'){e.target.value='';addImg=null;toast('相声大地图 · 地区卡不接收图片');return}
   window._addFile=file;
   openCrop(file,data=>{addImg=data;$('addPrev').src=data;$('addPrev').style.display='block';toast('构图已应用')},'调整构图 · 随卡上图');
 };
