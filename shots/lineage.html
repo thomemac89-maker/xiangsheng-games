@@ -435,7 +435,7 @@ body.sideHidden .sideToggle .tgIco{transform:rotate(180deg)}
   <div class="brand"><div class="seal">谱</div><div class="tt">相声谱系总谱<small>三门金字塔 · 万人共建</small></div></div>
   <div class="spacer"></div>
   <div id="viewSeg" class="viewSeg">
-    <button data-v="tree">竖谱</button><button data-v="canvas">总谱</button><button data-v="simple">精简</button><button data-v="text">文字</button><button data-v="hq">海清</button>
+    <button data-v="tree">竖谱</button><button data-v="canvas">总谱</button><button data-v="simple">精简</button><button data-v="text">文字</button><button data-v="hq">海青</button>
   </div>
   <button class="tb gho hideSm" id="helpBtn">？玩法</button>
   <button class="tb gho" id="tidyBtn">⌘ 整理</button>
@@ -450,7 +450,7 @@ body.sideHidden .sideToggle .tgIco{transform:rotate(180deg)}
 <button class="sideToggle" id="sideToggle" title="收起/展开图层面板"><span class="tgIco" style="display:inline-block;transition:transform .28s">◀</span></button>
 <div class="side" id="side">
   <h3>⚒ 谱系图层</h3>
-  <div class="hint"><b>长按卡片 → ⛓ 溯源</b>，一条链直通塔尖<br>拖<b>空白处</b>平移 · 双指缩放<br>一人只有一个上代，所以线永不交叉<br>海清 / 待考 单列一页，不进金字塔</div>
+  <div class="hint"><b>长按卡片 → ⛓ 溯源</b>，一条链直通塔尖<br>拖<b>空白处</b>平移 · 双指缩放<br>一人只有一个上代，所以线永不交叉<br>海青 / 待考 单列一页，不进金字塔</div>
   <div class="menSeg" id="menSeg">
     <button data-men="" class="on">全部</button><button data-men="朱门">朱门</button>
     <button data-men="沈门">沈门</button><button data-men="阿门">阿门</button>
@@ -590,16 +590,16 @@ const REL={
   tiaomen:{name:'跳门',color:'#e07ac0',dash:true,desc:'另投他师'},
   qingmen:{name:'清门',color:'#e04b3e',dash:true,desc:'逐出师门'},
   fuzi:{name:'父亲·家传',color:'#b98fe0',dash:false,desc:'血亲父子，不算师门'},
-  haiqing:{name:'海清',color:'#b9a1ff',dash:true,desc:'海清·无师承'},
+  haiqing:{name:'海青',color:'#b9a1ff',dash:true,desc:'海青·无师承'},
   bukao:{name:'师承不可考',color:'#8a92a6',dash:true,desc:'史料查不到师承，专家也无定论'}
 };
-const LIN_PSEUDO='haiqing';/* 海清伪父节点：不画线不出节点，只在卡片上打标 */
+const LIN_PSEUDO='haiqing';/* 海青伪父节点：不画线不出节点，只在卡片上打标 */
 const NW=104,NH=146;
 
 /* ============ v9.40 谱系总谱：三门金字塔 ============
    塔尖只有三个人：朱绍文 / 沈春和 / 阿彦涛（公认的开山三位）。
    张三禄不入金字塔：他无师无徒，与相声传承并非师承，单列一档（v12.71）。
-   往下严格按「一人一父」的树排布：师承 > 跳门 > 父子，代拉/清门/海清不构成上下代，
+   往下严格按「一人一父」的树排布：师承 > 跳门 > 父子，代拉/清门/海青不构成上下代，
    因此永远不会有交叉线，永远是一座（三座）金字塔。 */
 const APEX=[
   {key:'actor:朱绍文',men:'朱门',sub:'穷不怕 · 相声开山',color:'#e8c982'},
@@ -907,7 +907,7 @@ function buildTree(){
   const best={};
   es.forEach(e=>{
     if(APEX_KEY.indexOf(e.child_key)>=0)return;      /* 塔尖无父 */
-    if(['shicheng','tiaomen','fuzi'].indexOf(e.rel)<0)return; /* 代拉/清门/海清不成上下代 */
+    if(['shicheng','tiaomen','fuzi'].indexOf(e.rel)<0)return; /* 代拉/清门/海青不成上下代 */
     /* v12.9 票友/客串（X 卡）一律不进谱系图：待定、定格都不入谱，也绝不充当师父。 */
     const pc=CARD(e.parent_key);
     if(isX(e.child_key))return;
@@ -933,13 +933,13 @@ function buildTree(){
     const k=q[qi++];
     (kids[k]||[]).forEach(c=>{if(reach[c])return;gen[c]=gen[k]+1;reach[c]=1;q.push(c)});
   }
-  /* 没接到塔尖的：不是海清，是「待考」。单列一页，不污染金字塔（票友不进待考页） */
+  /* 没接到塔尖的：不是海青，是「待考」。单列一页，不污染金字塔（票友不进待考页） */
   const hq=[];
   Object.keys(par).forEach(k=>{if(!reach[k]&&!isX(k))hq.push(k)});
   /* v9.41 标了「师承不可考」的人没有上一代（不进 par），但必须出现在待考页，
      否则一标不可考就从谱系里彻底消失了 */
   es.forEach(e=>{if(e.rel==='bukao'&&e.child_key!=='actor:柳秋行'&&!isX(e.child_key)&&!reach[e.child_key]&&hq.indexOf(e.child_key)<0)hq.push(e.child_key)});
-  /* 海清标记（显式标了无师承的） */
+  /* 海青标记（显式标了无师承的） */
   const pend=new Set();
   es.forEach(e=>{if(e.status==='pending'&&par[e.child_key]&&par[e.child_key].id===e.id)pend.add(e.child_key)});
   /* v12.11 自降一辈：冯昆志（东北冯家门整体自降，本人及其后代整支 +1）、
@@ -1326,7 +1326,7 @@ function drawLayers(){
 }
 function persistLayers(){try{localStorage.setItem('lin_layers_v2',JSON.stringify(LAYERS))}catch(e){}}
 
-/* ---------- v9.40 视图：总谱 / 精简 / 文字 / 海清 ---------- */
+/* ---------- v9.40 视图：总谱 / 精简 / 文字 / 海青 ---------- */
 /* v11.5：桌面默认横版总谱(canvas)，手机默认文字版(text)；竖谱(tree)同师父平辈横排 */
 let VIEW_MODE=(innerWidth<=600?'text':'canvas');
 try{VIEW_MODE=localStorage.getItem('lin_view_v3')||VIEW_MODE}catch(e){}
@@ -1377,7 +1377,7 @@ function relTextOf(k){
   EDGES.filter(e=>e.child_key===k&&e.rel==='daila'&&!HIDDEN.has(e.id)).forEach(e=>{
     parts.push(`<b>${esc(nmOf(e.parent_key))}</b>（代拉师弟）`);
   });
-  if(EDGES.some(e=>e.child_key===k&&e.parent_key===LIN_PSEUDO&&!HIDDEN.has(e.id)))parts.push('海清 · 无师承');
+  if(EDGES.some(e=>e.child_key===k&&e.parent_key===LIN_PSEUDO&&!HIDDEN.has(e.id)))parts.push('海青 · 无师承');
   if(EDGES.some(e=>e.child_key===k&&e.rel==='bukao'&&!HIDDEN.has(e.id)))parts.push('师承不可考 · 史料无载');
   return parts.length?parts.join('　·　'):'<span style="color:#5c6f88">谱系待考</span>';
 }
@@ -1405,7 +1405,7 @@ function renderText(){
   const q=(window._tvQ||'').trim();
   let html=`<input class="tvSearch" id="tvSearch" placeholder="搜人名 / 师承…（例：马三立、德云社）" value="${esc(window._tvQ||'')}">`;
   html+=`<div class="tvQuick">`+APEX.map(a=>`<button data-jump="${a.men}" style="border-color:${a.color}66;color:${a.color}">${a.men} · ${esc(nmOf(a.key))}</button>`).join('')+
-    (TREE.hq.length?`<button data-jump="hq" style="border-color:#b9a1ff66;color:#b9a1ff">海清·待考 ${TREE.hq.length}</button>`:'')+`</div>`;
+    (TREE.hq.length?`<button data-jump="hq" style="border-color:#b9a1ff66;color:#b9a1ff">海青·待考 ${TREE.hq.length}</button>`:'')+`</div>`;
   let shown=0;
   APEX.forEach(a=>{
     const keys=keysInMen(a.men);
@@ -1443,7 +1443,7 @@ function renderText(){
   });
   bindTvSearch();
 }
-/* 海清 · 待考：单独一页，永不混进金字塔 */
+/* 海青 · 待考：单独一页，永不混进金字塔 */
 function renderHQ(){
   const tv=$('textView');
   const q=(window._tvQ||'').trim();
@@ -1454,10 +1454,10 @@ function renderHQ(){
   /* v9.41 新增「师承不可考」：史料确实查不到、专家也没定论的人，标成不可考而不是含糊的「待考」 */
   const bkTag=k=>EDGES.some(e=>e.child_key===k&&e.rel==='bukao'&&!HIDDEN.has(e.id));
   const row=k=>`<div class="hqRow"><div class="hqMain" data-key="${esc(k)}"><b>${esc(nmOf(k))}</b>
-      <span class="hqNote">${bkTag(k)?'师承不可考 · 史料无载':(hqTag(k)?'自报海清 · 无师承':(TREE.par[k]?`上一代：${esc(nmOf(TREE.par[k].parent_key))} · 上溯未接通`:'未接任何关系'))}</span></div>
+      <span class="hqNote">${bkTag(k)?'师承不可考 · 史料无载':(hqTag(k)?'自报海青 · 无师承':(TREE.par[k]?`上一代：${esc(nmOf(TREE.par[k].parent_key))} · 上溯未接通`:'未接任何关系'))}</span></div>
       <button class="hqBtn" data-add="${esc(k)}">补师承</button>${tvVotesHtml(k)}</div>`;
   let html=`<input class="tvSearch" id="tvSearch" placeholder="搜索待考人名…" value="${esc(window._tvQ||'')}">`;
-  html+=`<div class="hqIntro">这两类人<b>不进总谱</b>：<b>海清</b>＝自认无师承；<b>待考</b>＝史料本身没定论、或还没人接上上一代。<br>
+  html+=`<div class="hqIntro">这两类人<b>不进总谱</b>：<b>海青</b>＝自认无师承；<b>待考</b>＝史料本身没定论、或还没人接上上一代。<br>
     查不实、专家也没定论的，关系类型选 <b>师承不可考</b>，如实存疑不硬编。<br>
     给他们补一条「师承」时，请附<b>佐证材料</b>；提交后由审核员人工核定，核定后才归入三门金字塔——<b>不瞎编，免得惹名誉权的麻烦</b>。</div>`;
   const b0=rootless.filter(k=>bkTag(k)&&(!q||nmOf(k).includes(q)));
@@ -1488,7 +1488,7 @@ function bindTvSearch(){
   si.oninput=e=>{if(composing||e.isComposing)return;apply()};
   if(document.activeElement===si)refocus();
 }
-/* 从「海清/待考」直接补师承：预填这一位，只需挑上一代 */
+/* 从「海青/待考」直接补师承：预填这一位，只需挑上一代 */
 function openAddFor(k){
   $('addMask').classList.add('on');
   $('addRel').value='shicheng';

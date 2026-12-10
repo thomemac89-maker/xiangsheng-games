@@ -121,7 +121,7 @@
     q:'',dateFrom:'',dateTo:'',offset:0,total:0,loading:false,reqSeq:0,pageSize:24,linKey:'',linOpen:{},compactOpen:new Set()};
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const types={actor:'演员',duo:'搭档',master:'师徒',work:'作品',spring:'春晚',history:'事件',region:'地区'};
-  const rels=[['shicheng','师承'],['fuzi','父亲'],['daila','代拉师弟'],['tiaomen','跳门'],['qingmen','清门'],['haiqing','海清'],['bukao','不可考']];
+  const rels=[['shicheng','师承'],['fuzi','父亲'],['daila','代拉师弟'],['tiaomen','跳门'],['qingmen','清门'],['haiqing','海青'],['bukao','不可考']];
   const RARES=['N','R','SR','SSR','UR','ZR','H'];
   function findCard(p){
     const ALL=window.ALL||[];
@@ -449,7 +449,7 @@
   const ST_LABEL={pending:'待核定',confirmed:'已定稿',rejected:'已驳回'};
   function linBadge(st){const k=ST_LABEL[st]?st:'pending';return '<span class="rvLinBadge '+k+'">'+(ST_LABEL[k]||'待核定')+'</span>'}
   function linTime(v){if(!v)return '';try{return new Date(v).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
-  const REL_LEGEND='<div class="rvRelLegend"><b>关系说明：</b>师承=正式拜师 · 代拉=代拉师弟(平辈) · 跳门/清门=改换门庭 · 父亲=父子相传 · 海清=无门无师 · 不可考=资料不足存疑。佐证类型与照片随申请一并提交，请核对后再核定。</div>';
+  const REL_LEGEND='<div class="rvRelLegend"><b>关系说明：</b>师承=正式拜师 · 代拉=代拉师弟(平辈) · 跳门/清门=改换门庭 · 父亲=父子相传 · 海青=无门无师 · 不可考=资料不足存疑。佐证类型与照片随申请一并提交，请核对后再核定。</div>';
   /* v12.31 解析结构化佐证：EVJSON:{"t":类型,"d":出处,"img":dataURI}｜其余说明。
      兼容老格式「【佐证】xxx」——按纯文字展示。 */
   function parseEvidence(note){

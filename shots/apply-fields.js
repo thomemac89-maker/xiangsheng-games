@@ -1,6 +1,6 @@
 /* v12.23 申卡结构化扩展：团体分行填写，师承直接选卡池人物。 */
 (function(){
-  const rels=[['shicheng','师承'],['fuzi','父亲'],['daila','代拉师弟'],['tiaomen','跳门'],['qingmen','清门'],['haiqing','海清'],['bukao','不可考']];
+  const rels=[['shicheng','师承'],['fuzi','父亲'],['daila','代拉师弟'],['tiaomen','跳门'],['qingmen','清门'],['haiqing','海青'],['bukao','不可考']];
   function inject(orgId,prefix){
     const org=document.getElementById(orgId);if(!org||document.getElementById(prefix+'Orgs'))return;
     org.insertAdjacentHTML('afterend',

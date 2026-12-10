@@ -675,7 +675,7 @@ body:has(#tgMask.on) #detailSheet{z-index:1600}
   background:linear-gradient(180deg,#f8f4ea 82%,#f8f4ea00)}
 .secRare .rb{padding:3px 9px;border-radius:10px;font-size:11px;font-weight:800;color:var(--chip-ink);background:var(--chip);box-shadow:inset 0 1px 0 #fff6}
 .secRare:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,#d9cdb5,transparent)}
-/* v12.68 图鉴辈分分组标题（第几代 / 未打通 / 海清 / 未拥有） */
+/* v12.68 图鉴辈分分组标题（第几代 / 未打通 / 海青 / 未拥有） */
 .secGen{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:14px 0 2px;font:12px var(--kai);letter-spacing:1px;color:#7a5a2a;position:sticky;top:-6px;z-index:3;padding:6px 0;
   background:linear-gradient(180deg,#f8f4ea 82%,#f8f4ea00)}
 .secGen b{padding:3px 9px;border-radius:10px;font-size:11px;font-weight:800;color:#4a3208;letter-spacing:1px;
@@ -2365,7 +2365,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261210h';
+const XS_VER='20261210i';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -5235,7 +5235,7 @@ $('detailSheet').addEventListener('click',e=>{if(e.target.id==='detailSheet')$('
    已关闭三人投票确认，所有新提交统一进入审查站师承板块人工核定。 */
 const LIN_DEV=(()=>{let d='';try{d=localStorage.getItem('lin_dev_id')||''}catch(e){}
   if(!d){d='d'+Math.random().toString(36).slice(2)+Date.now().toString(36);try{localStorage.setItem('lin_dev_id',d)}catch(e){}}return d})();
-const LIN_LABEL={shicheng:'师承',daila:'代拉师弟',tiaomen:'跳门',qingmen:'清门',fuzi:'父亲·家传',haiqing:'海清',bukao:'师承不可考'};
+const LIN_LABEL={shicheng:'师承',daila:'代拉师弟',tiaomen:'跳门',qingmen:'清门',fuzi:'父亲·家传',haiqing:'海青',bukao:'师承不可考'};
 const LIN_LOCK=3,LIN_PSEUDO='haiqing';
 let LIN_EDGES=[],LIN_T=0;
 try{const c=JSON.parse(localStorage.getItem('xs_lin_cache')||'null');if(c&&c.d&&Date.now()-c.t<864e5){LIN_EDGES=(c.d||[]).filter(e=>e&&e.status!=='rejected');LIN_T=c.t}}catch(e){}
@@ -5312,7 +5312,7 @@ function buildLinSlot(c){
   const hq=all.find(e=>e.parent_key===LIN_PSEUDO)||null;
   const primary=allP[0]||null,others=allP.slice(1);
   const rl=e=>LIN_LABEL[e.rel]||'师承';
-  const who=e=>e.parent_key===LIN_PSEUDO?'海清 · 无师承':linEsc(linNameOfKey(e.parent_key))+'<em class="linRel">（'+rl(e)+'）</em>';
+  const who=e=>e.parent_key===LIN_PSEUDO?'海青 · 无师承':linEsc(linNameOfKey(e.parent_key))+'<em class="linRel">（'+rl(e)+'）</em>';
   const stateTxt=e=>e.status==='confirmed'?'<span class="linOkT">已核定</span>':'<span class="linPend">待人工审核</span>';
   /* v12.70 已有确定师承时不再并列「不可考」行（朱绍文这类库里同时挂着 __bukao__ 边的老数据会自相矛盾） */
   /* v12.71 无师承的祖师卡：东方朔＝传说祖师、张三禄＝单列一档（无师无徒）、朱绍文＝开创者（他也没师父） */
@@ -5325,7 +5325,7 @@ function buildLinSlot(c){
     valHtml=`<span class="linMaster">${linEsc(linNameOfKey(primary.parent_key))}</span>
       <span class="linTag">${rl(primary)}</span>${stateTxt(primary)}`;
   }else if(hq){
-    valHtml=`<span class="linMaster">海清</span><span class="linTag" style="background:linear-gradient(145deg,#b9a1ff,#7a5cd0);color:#fff">无师承</span>${stateTxt(hq)}`;
+    valHtml=`<span class="linMaster">海青</span><span class="linTag" style="background:linear-gradient(145deg,#b9a1ff,#7a5cd0);color:#fff">无师承</span>${stateTxt(hq)}`;
   }else{
     valHtml=`<span class="linMaster unknown">？？？</span><span class="linPend">待考证</span>`;
   }
@@ -5361,7 +5361,7 @@ function buildLinSlot(c){
   mkChip('跳门',()=>linOpen('tiaomen',c));
   mkChip('清门',()=>linOpen('qingmen',c));
   mkChip('有争议',()=>linOpen('dispute',c));
-  if(!hq)mkChip('标为海清',()=>linOpen('haiqing',c));
+  if(!hq)mkChip('标为海青',()=>linOpen('haiqing',c));
   mkChip('📕 师承不可考',()=>linOpen('bukao',c));
   el.appendChild(chips);
   if(lockedPrimary){
@@ -5408,7 +5408,7 @@ function linModeInfo(mode,c){
     case 'tiaomen':return {t:'跳门 · '+c.name,s:'写明之前的师父，再搜索现在的师父。请附佐证材料，提交后由审核员人工核定。',need:2};
     case 'qingmen':return {t:'清门 · '+c.name,s:'选择将他逐出师门的先生。请附佐证材料，提交后由审核员人工核定。',need:1};
     case 'dispute':return {t:'师承有争议 · '+c.name,s:'选择争议中提到的师父，写明争议理由，并附可核查的佐证材料，由审核员人工核定。',need:1};
-    case 'haiqing':return {t:'标注海清 · '+c.name,s:'海清＝没有拜过师、无师承的艺人。请说明判断依据并附佐证，提交后由审核员人工核定。',need:0};
+    case 'haiqing':return {t:'标注海青 · '+c.name,s:'海青＝没有拜过师、无师承的艺人。请说明判断依据并附佐证，提交后由审核员人工核定。',need:0};
     case 'bukao':return {t:'师承不可考 · '+c.name,s:'史料确实查不到他拜过谁、专家之间也没定论。请说明已核查的资料范围，提交后由审核员人工核定。',need:0};
   }
 }
@@ -5422,7 +5422,7 @@ function renderLinForm(){
   const panel=$('linPanel');panel.innerHTML='';
   panel.innerHTML=`<h2 class="linTitle">${linEsc(info.t)}</h2><div class="linSubT">${linEsc(info.s)}</div>`;
   if(info.need===0){
-    panel.innerHTML+=`<button class="linGo" id="linGo">确认 · 标为海清</button>`;
+    panel.innerHTML+=`<button class="linGo" id="linGo">确认 · 标为海青</button>`;
   }else{
     for(let i=0;i<info.need;i++){
       if(mode==='tiaomen'&&i===0){
@@ -5502,7 +5502,7 @@ async function linSubmit(){
   if(evidence.length<8){toast('请写明佐证出处：资料名称、作者、页码或可靠链接，至少 8 个字');return}
   if(evType.needImg&&!linForm.evImg){toast('「'+evType.name+'」必须上传一张佐证照片');return}
   let p_parent='',p_rel='shicheng',p_note='';
-  if(mode==='haiqing'){p_parent=LIN_PSEUDO;p_rel='haiqing';p_note='海清·无师承';}
+  if(mode==='haiqing'){p_parent=LIN_PSEUDO;p_rel='haiqing';p_note='海青·无师承';}
   else if(mode==='bukao'){p_parent='__bukao__';p_rel='bukao';p_note='师承不可考·史料无载';}
   else{
     const sel=mode==='tiaomen'?linForm.sel[1]:linForm.sel[0];
@@ -5999,19 +5999,19 @@ function xsFuzzyScore(text,q){
 /* ============ v12.68 图鉴辈分排序 ============
    从朱绍文（相声传承之始，第 1 代）沿云端师承谱 BFS 出代数：第 1 代为祖师，逐层 +1。
    张三禄不参与排代（无师无徒，单列一档）；东方朔为传说祖师，也不排代。
-   有师承但链条接不到祖师 → 未打通；明确标注无师承 → 海清；无辈分概念的非演员卡 → 其他卡。 */
+   有师承但链条接不到祖师 → 未打通；明确标注无师承 → 海青；无辈分概念的非演员卡 → 其他卡。 */
 const RARE_NOTE={SH:'神·彩蛋秘藏',SX:'秘境·群口',H:'隐藏·变体',ZR:'作者·特权',X:'名票·场外',UR:'传说·宗师',SSR:'史诗·大家',SR:'稀有·名家',R:'普通·演员',N:'常规·艺人'};
 let _GEN_CACHE=null,_GEN_TAG=-1,_GEN_TRIED=false;
 /* v12.71 辈分口径（作者定）：相声传承由朱绍文开启——他是第 1 代，他也没师父；
    张三禄与朱绍文并非师承关系（张三禄无师无徒），单列一档，不参与排代；
-   代拉师弟（rel=daila）与代拉的师兄同辈 → 边权 0；父子、不可考、海清边不计代。 */
+   代拉师弟（rel=daila）与代拉的师兄同辈 → 边权 0；父子、不可考、海青边不计代。 */
 function genIndex(){
   if(_GEN_CACHE&&_GEN_TAG===LIN_T)return _GEN_CACHE;
   const hq={},depth={'actor:朱绍文':0};
   const edges=(LIN_EDGES||[]).filter(e=>{
     if(!e.child_key||!e.parent_key)return false;
     if(e.parent_key==='actor:张三禄')return false;                        /* 张三禄无徒弟：不往下给代 */
-    if(e.parent_key===LIN_PSEUDO){hq[e.child_key]=1;return false}          /* 海清：无师承 */
+    if(e.parent_key===LIN_PSEUDO){hq[e.child_key]=1;return false}          /* 海青：无师承 */
     if(e.parent_key==='__bukao__')return false;                          /* 师承不可考：不给代 */
     if(e.rel==='fuzi'||e.rel==='bukao'||e.rel==='haiqing')return false;  /* 父子/不可考不算师承代 */
     return true;
@@ -6037,7 +6037,7 @@ function genIndex(){
 /* v12.71 不进任何一代的两个人：东方朔是传说（不是真师承）；张三禄无师无徒、单列一档。
    朱绍文不在此列——他就是第 1 代，靠 depth 种子给出。 */
 const LIN_LEGEND={'actor:东方朔':{t:'传说祖师 · 无师承',d:-3},'actor:张三禄':{t:'张三禄 · 单列一档',d:-2}};
-/* 无师承的祖师卡：图鉴小标与详情栏都按这个说，不显示「？？？」或「海清」 */
+/* 无师承的祖师卡：图鉴小标与详情栏都按这个说，不显示「？？？」或「海青」 */
 const LIN_NO_MASTER={'actor:东方朔':'传说祖师','actor:张三禄':'单列一档','actor:朱绍文':'开创者'};
 /* 详情栏右侧的补充标签 */
 const LIN_NO_MASTER_SUB={'actor:东方朔':'传说人物','actor:张三禄':'无师无徒','actor:朱绍文':'相声之始'};
@@ -6047,7 +6047,7 @@ function genBucketOf(c,idx){
   const lg=LIN_LEGEND[key];
   if(lg)return {k:'zu'+lg.d,t:lg.t,d:lg.d};
   if(d!=null)return {k:'g'+d,t:'第 '+(d+1)+' 代',d:d};
-  if(idx.hq[key])return {k:'hq',t:'海清 · 无师承',d:null};
+  if(idx.hq[key])return {k:'hq',t:'海青 · 无师承',d:null};
   return {k:'bk',t:'未打通 · 谱系未接祖师',d:null};
 }
 function genSections(groups,list){
@@ -6137,7 +6137,7 @@ function gridCellNode(c){
     if(LIN_NO_MASTER[c.key])mt='无 · '+LIN_NO_MASTER[c.key];
     else{
       const lm=linLabelMap()[linBaseKey(c)];
-      mt=(lm&&lm.p)?(linNameOfKey(lm.p.parent_key)+(lm.p.status==='confirmed'?'':'？')):((lm&&lm.hq)?'海清（无师承）':'？？？');
+      mt=(lm&&lm.p)?(linNameOfKey(lm.p.parent_key)+(lm.p.status==='confirmed'?'':'？')):((lm&&lm.hq)?'海青（无师承）':'？？？');
     }
     clin='<div class="clin">师承:'+mt+'</div>';
   }
@@ -6245,7 +6245,7 @@ $('sortChip').onclick=()=>{
   const i=SORT_MODES.findIndex(m=>m[0]===curSortMode);
   curSortMode=SORT_MODES[(i+1)%SORT_MODES.length][0];
   renderSortChip();buildGrid();
-  if(curSortMode==='gen')toast('按辈分排序：第几代 → 未打通 → 海清 → 未拥有');
+  if(curSortMode==='gen')toast('按辈分排序：第几代 → 未打通 → 海青 → 未拥有');
 };
 renderSortChip();
 /* 拉黑屏蔽：拥有后长按卡可拉黑（最多5张），拉黑后不再入卡池；再长按解除 */
@@ -7569,7 +7569,7 @@ function ovFbVisual(r){
   if(!isAdd&&d.ty==='lin'&&c&&typeof linParentsOf==='function'){
     const bk=linBaseKey(c);
     const master=linParentsOf(bk)[0],father=linFathersOf(bk)[0],hq=linHaiqingOf(bk);
-    const curM=master?linNameOfKey(master.parent_key)+(master.status==='confirmed'?'（已定格）':'（待定）'):(hq?'海清·无师承':'？？？');
+    const curM=master?linNameOfKey(master.parent_key)+(master.status==='confirmed'?'（已定格）':'（待定）'):(hq?'海青·无师承':'？？？');
     const curF=father?linNameOfKey(father.parent_key):'未标';
     linAsk=`<div class="ovLinCompare">
       <div class="ovLinRow"><span class="k">当前师承</span><span class="v">${ovEsc(curM)}</span></div>
@@ -7951,7 +7951,7 @@ function ovEdit(r){
       <button class="abtn asmall agray" data-lin="daila">代拉师弟</button>
       <button class="abtn asmall agray" data-lin="tiaomen">跳门</button>
       <button class="abtn asmall agray" data-lin="qingmen">清门</button>
-      <button class="abtn asmall agray" data-lin="haiqing">海清</button>
+      <button class="abtn asmall agray" data-lin="haiqing">海青</button>
       <button class="abtn asmall agray" data-lin="bukao">不可考</button>
       <button class="abtn asmall agray" data-lin="none">↩ 不改师承</button>
     </div>
@@ -7993,7 +7993,7 @@ function ovEdit(r){
     try{const b=await (await fetch(d.img)).blob();ovImgNewFile=b;recropBlob(b,'重切 · 观众提交照片')}catch(_){toast('这张照片读不出来')}
   };
   /* v11.5 编辑器师承：支持全部关系类型 + 另记师父多条并存，发布时经 xs_lin_set 逐条定格 */
-  const OV_LIN_LABEL={master:'师父',extra:'另记师父',fuzi:'父亲',daila:'代拉师弟',tiaomen:'跳门',qingmen:'清门',haiqing:'海清',bukao:'不可考'};
+  const OV_LIN_LABEL={master:'师父',extra:'另记师父',fuzi:'父亲',daila:'代拉师弟',tiaomen:'跳门',qingmen:'清门',haiqing:'海青',bukao:'不可考'};
   const OV_LIN_MODE={master:'shicheng',extra:'shicheng',fuzi:'fuzi',daila:'daila',tiaomen:'tiaomen',qingmen:'qingmen',haiqing:'haiqing',bukao:'bukao'};
   let ovOps=[]; /* [{mode,key}] mode 为按钮 key；extra 走 p_addmode='extra' */
   const linCurTxt=()=>{
@@ -8008,7 +8008,7 @@ function ovEdit(r){
       if(ps.length)seg.push('师父：'+ps.map(e=>linNameOfKey(e.parent_key)+(e.status==='confirmed'?'✓':'?')).join('、'));
       if(fathers.length)seg.push('父亲：'+fathers.map(e=>linNameOfKey(e.parent_key)).join('、'));
       if(dailas.length)seg.push('代拉：'+dailas.map(e=>linNameOfKey(e.parent_key)).join('、'));
-      if(hq)seg.push('海清');
+      if(hq)seg.push('海青');
       if(bks.length)seg.push('不可考');
       return seg.length?('当前：'+seg.join(' · ')):'当前：待考证';
     }
@@ -8165,7 +8165,7 @@ function ovEdit(r){
           if(albumKey&&im&&!arr.includes(im))await cloud.database.rpc('xs_ov_set',{p_secret:ADMIN_KEY,p_kind:'photos',p_okey:albumKey,p_row:{album:[im],replace:false},p_note:'照片上图 '+(c?c.name:(row.n||row.a||''))});
         }catch(_){}
       }
-      /* v9.43 师承定格：编辑器里选了师父/海清/不可考，发布时经 xs_lin_set 直接写 confirmed，
+      /* v9.43 师承定格：编辑器里选了师父/海青/不可考，发布时经 xs_lin_set 直接写 confirmed，
          同类竞争的已定格记录自动降回待定（打擂台） */
       let linMsg='';
       if(ty==='actor'&&ovOps.length){
@@ -8175,7 +8175,7 @@ function ovEdit(r){
           const rel=OV_LIN_MODE[o.mode]||'shicheng';
           const addmode=(o.mode==='extra')?'extra':'primary';
           /* 另记师父 / 父亲 / 代拉 / 跳门 / 清门 用 extra 避免清掉主师承已有关系；
-             主师父 / 海清 / 不可考 用 primary 走打擂台互斥 */
+             主师父 / 海青 / 不可考 用 primary 走打擂台互斥 */
           const mode2=(['extra','fuzi','daila','tiaomen','qingmen'].indexOf(o.mode)>=0)?'extra':'primary';
           try{
             /* v12.69 备注不再写入「审查站 #id」，避免后台痕迹在前台师承栏露出 */
