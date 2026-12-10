@@ -1948,7 +1948,7 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
     <input id="addContact" placeholder="联系方式（选填，便于反馈结果）">
     <button class="btnGold" id="addSubmit">云端提交申请</button>
     <div class="sheetErr" id="addErr"></div>
-    <div class="fixNote">提交前自动查重：相同申请已在审核中会提醒。已收录的角儿会按「更新这张卡」提交，通过后直接改现有卡面。被拦截时会在这里写明原因（重名 / 审核中 / 网络问题）。</div>
+    <div class="fixNote">同名卡可以共存：提交时如果卡池里已有同名卡，会先把那几张摊开给你核对——确认不是同一个人就新增一张独立卡，是同一位请点「去改现有卡面」。相同申请已在审核中时会提醒，别重复提交。</div>
   </div></div>
   <div class="sheet" id="battleSheet"><div class="sheetBody" style="align-items:center" id="battleBody"></div></div>
   <div class="sheet" id="rewardSheet"><div class="sheetBody">
@@ -2362,7 +2362,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261210e';
+const XS_VER='20261210f';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -2949,7 +2949,10 @@ function applyOverrides(force){
       const ty=row.ty||'actor';
       if(!row.n&&!(ty==='duo'||ty==='master'&&row.a&&row.b))return;
       const nm=row.n||((row.a||'')+'·'+(row.b||''));
-      const key=(ty==='actor'||ty==='duo'||ty==='master')?ty+':'+nm:ty+'-new-'+o.id;
+      let key=(ty==='actor'||ty==='duo'||ty==='master')?ty+':'+nm:ty+'-new-'+o.id;
+      /* v12.72 允许重名：带 dupnew 标记的 add 行是「同名但不同人」的新卡，
+         后台 key 追加记录号后缀（actor:张三#2181），前台仍显示同一个名字。 */
+      if(row.dupnew&&o.id)key+='#'+o.id;
       if(o.id&&OVR_SEEN.has(o.id))return;/* v9.43 本会话已建过，重放直接跳过（卡可能已被改名记录挪走 key） */
       OVR_SEEN.add(o.id);
       const ex=ALL.find(x=>x.key===key);
@@ -5751,6 +5754,44 @@ function sheetErr(id,msg){
     try{el.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}}
   else el.classList.remove('on');
 }
+/* v12.72 同名卡确认（重名不再拦截）：
+   卡池允许同名共存——后台按独立 key 各存一张，前台显示同一个名字，简介/照片/等级互不相干。
+   提交前把现有同名卡摊开给申请人核对：确认不是同一个人就新增，是同一人请去勘误改现有卡。 */
+function askDupNew(name,dups,onOk,onFix){
+  const old=document.getElementById('dupMask');if(old)old.remove();
+  const rows=dups.slice(0,6).map(c=>{
+    const d=Array.isArray(c.data)?c.data:[];
+    const era=d[1]||'',reg=d[3]||'',raw=String(d[5]||'').replace(/\s+/g,' ').trim();
+    const desc=raw?esc(raw.slice(0,64))+(raw.length>64?'…':''):'（这张还没有简介）';
+    const img=coverImg(c);
+    return `<div style="display:flex;gap:10px;padding:9px 0;border-bottom:1px dashed #e0d3b6">
+      <div style="flex:0 0 52px;height:68px;border-radius:8px;overflow:hidden;background:#efe6d2;display:grid;place-items:center;font:10px var(--song);color:#9c8b6b">${
+        img?`<img src="${img}" style="width:100%;height:100%;object-fit:cover" alt="">`:'无图'}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font:800 13px var(--kai);color:#3a2500">${esc(c.name)}<i style="font-style:normal;margin-left:6px;font:700 10px var(--kai);color:#8a6b2a;background:#f2e2b8;border-radius:6px;padding:1px 5px">${esc(c.rare||'R')}</i><span style="font:10px var(--song);color:#8a7860">${era?' · '+esc(era):''}${reg?' · '+esc(reg):''}</span></div>
+        <div style="font:11px/1.6 var(--song);color:#6b5a3a;margin-top:4px">${desc}</div>
+      </div></div>`;
+  }).join('');
+  const m=document.createElement('div');m.id='dupMask';
+  m.style.cssText='position:fixed;inset:0;z-index:430;background:rgba(8,13,22,.62);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:18px';
+  m.innerHTML=`<div style="width:min(340px,92vw);max-height:86vh;overflow:auto;background:linear-gradient(160deg,#fffdf6,#f7ecd2);border:1px solid #d9c5a0;border-radius:18px;padding:18px 16px;box-shadow:0 18px 48px #00000059">
+    <div style="font:800 15px var(--kai);color:#3a2500;letter-spacing:1px">「${esc(name)}」卡池里已有 ${dups.length} 张</div>
+    <div style="font:11px/1.7 var(--song);color:#6b5a3a;margin-top:6px">同名卡可以共存：后台各存一张，前台都显示这个名字，等级、简介、照片、收藏各自独立。</div>
+    <div style="margin-top:8px">${rows}</div>
+    ${dups.length>6?`<div style="font:10px var(--song);color:#8a7860;margin-top:6px">还有 ${dups.length-6} 张同名卡未列出</div>`:''}
+    <div style="font:11px/1.7 var(--song);color:#8a3a3a;background:#fbeceb;border:1px solid #e8c2c0;border-radius:10px;padding:8px 10px;margin-top:10px">确认不是同一个人再新增；如果是同一位，请点下面的「不是新卡」，改到现有卡面上去。</div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button id="dupCancel" style="flex:0 0 40%;height:42px;border:1px solid #cdbb95;border-radius:21px;background:#fffaf0;font:700 12px var(--kai);color:#6b5a3a;cursor:pointer">取消</button>
+      <button id="dupOk" style="flex:1;height:42px;border:0;border-radius:21px;font:800 12.5px var(--kai);letter-spacing:1px;color:#3a2500;background:linear-gradient(180deg,#f6d67a,#c9963c);cursor:pointer">确认是另一位 · 新增一张</button>
+    </div>
+    <div id="dupFix" style="text-align:center;font:11px var(--song);color:#7a6a4c;margin-top:9px;text-decoration:underline;cursor:pointer">不是新卡 · 去改现有卡面</div>
+  </div>`;
+  document.body.appendChild(m);
+  const close=()=>m.remove();
+  m.querySelector('#dupCancel').onclick=close;
+  m.querySelector('#dupOk').onclick=()=>{close();if(onOk)try{onOk()}catch(e){}};
+  m.querySelector('#dupFix').onclick=()=>{close();if(onFix)try{onFix(dups[0])}catch(e){}};
+}
 function showDone(title,sub,onOk){
   const old=document.getElementById('doneMask');if(old)old.remove();
   const m=document.createElement('div');m.id='doneMask';
@@ -5803,21 +5844,20 @@ $('addSubmit').onclick=async()=>{
   if(!msg){err('请写一点介绍（代表作/师承/特色），方便作者核实');return}
   /* v11.7b 防脏数据：个别审核卡 name 字段缺失（如李昂 张云帆· / 陈淞·李玉强），
      直接 c.name.split 会抛 TypeError 让整个提交崩溃——申卡/勘误都进不去。统一安全取值。 */
-  const dup=ALL.find(c=>{
+  const dups=ALL.filter(c=>{
     const nm=(typeof c.name==='string'&&c.name)?c.name:((c.type==='duo'&&Array.isArray(c.data))?[c.data[0],c.data[1]].filter(Boolean).join('·'):(c.key||'').replace(/^[^:]+:/,''));
     if(nm===name)return true;
     return c.type==='duo'&&nm.split('·').some(s=>s===name);
   });
-  /* v12.13 重名不再用原生 confirm()（部分内置浏览器静默吞掉导致点了没反应），
-     改两段式按钮确认：第一次点显示原因，再点一次才按「更新这张卡」提交 */
-  if(dup&&!addDupOk){
-    addDupOk=true;
-    err('「'+name+'」已有卡面（'+dup.rare+'）· 将按<b>「更新这张卡」</b>提交：作者通过后直接修改现有卡面信息，不会多出新卡。<br>确认无误请<b>再点一次提交</b>；想换人就改上面的姓名再点。');
-    _btn.textContent='⚠ 已有同名卡（'+dup.rare+'）· 再点一次按更新提交';
-    setTimeout(()=>{if(!$('addSubmit').disabled&&addDupOk){addDupOk=false;$('addSubmit').textContent='云端提交申请'}},6000);
+  /* v12.72 允许重名：同名不再强制走「更新这张卡」。
+     第一次点提交先摊开现有同名卡让人核对（askDupNew），确认后才真正提交，并带上 dupnew 标记——
+     审核通过后会新建一张独立卡（后台 key 带编号后缀），而不是覆盖现有卡。 */
+  if(dups.length&&!addDupOk){
+    askDupNew(name,dups,
+      ()=>{addDupOk=true;try{$('addSubmit').click()}catch(e){}},
+      c=>{try{$('addSheet').classList.remove('on');openFix(c,'data');toast('已切到勘误：改的是「'+c.name+'」这张卡')}catch(e){}});
     return;
   }
-  if(!dup)addDupOk=false;
   if(!cloud){err('云端暂不可用，请稍后再试');return}
   /* v12.6 根因修复：旧代码在 disabled=true 后若命中「重复申请」分支的 return，
      会跳过末尾的 disabled=false → 按钮永久卡死。现用 try/finally 保证任意退出路径都恢复，
@@ -5827,9 +5867,10 @@ $('addSubmit').onclick=async()=>{
   try{
     const {data:cnt,error:e0}=await cloud.database.rpc('xs_add_check',{p_name:name});
     if(e0)throw e0;
-    if((cnt||0)>0&&!dup){err('「'+name+'」已有申请在审核中 · 请勿重复提交，审核结果会通知你');return}
+    if((cnt||0)>0&&!dups.length){err('「'+name+'」已有申请在审核中 · 请勿重复提交，审核结果会通知你');return}
     const payload={v:1,ty:addType,n:name,rare:addRare,msg,dev:(typeof LIN_DEV!=='undefined'?LIN_DEV:'')};
-    if(dup)payload.update=1;
+    /* v12.72 同名确认后提交：dupnew 让审核端按「新增一张独立卡」建卡，不再覆盖现有卡 */
+    if(dups.length)payload.dupnew=1;
     if(era)payload.era=era;
     if(region)payload.region=region;
     if(org)payload.org=org;
@@ -5844,8 +5885,8 @@ $('addSubmit').onclick=async()=>{
     submitted=true;
     $('addSheet').classList.remove('on');
     /* v12.8 成功必弹确认框：过去只有 2 秒 toast + 直接弹打赏，玩家常误以为没提交成功 */
-    showDone(dup?'「更新卡面」申请已提交':'申请已提交成功',
-      dup?'作者通过后这张卡的卡面直接刷新<br>不会多出新卡':'作者审核通过后全站上新<br>通过或驳回都会提醒你本人',
+    showDone(dups.length?'「同名新增」申请已提交':'申请已提交成功',
+      dups.length?('会和已有的 '+dups.length+' 张「'+name+'」并存，各自独立<br>作者核对后通过即上架'):'作者审核通过后全站上新<br>通过或驳回都会提醒你本人',
       ()=>{try{rewardOpen(true)}catch(e){}});
   }catch(e){err('提交失败：'+((e&&e.message)||'网络异常')+' · 请稍后再试')}
   finally{_btn.disabled=false;_btn.textContent=_orig}
@@ -7770,6 +7811,7 @@ function ovEdit(r){
   const TYN={actor:'演员卡',duo:'双人卡',master:'师徒卡',spring:'春晚卡',history:'事件卡',work:'作品卡',region:'地区卡'};
   let html=`<h1 class="atitle" style="margin-top:0"><span class="anum">${isAdd?'上新 '+TYN[ty]:'编辑 '+(c?c.name:key)}</span></h1>
     <div class="asub">${isAdd?'申卡审核：核对信息后发布，全站实时上新':TYN[ty]+' · 发布后全站实时生效，可随时在「实时改动」面板撤销'}</div>
+    ${isAdd&&d.dupnew?`<div class="anote" style="margin:6px 0;background:#fff6e2;border-color:#e0c07a">📌 申请人已确认：这张是<b>同名但不是同一人</b>，发布后会和现有同名卡并存（后台 key 带编号，前台显示同一个名字）</div>`:''}
     ${isAdd&&d.rare?`<div class="anote" style="margin:6px 0">⭐ 观众建议评级：<b>${ovEsc(d.rare)}</b>（下方稀有度已按建议预选，觉得不合理直接改，改完点发布才上线）</div>`:''}`;
   if(c)html+=`<div class="anote" style="margin:6px 0">当前：${ovEsc(c.name)}（${c.rare}）· key ${ovEsc(c.key)}</div>`;
   if(isAdd){
@@ -8025,18 +8067,24 @@ function ovEdit(r){
        不再出现同名卡第二条 add 记录被应用规则跳过（填了不管用的根因）。 */
     if(isAdd){try{await loadOverrides()}catch(_){}}
     let pubKind, pubOkey, isUpdate=false;
+    /* v12.72 观众已确认「同名但不是同一个人」→ 强制新建一张独立卡，不覆盖现有同名卡 */
+    const forceNew=isAdd&&!!(d.dupnew||row.dupnew);
+    if(forceNew)row.dupnew=1;
     if(isAdd){
       const nm=(ty==='duo'||ty==='master')?[row.a||cur.a,row.b||cur.b].filter(Boolean).join('·'):(row.n||cur.n||'');
       const targetKey=(ty==='actor'||ty==='duo'||ty==='master')?ty+':'+nm:'';
-      const exist=targetKey?ALL.find(x=>x.key===targetKey):null;
+      const exist=forceNew?null:(targetKey?ALL.find(x=>x.key===targetKey):null);
       if(exist){pubKind=ty;pubOkey=exist.key;isUpdate=true}
       else{pubKind='add';pubOkey=''}
     }else{pubKind=ty;pubOkey=key}
-    /* 防退化：改名后不得与其他现有卡重名 */
-    if(!isAdd||isUpdate){
+    /* 防退化：改卡时不得把名字改成别的卡已有的名字（同名新增是允许的，不走这条）
+       v12.72 修根因：申卡同名走「更新」时 c 为 null（申卡没有目标卡），原写法在 isAdd 分支
+       直接读 c.name 抛 TypeError → 「更新现有卡」发布必崩。而且这种情况本来就不是改名，
+       不该被重名守卫拦住，所以收起为「仅编辑现有卡时校验」。 */
+    if(!forceNew&&!isAdd){
       const newName=(ty==='duo'||ty==='master')?[row.a||cur.a,row.b||cur.b].filter(Boolean).join('·'):row.n;
-      const selfKey=isUpdate?pubOkey:key;
-      if(newName&&newName!==c.name&&ALL.some(x=>x.name===newName&&x.key!==selfKey)){toast('改名「'+newName+'」与现有卡重名，会造成重复卡；请换名字或先处理同名卡');return}
+      const selfName=c?c.name:'';
+      if(newName&&newName!==selfName&&ALL.some(x=>x.name===newName&&x.key!==key)){toast('改名「'+newName+'」与现有卡重名，会造成重复卡；请换名字或先处理同名卡');return}
     }
     const btn=$('ovGo');btn.textContent='发布中…';btn.disabled=true;
     const pv=visualOf(row);
@@ -8047,7 +8095,9 @@ function ovEdit(r){
       /* v9.32 照片提交：观众投稿的照片不只改主图，还要进图集
          v9.43 新卡也上图集：key 按 add 规则推算（演员/搭档/师徒为 ty:名字，其余为 ty-new-记录号） */
       if(photoAdded){
-        const albumKey=isUpdate?pubOkey:(pubKind==='add'?((ty==='actor'||ty==='duo'||ty==='master')?ty+':'+((ty==='duo'||ty==='master')?[row.a,row.b].filter(Boolean).join('·'):(row.n||'')):ty+'-new-'+ovId):pubOkey);
+        const baseAlbumKey=isUpdate?pubOkey:(pubKind==='add'?((ty==='actor'||ty==='duo'||ty==='master')?ty+':'+((ty==='duo'||ty==='master')?[row.a,row.b].filter(Boolean).join('·'):(row.n||'')):ty+'-new-'+ovId):pubOkey);
+        /* v12.72 同名新增：图集也挂在带后缀的 key 上，与现有同名卡互不影响 */
+        const albumKey=(forceNew&&pubKind==='add'&&ovId)?baseAlbumKey+'#'+ovId:baseAlbumKey;
         try{
           const arr=(typeof OVR_ALBUM!=='undefined'&&OVR_ALBUM[albumKey])||[];
           const im=ovImgNew||(($('ov_useimg')&&$('ov_useimg').checked&&d.img)?d.img:null)||row.img;
@@ -8080,7 +8130,7 @@ function ovEdit(r){
       try{await loadOverrides()}catch(_){}
       const vis=pv.html.replace('全站实时生效','记录 #'+ovId+' · 全站实时生效');
       ovDoneShow('发布到全站成功',[
-        isUpdate?`卡「${ovEsc(row.n||row.a||'')}」已在卡池——本次为<b>更新</b>该卡内容，不会产生重复卡`:(isAdd?`新卡「${ovEsc(row.n||row.a||'')}」（${row.rare}）已加入卡池`:`已把「${ovEsc(c?c.name:key)}」的改动发布到全站`),
+        isUpdate?`卡「${ovEsc(row.n||row.a||'')}」已在卡池——本次为<b>更新</b>该卡内容，不会产生重复卡`:(isAdd?`${forceNew?'同名新卡':'新卡'}「${ovEsc(row.n||row.a||'')}」（${row.rare}）已加入卡池${forceNew?'<br>与已有的同名卡并存，各自独立':''}`:`已把「${ovEsc(c?c.name:key)}」的改动发布到全站`),
         `本次改动：${ovEsc(note)}`,
         linMsg||`改动记录 #${ovId||'?'} · 全站实时生效 · 刷新玩家端即可看到`
       ],'✓',vis);
