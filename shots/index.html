@@ -2340,7 +2340,7 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
         <div style="margin-bottom:5px">⑤ <b>开包</b>：没撕开就叉掉的包全额退回，不再吞包；刚通过的新卡会自动刷新出来，不用等更新。</div>
         <div style="margin-bottom:5px">⑥ <b>用字与谱系</b>：全站统一写「海青」；张三禄单列一档（无师无徒），相声传承从朱绍文起，代拉师弟按同辈显示。</div>
         <div>⑦ <b>图鉴</b>：默认按辈分排序，切换排序不再卡；同一个名字的卡可以并存，不会互相顶掉。</div>
-        <div style="margin-top:9px;padding-top:8px;border-top:1px dashed #d9c9a6">这几天审卡、对资料的活儿，<b>皮克斯</b>几乎一个人扛着，一张张看、一条条核。谢谢他。</div>
+        <div style="margin-top:9px;padding-top:8px;border-top:1px dashed #d9c9a6">这几天审卡、对资料，几个人分着做，谁都没少往里头搭时间，<b>皮克斯</b>做得尤其多——一张张看、一条条核。谢谢他，也谢谢我们这一群。</div>
       </div>
       <button class="btnGold" id="annOk" style="width:100%;margin-top:12px">知道了，去抽卡</button>
     </div>
@@ -2489,7 +2489,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261211a';
+const XS_VER='20261211b';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -9324,7 +9324,7 @@ function grApply(target){
 })();
 /*ADMIN-JS-END*/
 /* v12.51 开屏弹窗互斥：免责声明优先，公告错峰。版本键提为全局，供关闭回调共用 */
-const ANN_KEY='ann_v12870';
+const ANN_KEY='ann_v12871';
 /* v12.27 更新公告：每个版本弹一次（仅已读过免责声明的用户自动弹，避免两层叠加） */
 (function(){
   let seen=false;try{seen=localStorage.getItem(ANN_KEY)==='1'}catch(e){}
