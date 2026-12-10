@@ -1976,9 +1976,13 @@ function tidyAll(silent){buildTree();if(VIEW_MODE!=='text'&&VIEW_MODE!=='hq'){re
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 /* v12.31 玩家端只读友好展示佐证：EVJSON 提取类型+出处，不展示图片本体 */
 function evNoteText(note){
-  const s=String(note||'');const i=s.indexOf('EVJSON:');
-  if(i<0)return s.replace(/^【佐证】/,'');
-  try{const j=s.indexOf('｜',i);const o=JSON.parse(j>=0?s.slice(i+7,j):s.slice(i+7));
+  const s0=String(note||'');const i=s0.indexOf('EVJSON:');
+  const raw=i<0?s0:s0.slice(0,i);
+  /* v12.69 去掉后台来源痕迹（作者定谱 / 审查站 #编号），前台不露 */
+  const clean=raw.replace(/审查站\s*#?\s*\d*/g,'').replace(/谱系页作者定谱|谱系页改关系|谱系页改|作者定谱/g,'')
+    .replace(/^[\s·・|｜,，、#\-\/]+/,'').replace(/[\s·・|｜,，、#\-\/]+$/,'').trim();
+  if(i<0)return /[A-Za-z0-9\u4e00-\u9fa5]/.test(clean)?clean.replace(/^【佐证】/,''):'';
+  try{const j=s0.indexOf('｜',i);const o=JSON.parse(j>=0?s0.slice(i+7,j):s0.slice(i+7));
     return '【佐证·'+(o.t||'材料')+'】'+(o.d||'')+(o.img?'（含照片）':'')}catch(e){return ''}
 }
 let toastTimer=null;

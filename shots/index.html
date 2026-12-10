@@ -2362,7 +2362,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261210b';
+const XS_VER='20261210c';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -5216,6 +5216,21 @@ function linFathersOf(key){return LIN_EDGES.filter(e=>e.child_key===key&&e.rel==
   .sort((a,b)=>((b.status==='confirmed')-(a.status==='confirmed'))||((b.yes||0)-(a.yes||0)))}
 function linHaiqingOf(key){return LIN_EDGES.find(e=>e.child_key===key&&e.parent_key===LIN_PSEUDO)}
 function linEsc(s){return String(s==null?'':s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))}
+/* v12.69 备注去后台痕迹：数据库里存的是「作者定谱 · 审查站 #3905」这类内部记录，
+   前台不能露。去掉后台来源字样与编号；若去掉后只剩空壳就整行不显示。 */
+function linNoteClean(n){
+  let s=String(n==null?'':n);
+  /* 结构化佐证串（EVJSON:{...}｜正文）只留正文，JSON 不外露 */
+  s=s.replace(/EVJSON:\s*\{[\s\S]*?\}\s*[｜|]?/g,'');
+  s=s.replace(/审查站\s*#?\s*\d*/g,'')
+     .replace(/谱系页作者定谱|谱系页改关系|谱系页改|作者定谱/g,'')
+     .replace(/【佐证】/g,'')
+     .replace(/^[\s·・|｜,，、#\-\/]+/,'')
+     .replace(/[\s·・|｜,，、#\-\/]+$/,'')
+     .trim();
+  if(!s||!/[A-Za-z0-9\u4e00-\u9fa5]/.test(s))return '';
+  return s;
+}
 /* ---- 详情页师承栏 ---- */
 /* v12.9 票友（X 卡）不进家谱：师承栏整块不显示；柳秋行是真有师承的例外 */
 const linTicket=c=>!!(c&&c.rare==='X'&&c.name!=='柳秋行');
@@ -5248,10 +5263,13 @@ function buildLinSlot(c){
   /* v9.40 每类关系单独成行，名字后面永远带上「（关系种类）」，一眼看懂点的是什么 */
   const fLine=fathers.length?`<div class="linVal linFatherRow"><span style="font-weight:700;color:#c9a2ff;font-family:var(--kai);margin-right:6px">👨 父亲</span><span class="linMaster">${linEsc(linNameOfKey(fathers[0].parent_key))}</span><span class="linTag" style="background:linear-gradient(145deg,#8a6fd8,#5c3ba8);color:#fff">世家·家传</span>${stateTxt(fathers[0])}</div>`:'';
   const dLine=dailas.length?`<div class="linVal"><span style="font-weight:700;color:#7fd8f0;font-family:var(--kai);margin-right:6px">🤝 代拉</span><span class="linMaster">${linEsc(linNameOfKey(dailas[0].parent_key))}</span><span class="linTag" style="background:linear-gradient(145deg,#5ec8e8,#2a8fb0);color:#04222c">代拉师弟</span>${stateTxt(dailas[0])}</div>`:'';
+  const noteTxt=primary?linNoteClean(primary.note):'';
+  /* v12.69 备注与后文之间补句号，避免「自降一辈一人只记一位师父」粘成一串 */
+  const noteShow=(noteTxt&&!/[。！？!?…；;：:、，,]$/.test(noteTxt))?noteTxt+'。':noteTxt;
   el.innerHTML=`<div class="linHead"><span>🔗 师承 · 全网共建</span><span style="font-weight:400;letter-spacing:0">佐证材料 · 人工审核</span></div>
     <div class="linVal">${valHtml}</div>
     ${fLine}${dLine}${bkLine}
-    <div class="linSub">${primary&&primary.note?'📜 '+linEsc(primary.note)+'<br>':''}一人只记一位师父（已核定优先）；其他说法请提交佐证材料，由审核员人工核定。父亲＝血亲家传，不算师门；代拉＝平辈入门礼，与自有师父不冲突。</div>`;
+    <div class="linSub">${noteShow?'📜 '+linEsc(noteShow)+'<br>':''}一人只记一位师父（已核定优先）；其他说法请提交佐证材料，由审核员人工核定。父亲＝血亲家传，不算师门；代拉＝平辈入门礼，与自有师父不冲突。</div>`;
 
   /* v12.27：三人投票确认已关闭。待审关系只展示状态，核定统一在审查站师承板块完成。 */
   const seen={},pendList=[];
@@ -7979,7 +7997,8 @@ function ovEdit(r){
              主师父 / 海清 / 不可考 用 primary 走打擂台互斥 */
           const mode2=(['extra','fuzi','daila','tiaomen','qingmen'].indexOf(o.mode)>=0)?'extra':'primary';
           try{
-            await cloud.database.rpc('xs_lin_set',{p_secret:ADMIN_KEY,p_parent:o.key||'',p_child:child,p_rel:rel,p_addmode:mode2,p_note:'作者定谱 · 审查站'+(r&&r.id?' #'+r.id:'')});
+            /* v12.69 备注不再写入「审查站 #id」，避免后台痕迹在前台师承栏露出 */
+            await cloud.database.rpc('xs_lin_set',{p_secret:ADMIN_KEY,p_parent:o.key||'',p_child:child,p_rel:rel,p_addmode:mode2,p_note:'作者定谱'});
             done.push((OV_LIN_LABEL[o.mode]||o.mode)+(o.key?'·'+linNameOfKey(o.key):''));
           }catch(e2){fail.push((OV_LIN_LABEL[o.mode]||o.mode))}
         }
