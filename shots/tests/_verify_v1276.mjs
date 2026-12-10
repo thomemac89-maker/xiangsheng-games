@@ -57,13 +57,21 @@ const r3 = await p.evaluate(() => ({
   teams: ['鸡翅','皮克斯','传奇也如风','身骑白马','语霖铃','多多'].filter(n => document.getElementById('rewardSheet').innerText.includes(n)),
   hasAsk: document.getElementById('rewardSheet').innerText.includes('请我们喝碗茶'),
   hasRate: document.getElementById('rewardSheet').innerText.includes('评级'),
-  hasMantra: document.getElementById('rewardSheet').innerText.includes('不换概率')
+  hasMantra: document.getElementById('rewardSheet').innerText.includes('不换概率'),
+  ssr: document.getElementById('rewardSheet').innerText.includes('SSR'),
+  manMax: document.getElementById('rewardSheet').innerText.includes('蔓最大的'),
+  noPu: document.getElementById('rewardSheet').innerText.includes('谱子'),
+  noNums: /两千多张|几十年/.test(document.getElementById('rewardSheet').innerText)
 }));
 ok('打赏面板可打开', r3.on === true);
 ok('面板六位成员全部署名', r3.teams.length === 6, r3.teams);
 ok('面板署名落款为鸡翅', r3.sign.includes('鸡翅'), r3.sign);
 ok('面板正文含「请我们喝碗茶」邀约', r3.hasAsk === true);
 ok('面板正文提到评级与维护', r3.hasRate === true);
+ok('面板评级写 SSR 不写 S', r3.ssr === true);
+ok('面板用「蔓最大的」不用「蔓最多的」', r3.manMax === true);
+ok('面板不再出现「谱子」自称', r3.noPu === false);
+ok('面板不含「两千多张/几十年」等具体量级', r3.noNums === false);
 ok('面板已删除条款式定性段（.rwDecl 空）', r3.decl.trim() === '', r3.decl.slice(0, 40));
 ok('面板不再出现「不换概率」式条款语言', r3.hasMantra === false);
 ok('旧「磕头」文案已移除', r3.oldKowtow === false);

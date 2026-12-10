@@ -1990,11 +1990,11 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
   <div class="sheet" id="rewardSheet"><div class="sheetBody">
     <div class="sheetHead"><h2>请作者喝碗茶</h2><div class="closeBtn" data-close>×</div></div>
     <div class="rwWords">
-      我是鸡翅，这谱子不是我一个人打的。<br>
-      皮克斯、传奇也如风、身骑白马、语霖铃、多多，还有一位不愿露名的——蔓最多的那位。我们几个每天在群里脑暴，想到什么就动手做，做完再吵一轮。<br>
-      最近吵得最多的是评级：谁该是 S，谁被评低了，凭什么这么算才服人。这套现在并不完美，我们正一条一条捋，也在想往后几十年怎么接着维护下去。<br>
-      考证、画卡、翻老照片，都是人力物力。两千多张卡，就是这么一张一张攒出来的。<br>
-      <b>你要觉得这事有点意思，请我们喝碗茶。</b>钱全贴进下一批卡，集卡这边永远不收钱。
+      我是鸡翅，这事不是我一个人在做。<br>
+      皮克斯、传奇也如风、身骑白马、语霖铃、多多，还有一位不愿露名的——蔓最大的那位。我们几个每天在群里脑暴，想到什么就去做，做完再吵一轮。<br>
+      最近吵得最多的是评级：谁该是 SSR，谁被评低了，凭什么这么算才服人。这套现在还不够服人，我们正一条一条捋，也在想往后怎么接着维护。<br>
+      这事费时间也费钱，可我们几个乐意往里头搭。<br>
+      <b>你要觉得这事有点意思，请我们喝碗茶。</b>钱贴进下一批卡，集卡这边永远不收钱。
       <span class="rwSign">—— 鸡翅</span>
     </div>
     <div class="rwStat" id="rwStat"></div>
@@ -2018,7 +2018,7 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
         <button id="rwMsgSend">发送给作者</button>
       </div>
     </div>
-    <div class="rwNote" style="margin-top:10px">集卡永不收费 · 打赏全凭心意<br>谢谢你来看这个谱子</div>
+    <div class="rwNote" style="margin-top:10px">集卡永不收费 · 打赏全凭心意<br>谢谢你来看一眼</div>
   </div></div>
   <div class="rwZoom" id="rwZoom">
     <div class="rwzTop"><div class="rwzTitle" id="rwzTitle">打赏二维码</div><div class="rwzClose" id="rwzClose">×</div></div>
@@ -2078,7 +2078,7 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
     <div class="rwPop">
       <div class="rwPopClose" id="rwPopClose">×</div>
       <div class="rwPopTitle">🍵 请作者喝碗茶</div>
-      <div class="rwPopText"><b>这儿有个真人在一张一张攒这个谱子。</b><br>茶水管够就多画几张，<br>不送也照样看得见全部卡。<br>谢谢你来看。</div>
+      <div class="rwPopText"><b>这儿有几个真人在打理这事。</b><br>茶水够就多做几张，<br>不送也照样看得见全部卡。<br>谢谢你来看。</div>
       <div class="rwPopBtns">
         <button id="rwPopGo">💰 去打赏</button>
         <button id="rwPopToday">本日不再显示</button>
@@ -2417,7 +2417,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261210k';
+const XS_VER='20261210l';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -6717,7 +6717,7 @@ async function tipSend(){
 }
 $('rwMsgSend').onclick=tipSend;
 /* v12.76 首页作者手记：每次更新改这一行。比任何「打赏引导」都更能让人知道这儿有个真人在做 */
-const AUTHOR_NOTE='我是鸡翅。谱子是跟皮克斯、传奇也如风、身骑白马、语霖铃、多多，还有个不肯露名的蔓大户一起做的。每天群里脑暴，最近吵得最凶的是评级——谁该是 S，谁被评低了。这套还不服人，正一条一条捋。';
+const AUTHOR_NOTE='我是鸡翅。这事是跟皮克斯、传奇也如风、身骑白马、语霖铃、多多，还有个不肯露名的——蔓最大的那位，一起做的。每天群里脑暴，最近吵得最凶的是评级：谁该是 SSR，谁被评低了。这套还不服人，正一条一条捋。';
 (function(){const b=$('authorNote'),t=$('anText');if(!b||!t||!AUTHOR_NOTE)return;t.textContent=AUTHOR_NOTE;b.classList.add('on')})();
 
 /* ============ 访问量统计（云端 xs_visit）============ */
