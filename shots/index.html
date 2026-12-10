@@ -675,6 +675,13 @@ body:has(#tgMask.on) #detailSheet{z-index:1600}
   background:linear-gradient(180deg,#f8f4ea 82%,#f8f4ea00)}
 .secRare .rb{padding:3px 9px;border-radius:10px;font-size:11px;font-weight:800;color:var(--chip-ink);background:var(--chip);box-shadow:inset 0 1px 0 #fff6}
 .secRare:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,#d9cdb5,transparent)}
+/* v12.68 图鉴辈分分组标题（第几代 / 未打通 / 海清 / 未拥有） */
+.secGen{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:14px 0 2px;font:12px var(--kai);letter-spacing:1px;color:#7a5a2a;position:sticky;top:-6px;z-index:3;padding:6px 0;
+  background:linear-gradient(180deg,#f8f4ea 82%,#f8f4ea00)}
+.secGen b{padding:3px 9px;border-radius:10px;font-size:11px;font-weight:800;color:#4a3208;letter-spacing:1px;
+  background:linear-gradient(180deg,#f2dfae,#dcbc7c);box-shadow:inset 0 1px 0 #fff6}
+.secGen span{color:#9a8a72;font-size:10px;letter-spacing:0}
+.secGen:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,#d9cdb5,transparent)}
 .cell{position:relative;aspect-ratio:3/4.2;border-radius:10px;overflow:hidden;background:var(--slab);box-shadow:inset 0 0 0 2px var(--edge),0 3px 10px -5px #0005;animation:cardin .4s var(--ease) both;cursor:pointer}
 .cell.locked{background:linear-gradient(160deg,#d8d2c6,#c9c2b4);box-shadow:inset 0 0 0 2px #b8b0a2;cursor:default}
 .cell.locked .nm{background:linear-gradient(0deg,#000a,transparent);color:#eee}
@@ -1415,6 +1422,29 @@ body.adminMode #adminRoot{display:block;position:relative;z-index:5}
 /* v9.26 图鉴式选卡网格 */
 .aPickSearch{width:100%;height:40px;border:1px solid #e0d5be;border-radius:10px;padding:0 12px;font-size:13px;background:#fffdf8;color:var(--ink);margin-bottom:10px}
 .aPickGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));grid-auto-rows:max-content;gap:7px;max-height:56vh;overflow-y:auto;padding:2px;-webkit-overflow-scrolling:touch;align-content:start}
+/* v12.68 审查站 · 批量评级：一行塞好几个「名字+等级」小格，点选多张后一键升降 */
+.grChips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.grChip{padding:5px 10px;border-radius:9px;border:1px solid #d8c7a8;background:#fbf7ed;font:11px var(--kai);color:#7a6240;cursor:pointer;white-space:nowrap}
+.grChip.on{background:linear-gradient(180deg,#f9e4a8,#e0b95a);border-color:#c9a24e;color:#3a2500;font-weight:800}
+.grSec{display:flex;align-items:baseline;gap:7px;margin:12px 0 6px;font:12px var(--kai);color:#7a5a2a;letter-spacing:1px}
+.grSec b{font-weight:800;color:#4a3208;padding:2px 8px;border-radius:8px;background:linear-gradient(180deg,#f2dfae,#dcbc7c)}
+.grSec i{font-style:normal;font-size:10px;color:#9a8a72;letter-spacing:0}
+.grGrid{display:flex;flex-wrap:wrap;gap:6px}
+.grItem{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:8px;border:1px solid #ddd0b6;background:#fffdf8;
+  font:12px var(--kai);color:#4a3208;cursor:pointer;user-select:none;-webkit-user-select:none;transition:transform .12s}
+.grItem:active{transform:scale(.95)}
+.grItem.on{background:linear-gradient(180deg,#fbe6a8,#edd08a);border-color:#c08f2e;box-shadow:inset 0 0 0 1px #c08f2e}
+.grItem b{font-weight:800;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grItem .rt2{flex:none;font-size:9px;font-weight:800;padding:1px 5px;border-radius:5px;background:#00000010;color:#7a5a2a}
+.grItem.on .rt2{background:#ffffffaa;color:#5a3a08}
+.grItem.no{opacity:.5;cursor:not-allowed}
+.grFoot{position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:70;width:100%;max-width:560px;
+  margin:0;padding:10px 14px 16px;border-radius:16px 16px 0 0;border:1px solid #dcc9a4;border-bottom:0;
+  background:linear-gradient(180deg,#fdf8ec,#f3e9d4);box-shadow:0 -8px 24px #00000018;box-sizing:border-box}
+.aPage[data-p="grade"] #grList{padding-bottom:150px}
+.grFootTop{display:flex;align-items:center;justify-content:space-between;font:11px var(--kai);color:#7a6240;margin-bottom:8px}
+.grFootRow{display:flex;align-items:center;gap:6px;margin-bottom:7px;flex-wrap:wrap}
+.grSetLbl{font:11px var(--kai);color:#7a6240;margin-right:2px}
 .aPick{position:relative;aspect-ratio:3/4.2;border-radius:8px;overflow:hidden;background:#e9dfc8;box-shadow:inset 0 0 0 2px #c9bba0,0 2px 6px #0003;cursor:pointer;transition:transform .15s}
 .aPick:active{transform:scale(.94)}
 .aPick img{width:100%;height:100%;object-fit:cover;object-position:center 18%;display:block}
@@ -1801,7 +1831,7 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
     <div class="rareStat" id="rareStat"></div>
     <div class="filterRow" id="filterRow"></div>
     <div class="filterRow" id="rareRow"></div>
-    <div class="codexTools"><input id="codexSearch" placeholder="🔍 搜名字 / 团体"><div class="fchip" id="sortChip">按拼音排序</div><div class="fchip" id="blChip">🚫 0/5</div></div>
+    <div class="codexTools"><input id="codexSearch" placeholder="🔍 搜名字 / 团体"><div class="fchip" id="sortChip">按稀有度</div><div class="fchip" id="blChip">🚫 0/5</div></div>
     <div class="grid" id="grid"></div>
   </div></div>
   <div class="sheet" id="synthSheet"><div class="sheetBody">
@@ -2046,6 +2076,7 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
         <div class="aTab on" data-p="fb">观众勘误</div>
         <div class="aTab" data-p="uploads">用户上传</div>
         <div class="aTab" data-p="edit">改卡 · 加卡</div>
+        <div class="aTab" data-p="grade">评级批量</div>
         <div class="aTab" data-p="pack">卡包内容</div>
         <div class="aTab" data-p="photo">图片排版</div>
         <div class="aTab" data-p="team">协作 · 在线留言</div>
@@ -2103,6 +2134,24 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
         <div class="anote" style="margin-top:8px">选类型 → 填资料 → 发布，全站实时上新。名字重复的卡会自动跳过。</div>
       </div>
       </div><!-- /aPage edit -->
+      <div class="aPage" data-p="grade">
+      <div class="acard">
+        <div class="astat"><b>批量评级</b>（按等级排序 · 只显示名字与等级 · 多选一键升降）</div>
+        <div class="anote" style="margin-bottom:8px">点名字即选中，可连续点多张，再点一次取消。选好后用下方按钮「升一级 / 降一级 / 直接设为某档」，提交即写云端，全站立即同步。只有常规五档 N → R → SR → SSR → UR 参与批量升降；H / X / ZR / SX / SH 等特殊档会列出来但不参与，避免误伤。</div>
+        <input type="text" class="aPickSearch" id="grQ" placeholder="搜演员名字，即时过滤">
+        <div class="grChips" id="grChips"></div>
+        <div id="grList"></div>
+      </div>
+      <div class="grFoot" id="grFoot">
+        <div class="grFootTop"><span id="grCount">已选 0 张</span><span class="abtn asmall agray" id="grClear" style="margin:0;height:26px;line-height:26px;padding:0 12px">清空选择</span></div>
+        <div class="grFootRow">
+          <button class="abtn asmall" id="grUp" style="margin:0">↑ 升一级</button>
+          <button class="abtn asmall" id="grDown" style="margin:0">↓ 降一级</button>
+          <span class="grSetLbl">设为</span><span id="grSetBtns" style="display:flex;gap:5px;flex-wrap:wrap"></span>
+        </div>
+        <div class="anote" id="grTip">点选后点上方按钮即同步，无需再提交。</div>
+      </div>
+      </div><!-- /aPage grade -->
       <div class="aPage" data-p="pack">
       <div class="acard">
         <div class="astat"><b>卡包内容编辑</b>（每个包里能开出哪些卡，你说了算）</div>
@@ -2313,7 +2362,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261210a';
+const XS_VER='20261210b';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -5822,6 +5871,62 @@ function xsFuzzyScore(text,q){
   }
   return best;
 }
+/* ============ v12.68 图鉴辈分排序 ============
+   从祖师（朱绍文 / 张三禄）沿云端师承谱 BFS 出代数：第 1 代为祖师，逐层 +1。
+   有师承但链条接不到祖师 → 未打通；明确标注无师承 → 海清；无辈分概念的非演员卡 → 其他卡。 */
+const RARE_NOTE={SH:'神·彩蛋秘藏',SX:'秘境·群口',H:'隐藏·变体',ZR:'作者·特权',X:'名票·场外',UR:'传说·宗师',SSR:'史诗·大家',SR:'稀有·名家',R:'普通·演员',N:'常规·艺人'};
+let _GEN_CACHE=null,_GEN_TAG=-1,_GEN_TRIED=false;
+function genIndex(){
+  if(_GEN_CACHE&&_GEN_TAG===LIN_T)return _GEN_CACHE;
+  const par={},hq={};
+  (LIN_EDGES||[]).forEach(e=>{
+    if(!e.child_key||!e.parent_key)return;
+    if(e.parent_key===LIN_PSEUDO){hq[e.child_key]=1;return}          /* 海清：无师承 */
+    if(e.parent_key==='__bukao__')return;                            /* 师承不可考：不给代 */
+    if(e.rel==='fuzi'||e.rel==='bukao'||e.rel==='haiqing')return;    /* 父子/不可考不算师承代 */
+    (par[e.child_key]=par[e.child_key]||[]).push(e.parent_key);
+  });
+  const ch={};
+  Object.keys(par).forEach(k=>par[k].forEach(p=>{(ch[p]=ch[p]||[]).push(k)}));
+  const depth={},q=[['actor:朱绍文',0],['actor:张三禄',0]];
+  while(q.length){
+    const it=q.shift(),k=it[0],d=it[1];
+    if(depth[k]!=null&&depth[k]<=d)continue;
+    depth[k]=d;
+    (ch[k]||[]).forEach(c=>{if(depth[c]==null||depth[c]>d+1)q.push([c,d+1])});
+  }
+  _GEN_CACHE={depth:depth,hq:hq};_GEN_TAG=LIN_T;
+  if(!(LIN_EDGES||[]).length&&!_GEN_TRIED){    /* 师承谱还没拉到：拉一次再重绘 */
+    _GEN_TRIED=true;
+    try{linLoad().then(()=>{_GEN_CACHE=null;try{buildGrid()}catch(e){}})}catch(e){}
+  }
+  return _GEN_CACHE;
+}
+function genBucketOf(c,idx){
+  if(c.type!=='actor')return {k:'zz',t:'其他卡 · 无辈分',d:null};
+  const key=linBaseKey(c),d=idx.depth[key];
+  if(d!=null)return {k:'g'+d,t:'第 '+(d+1)+' 代',d:d};
+  if(idx.hq[key])return {k:'hq',t:'海清 · 无师承',d:null};
+  return {k:'bk',t:'未打通 · 谱系未接祖师',d:null};
+}
+function genSections(groups,list){
+  if(curSortMode!=='gen'){
+    return RORDER.filter(r=>groups[r]&&groups[r].length).map(r=>({
+      rare:r,note:(RARE_NOTE[r]||'')+' · '+groups[r].filter(c=>save.got[c.key]).length+'/'+groups[r].length,arr:groups[r]}));
+  }
+  const idx=genIndex();
+  const map={},un=[];
+  (list||[]).forEach(c=>{
+    if(!save.got[c.key]){un.push(c);return}
+    const b=genBucketOf(c,idx);
+    if(!map[b.k])map[b.k]={gen:b.t,d:b.d,arr:[]};
+    map[b.k].arr.push(c);
+  });
+  const out=Object.keys(map).map(k=>map[k]).sort((a,b)=>(a.d==null?9000:a.d)-(b.d==null?9000:b.d));
+  out.forEach(sec=>{sec.note=sec.arr.length+' 张 · 已有 '+sec.arr.filter(c=>save.got[c.key]).length});
+  if(un.length)out.push({gen:'未拥有',note:un.length+' 张 · 缺的卡都收在这里，点开可看是谁、可求卡',arr:un});
+  return out;
+}
 function buildGrid(){
   const grid=$('grid');grid.innerHTML='';CODEX_ALL=codexAll();
   const frag=document.createDocumentFragment();
@@ -5846,15 +5951,18 @@ function buildGrid(){
     tip.textContent='没有完全匹配「'+curSearch+'」的卡，以下是字形相近的 '+nearN+' 张（例如「涵」与「翰」这类同音形近字）。';
     frag.appendChild(tip);
   }
-  RORDER.forEach(rare=>{
-    if(!groups[rare]||!groups[rare].length)return;
-    const title=document.createElement('div');title.className='secRare set-'+rare;title.innerHTML='<span class="rb">'+rdisp(rare)+'</span> '+({SH:'神·彩蛋秘藏',SX:'秘境·群口',H:'隐藏·变体',ZR:'作者·特权',X:'名票·场外',UR:'传说·宗师',SSR:'史诗·大家',SR:'稀有·名家',R:'普通·演员',N:'常规·艺人'}[rare])+' · '+groups[rare].filter(c=>save.got[c.key]).length+'/'+groups[rare].length;
+  genSections(groups,list).forEach(sec=>{
+    const arr=sec.arr;
+    if(!arr||!arr.length)return;
+    const title=document.createElement('div');
+    if(sec.gen){title.className='secGen';title.innerHTML='<b>'+sec.gen+'</b><span>'+sec.note+'</span>';}
+    else{title.className='secRare set-'+sec.rare;title.innerHTML='<span class="rb">'+rdisp(sec.rare)+'</span> '+sec.note;}
     frag.appendChild(title);
-    groups[rare].sort((a,b)=>{
-      if(curPy||curSearch)return a.name.localeCompare(b.name,'zh-Hans-CN-u-co-pinyin');
+    arr.sort((a,b)=>{
+      if(curSortMode==='gen'||curSortMode==='py'||curSearch)return a.name.localeCompare(b.name,'zh-Hans-CN-u-co-pinyin');
       return (save.got[b.key]?1:0)-(save.got[a.key]?1:0);
     });
-    groups[rare].forEach(c=>{
+    arr.forEach(c=>{
       const got=!!save.got[c.key],d=c.data;
       const bt=got?brdTier(c.key):0;
       const cell=document.createElement('div');cell.className='cell set-'+c.rare+(got?'':' locked')+(got&&isBlacked(c)?' blacked':'')+(bt?' brd'+bt:'')+((got&&!isBlacked(c))?(' '+fxClasses(c)):'');
@@ -5933,11 +6041,23 @@ if(_brand){
   ['pointerup','pointerleave','pointercancel'].forEach(ev=>_brand.addEventListener(ev,brandUp));
   _brand.style.cursor='default';
 }
-/* 图鉴搜索 + 拼音排序 */
-let curSearch='',curPy=false;
+/* 图鉴搜索 + 三种排序（稀有度 / 拼音 / 辈分） */
+let curSearch='',curSortMode='rare';
+const SORT_MODES=[['rare','按稀有度'],['py','按拼音'],['gen','按辈分']];
+function renderSortChip(){
+  const el=$('sortChip');if(!el)return;
+  const cur=SORT_MODES.find(m=>m[0]===curSortMode)||SORT_MODES[0];
+  el.textContent=cur[1];el.classList.toggle('on',curSortMode!=='rare');
+}
 let searchTimer=null;
 $('codexSearch').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{curSearch=$('codexSearch').value.trim();buildGrid()},200)});
-$('sortChip').onclick=()=>{curPy=!curPy;$('sortChip').textContent=curPy?'按拼音排序：开':'按拼音排序';$('sortChip').classList.toggle('on',curPy);buildGrid()};
+$('sortChip').onclick=()=>{
+  const i=SORT_MODES.findIndex(m=>m[0]===curSortMode);
+  curSortMode=SORT_MODES[(i+1)%SORT_MODES.length][0];
+  renderSortChip();buildGrid();
+  if(curSortMode==='gen')toast('按辈分排序：第几代 → 未打通 → 海清 → 未拥有');
+};
+renderSortChip();
 /* 拉黑屏蔽：拥有后长按卡可拉黑（最多5张），拉黑后不再入卡池；再长按解除 */
 const BL_MAX=5;
 let curBlOnly=false;
@@ -8345,6 +8465,7 @@ function aUpInit(){
     document.querySelectorAll('.aPage').forEach(p=>p.classList.toggle('on',p.dataset.p===t.dataset.p));
     try{localStorage.setItem('xs_admin_tab',t.dataset.p)}catch(e){}
     if(t.dataset.p==='team'&&typeof teamLoad==='function')teamLoad();
+    if(t.dataset.p==='grade'&&typeof grRender==='function')grRender();
   });
   try{const last=localStorage.getItem('xs_admin_tab');if(last){const t=[...tabs].find(x=>x.dataset.p===last);if(t)t.click()}}catch(e){}
   if(typeof initTeamPanel==='function')initTeamPanel();
@@ -8380,6 +8501,108 @@ function aUpInit(){
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='xs-corrections-backup.json';a.click();
   };
 }
+/* ============ v12.68 审查站 · 批量评级（按等级排序 / 只显示名字+等级 / 多选一键升降 / 直连云端同步）============ */
+const GR_LADDER=['N','R','SR','SSR','UR'];          /* 低 → 高，只有这五档参与批量 */
+const GR_NOTE={SH:'神·彩蛋秘藏',SX:'秘境·群口',H:'隐藏·变体',ZR:'作者·特权',X:'名票·场外',UR:'传说·宗师',SSR:'史诗·大家',SR:'稀有·名家',R:'普通·演员',N:'常规·艺人'};
+let GR_SEL=new Set(),GR_FILTER='all',GR_BUSY=false,GR_T=null;
+function grPool(){
+  const q=(($('grQ')&&$('grQ').value)||'').trim().toLowerCase();
+  let arr=ALL.filter(c=>c.type==='actor'&&!EXCL_KEYS.includes(c.key));
+  if(q)arr=arr.filter(c=>(c.name||'').toLowerCase().includes(q));
+  if(GR_FILTER!=='all')arr=arr.filter(c=>c.rare===GR_FILTER);
+  return arr;
+}
+function grCount(){const el=$('grCount');if(el)el.textContent='已选 '+GR_SEL.size+' 张'}
+function grRender(){
+  const box=$('grList');if(!box)return;
+  const chips=$('grChips');
+  if(chips&&!chips.childElementCount){
+    [['all','全部']].concat(RORDER.map(r=>[r,rdisp(r)])).forEach(p=>{
+      const el=document.createElement('span');el.className='grChip'+(p[0]===GR_FILTER?' on':'');el.textContent=p[1];
+      el.onclick=()=>{GR_FILTER=p[0];[].forEach.call(chips.children,x=>x.classList.remove('on'));el.classList.add('on');grRender()};
+      chips.appendChild(el);
+    });
+  }
+  const pool=grPool();
+  box.innerHTML='';
+  let shown=0;
+  RORDER.forEach(r=>{
+    const g=pool.filter(c=>c.rare===r);
+    if(!g.length)return;
+    g.sort((a,b)=>a.name.localeCompare(b.name,'zh-Hans-CN-u-co-pinyin'));
+    const editable=GR_LADDER.indexOf(r)>=0;
+    const head=document.createElement('div');head.className='grSec';
+    head.innerHTML='<b>'+rdisp(r)+'</b><i>'+(GR_NOTE[r]||'')+' · '+g.length+' 人'+(editable?'':' · 特殊档不参与批量')+'</i>';
+    box.appendChild(head);
+    const wrap=document.createElement('div');wrap.className='grGrid';
+    g.forEach(c=>{
+      const el=document.createElement('div');
+      el.className='grItem'+(GR_SEL.has(c.key)?' on':'')+(editable?'':' no');
+      el.innerHTML='<b>'+esc(c.name)+'</b><span class="rt2">'+rdisp(c.rare)+'</span>';
+      el.onclick=()=>{
+        if(!editable){toast('「'+rdisp(c.rare)+'」属特殊档，不参与批量升降；要改请到「改卡 · 加卡」里单独改');return}
+        if(GR_SEL.has(c.key))GR_SEL.delete(c.key);else GR_SEL.add(c.key);
+        el.classList.toggle('on',GR_SEL.has(c.key));grCount();
+      };
+      wrap.appendChild(el);shown++;
+    });
+    box.appendChild(wrap);
+  });
+  if(!shown)box.innerHTML='<div class="aempty">没有匹配的演员卡</div>';
+  grCount();
+}
+async function grPublish(plan){
+  GR_BUSY=true;
+  const tip=$('grTip');
+  let ok=0,fail=0;
+  for(let i=0;i<plan.length;i++){
+    const c=plan[i][0],to=plan[i][1];
+    if(tip)tip.textContent='同步中… '+(i+1)+'/'+plan.length+'（'+c.name+'）';
+    try{
+      const res=await cloud.database.rpc('xs_ov_set',{p_secret:ADMIN_KEY,p_kind:c.type,p_okey:c.key,p_row:{rare:to},p_note:'批量评级 '+c.name+' '+c.rare+'→'+to});
+      if(res&&res.error)throw res.error;
+      c.rare=to;ok++;
+    }catch(e){fail++;}
+  }
+  if(tip)tip.textContent='点选后点上方按钮即同步，无需再提交。';
+  GR_BUSY=false;GR_SEL.clear();
+  try{await loadOverrides();applyOverrides(true)}catch(e){}
+  grRender();
+  toast(fail?('已同步 '+ok+' 张，失败 '+fail+' 张（失败多为审核权限或网络）'):('已把 '+ok+' 张卡的评级同步到全站'));
+}
+function grApply(target){
+  if(GR_BUSY)return;
+  if(!GR_SEL.size){toast('先点选几张卡');return}
+  const plan=[];
+  GR_SEL.forEach(k=>{
+    const c=ALL.find(x=>x.key===k);if(!c)return;
+    const i=GR_LADDER.indexOf(c.rare);if(i<0)return;
+    let ni;
+    if(target==='up')ni=i+1;else if(target==='down')ni=i-1;else ni=GR_LADDER.indexOf(target);
+    if(ni<0||ni>=GR_LADDER.length)return;
+    const to=GR_LADDER[ni];
+    if(to===c.rare)return;
+    plan.push([c,to]);
+  });
+  if(!plan.length){toast('选中的卡已在端点档位或都是特殊档，没有可改的');return}
+  const head=plan.slice(0,10).map(p=>p[0].name+'  '+rdisp(p[0].rare)+' → '+rdisp(p[1])).join('\n');
+  if(!confirm('即将同步 '+plan.length+' 张卡的评级到全站：\n\n'+head+(plan.length>10?'\n…等共 '+plan.length+' 张':'')+'\n\n确认后立即生效，玩家端刷新即换档。'))return;
+  grPublish(plan);
+}
+(function grInit(){
+  const up=$('grUp'),down=$('grDown'),clr=$('grClear'),q=$('grQ'),sb=$('grSetBtns');
+  if(!up)return;
+  up.onclick=()=>grApply('up');
+  down.onclick=()=>grApply('down');
+  if(clr)clr.onclick=()=>{GR_SEL.clear();grRender()};
+  if(q)q.oninput=()=>{clearTimeout(GR_T);GR_T=setTimeout(grRender,160)};
+  if(sb){sb.innerHTML='';
+    GR_LADDER.slice().reverse().forEach(r=>{
+      const b=document.createElement('span');b.className='grChip';b.textContent=rdisp(r);
+      b.onclick=()=>grApply(r);sb.appendChild(b);
+    });
+  }
+})();
 /*ADMIN-JS-END*/
 /* v12.51 开屏弹窗互斥：免责声明优先，公告错峰。版本键提为全局，供关闭回调共用 */
 const ANN_KEY='ann_v12490';

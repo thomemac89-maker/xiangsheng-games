@@ -21,6 +21,8 @@ shots/_cards_full.json
 # ===== 临时诊断 / 测试产物 =====
 *.log
 tests/_diag*
+tests/_dbg*
+tests/_shot*
 tests/_tmp*
 tests/*.png
 tmp_*.png
