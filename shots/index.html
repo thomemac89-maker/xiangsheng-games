@@ -1040,11 +1040,23 @@ body.zzz *,body.zzz *::before,body.zzz *::after{animation-play-state:paused!impo
 .wxGuide .gd .lb{font:8.5px/1.3 sans-serif;color:#cbba94;white-space:nowrap;letter-spacing:0}
 .wxGuide .gtx{font:11px/1.75 var(--kai);color:#e6d9b8;text-align:center}
 .wxGuide .gtx b{color:#ffe6a0}
-/* v12.76 首页作者手记 */
-.authorNote{display:none;align-items:flex-start;gap:8px;background:#fdf7e8;border:1px solid #e8d9b6;border-radius:12px;padding:9px 11px;margin-bottom:8px}
-.authorNote.on{display:flex}
-.authorNote .anLbl{flex:none;font:800 10px var(--kai);color:#9e2b20;background:#f7e2c8;border:1px solid #e0b98a;border-radius:6px;padding:2px 6px;letter-spacing:1px;margin-top:1px}
-.authorNote #anText{flex:1;font:11.5px/1.8 var(--kai);color:#5a4a32}
+/* v12.91 首页作者手记：改成相册式，一天一张，左右划着看，只留最近 7 天 */
+.authorNote{display:none;background:#fdf7e8;border:1px solid #e8d9b6;border-radius:12px;padding:8px 0 7px;margin-bottom:8px;overflow:hidden}
+.authorNote.on{display:block}
+.anHead{display:flex;align-items:center;gap:6px;padding:0 10px 6px}
+.anHead .anLbl{flex:none;font:800 10px var(--kai);color:#9e2b20;background:#f7e2c8;border:1px solid #e0b98a;border-radius:6px;padding:2px 6px;letter-spacing:1px}
+.anHead .anDate{flex:1;min-width:0;font:800 11px var(--kai);color:#8a6d3b;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.anHead .anDate i{font-style:normal;font-weight:400;color:#b0916a;margin-left:5px;font-size:10px}
+.anHead .anNav{flex:none;display:flex;gap:4px}
+.anHead .anNav button{width:22px;height:22px;border:1px solid #e0b98a;background:#fffdf5;border-radius:50%;color:#9e2b20;font:700 13px/1 var(--kai);padding:0 0 1px;cursor:pointer}
+.anHead .anNav button:disabled{opacity:.3;cursor:default}
+.anTrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.anTrack::-webkit-scrollbar{display:none}
+.anCard{flex:0 0 100%;scroll-snap-align:start;box-sizing:border-box;padding:0 11px}
+.anCard p{margin:0;font:11.5px/1.78 var(--kai);color:#5a4a32}
+.anDots{display:flex;justify-content:center;gap:5px;padding-top:6px}
+.anDots i{width:5px;height:5px;border-radius:50%;background:#dcc9a2;transition:width .2s,background .2s}
+.anDots i.on{width:14px;border-radius:3px;background:#9e2b20}
 
 /* 勘误 */
 .fixTarget{font-size:12px;font-weight:800;color:#9e2b20;font-family:var(--kai);margin-bottom:8px}
@@ -1784,7 +1796,15 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
     <button class="levelInfo" id="probBtn2">i</button>
   </div>
   <div class="scroll">
-    <div class="authorNote" id="authorNote"><span class="anLbl">作者手记</span><span id="anText"></span></div>
+    <div class="authorNote" id="authorNote">
+      <div class="anHead">
+        <span class="anLbl">作者手记</span>
+        <span class="anDate" id="anDate"></span>
+        <span class="anNav"><button type="button" id="anPrev" aria-label="上一条">‹</button><button type="button" id="anNext" aria-label="下一条">›</button></span>
+      </div>
+      <div class="anTrack" id="anTrack"></div>
+      <div class="anDots" id="anDots"></div>
+    </div>
     <div class="reviewNotice" id="reviewNotice"></div>
     <div class="lineageEntry lbTopEntry" id="lbTopEntry">
       <div class="leIcon">🏆</div>
@@ -2488,7 +2508,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261211d';
+const XS_VER='20261211e';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -7034,9 +7054,50 @@ $('bdList').addEventListener('click',e=>{
 $('boardEntry').onclick=openBoard;
 $('mBoard').onclick=()=>{$('moreSheet').classList.remove('on');openBoard()};
 $('rwBoardGo').onclick=()=>{$('rewardSheet').classList.remove('on');openBoard()};
-/* v12.76 首页作者手记：每次更新改这一行。比任何「打赏引导」都更能让人知道这儿有个真人在做 */
-const AUTHOR_NOTE='我是鸡翅。这事是跟皮克斯、传奇也如风、身骑白马、语霖铃、多多，还有后天也不能努力，一起做的。每天群里脑暴，最近讨论最多的是评级：谁该是 SSR，谁被评低了。这套还不服人，正一条一条捋。';
-(function(){const b=$('authorNote'),t=$('anText');if(!b||!t||!AUTHOR_NOTE)return;t.textContent=AUTHOR_NOTE;b.classList.add('on')})();
+/* v12.91 首页作者手记：相册式，一天一张，左右划着看。新的写在最前面，只留最近 7 条，第 8 条自动淘汰 */
+const AUTHOR_NOTES=[
+  {d:'2026-12-11',t:'大家提了不少想加的东西，我都想采纳，可一个比一个复杂，做起来慢。眼下还是先把相声这个门户做扎实。评级还是拿不准，接着一条条捋。我一直在上班，时间不多，主要靠大家一起推。这事想长久做下去，最想干成的，是把相声谱系图真真正正补全。'},
+  {d:'2026-12-10',t:'我是鸡翅。这事是跟皮克斯、传奇也如风、身骑白马、语霖铃、多多，还有后天也不能努力，一起做的。每天群里脑暴，最近讨论最多的是评级：谁该是 SSR，谁被评低了。这套还不服人，正一条一条捋。'}
+];
+(function(){
+  const box=$('authorNote'),track=$('anTrack'),dots=$('anDots'),dateEl=$('anDate'),prev=$('anPrev'),next=$('anNext');
+  if(!box||!track||!dots||!dateEl)return;
+  const list=AUTHOR_NOTES.slice().sort((a,b)=>a.d<b.d?1:-1).slice(0,7);
+  if(!list.length)return;
+  const WD='日一二三四五六';
+  const pad=n=>String(n).padStart(2,'0');
+  const dayStr=off=>{const n=new Date(Date.now()+off*864e5);return n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate())};
+  const t0=dayStr(0),y0=dayStr(-1);
+  function dateHtml(d){
+    const p=d.split('-'),dt=new Date(+p[0],+p[1]-1,+p[2]);
+    let tag='周'+WD[dt.getDay()];
+    if(d===t0)tag='今天';else if(d===y0)tag='昨天';
+    return (+p[1])+'月'+(+p[2])+'日<i>'+tag+'</i>';
+  }
+  track.innerHTML=list.map(n=>'<div class="anCard"><p>'+esc(n.t)+'</p></div>').join('');
+  dots.innerHTML=list.map((n,i)=>'<i'+(i?'':' class="on"')+'></i>').join('');
+  let idx=-1,raf=0;
+  function paint(){
+    const w=track.clientWidth||1;
+    const i=Math.max(0,Math.min(list.length-1,Math.round(track.scrollLeft/w)));
+    if(i===idx)return;
+    idx=i;
+    dateEl.innerHTML=dateHtml(list[i].d);
+    [].forEach.call(dots.children,(el,k)=>el.classList.toggle('on',k===i));
+    if(prev)prev.disabled=i<=0;
+    if(next)next.disabled=i>=list.length-1;
+  }
+  function go(i){
+    i=Math.max(0,Math.min(list.length-1,i));
+    track.scrollTo({left:i*(track.clientWidth||1),behavior:'smooth'});
+  }
+  track.addEventListener('scroll',()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;paint()})},{passive:true});
+  if(prev)prev.onclick=()=>go(idx-1);
+  if(next)next.onclick=()=>go(idx+1);
+  box.classList.add('on');
+  paint();
+  window.addEventListener('resize',()=>{track.scrollLeft=Math.max(0,idx)*(track.clientWidth||1);paint()});
+})();
 
 /* ============ 访问量统计（云端 xs_visit）============ */
 async function visitStat(){
