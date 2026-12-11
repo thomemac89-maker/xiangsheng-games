@@ -1777,6 +1777,31 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
   .linPanel{max-height:82dvh}
   .opResult,.rwZoom{padding-top:calc(50px + env(safe-area-inset-top))}
 }
+/* v12.92 首屏减负：留言板/谱系/水穴/玩家群四个入口压成一行小条，抽卡区回到首屏；
+   排行榜从首屏大卡片挪到顶部圆圈（#lbCircle）。只调尺寸与留白，文案与配色不动。 */
+.bdTopEntry,.lineageEntry{padding:7px 11px!important;margin:0 0 8px!important;border-radius:11px!important;
+  box-shadow:0 4px 0 #0a1018,0 8px 16px -10px #0008!important}
+.bdTopEntry .leIcon,.lineageEntry .leIcon{width:28px!important;height:28px!important;border-radius:8px!important;
+  font:700 15px var(--kai)!important;box-shadow:0 1px 5px #0006!important}
+.bdTopEntry .leText b,.lineageEntry .leText b{font:700 12.5px var(--kai)!important;letter-spacing:.5px!important}
+.bdTopEntry .leText span,.lineageEntry .leText span{display:none!important}
+.bdTopEntry .leGo,.lineageEntry .leGo{font:600 10.5px var(--kai)!important;padding:4px 8px!important;border-radius:10px!important}
+.caveEntry{margin:0 0 8px!important;border-radius:11px!important}
+.caveEntry .ceRo{padding:7px 11px!important;gap:9px!important}
+.caveEntry .ceIco{width:28px!important;height:28px!important;border-radius:8px!important;font:700 15px var(--kai)!important}
+.caveEntry .ceTx b{font:800 12.5px var(--kai)!important;letter-spacing:.5px!important}
+.caveEntry .ceTx span{display:none!important}
+.caveEntry .ceGo{font:600 10.5px var(--kai)!important;padding:4px 8px!important}
+.grpEntry{padding:6px 11px!important;margin:0 0 8px!important;border-radius:11px!important}
+.grpEntry .geIco{width:26px!important;height:26px!important}
+.grpEntry .geTx b{font-size:12px!important}
+.grpEntry .geGo{font-size:10.5px!important}
+.secTitle{margin:8px 0 7px!important}
+/* 顶部圆圈：全国排行榜 */
+.levelInfo.lbCircle{width:22px;height:22px;flex:none;border-radius:50%;border:1.4px solid #c9963c;
+  font:800 11px/19px var(--kai);font-style:normal;letter-spacing:0;color:#8f2419;
+  background:linear-gradient(145deg,#fdf0cf,#eccd8f);box-shadow:0 1px 4px #c9963c55;cursor:pointer}
+.levelInfo.lbCircle:active{transform:scale(.94)}
 </style>
 </head>
 <body>
@@ -1793,7 +1818,7 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
     <div class="manPill" title="当前蔓余额"><span class="mi">蔓</span><span class="lbl">余额</span><span id="manNum">0</span></div>
     <span class="levelNum" id="levelNum">1 级</span>
     <div class="levelBar" id="levelBar"></div>
-    <button class="levelInfo" id="probBtn2">i</button>
+    <button class="levelInfo lbCircle" id="lbCircle" title="全国排行榜">榜</button>
   </div>
   <div class="scroll">
     <div class="authorNote" id="authorNote">
@@ -1806,11 +1831,6 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
       <div class="anDots" id="anDots"></div>
     </div>
     <div class="reviewNotice" id="reviewNotice"></div>
-    <div class="lineageEntry lbTopEntry" id="lbTopEntry">
-      <div class="leIcon">🏆</div>
-      <div class="leText"><b>全国排行榜</b><span>集卡数 · 总卡数 · 等级 · 抽卡数</span></div>
-      <div class="leGo">看榜 ›</div>
-    </div>
     <div class="lineageEntry bdTopEntry" id="boardEntry">
       <div class="leIcon">言</div>
       <div class="leText"><b>留言板 · 说两句</b><span>谁都能看 · 永久留着 · 夸的损的都收着</span></div>
@@ -2508,7 +2528,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261211e';
+const XS_VER='20261211h';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -6607,7 +6627,7 @@ function renderProb(){
   ['X','UR','SSR','SR','R','N'].forEach(k=>{const row=document.createElement('div');row.className='probRow set-'+k;
     row.innerHTML=`<div class="pr-chip">${k}</div><div class="pr-bar"><i style="width:${(o[k]/max*100).toFixed(1)}%"></i></div><div class="pr-pct">${o[k].toFixed(3)}%</div>`;list.appendChild(row)});
 }
-$('probBtn').onclick=$('probBtn2').onclick=()=>{renderProb();$('probSheet').classList.add('on')};
+$('probBtn').onclick=()=>{renderProb();$('probSheet').classList.add('on')};
 $('ruleBtn')&&0;/* v9.37 玩法按钮移入更多菜单 */
 $('moreBtn').onclick=()=>$('moreSheet').classList.add('on');
 $('mRule').onclick=()=>{$('moreSheet').classList.remove('on');renderBetaEntry();$('ruleSheet').classList.add('on')};
@@ -6617,7 +6637,8 @@ $('mProb').onclick=()=>{$('moreSheet').classList.remove('on');renderProb();$('pr
 $('mDisc').onclick=()=>{$('moreSheet').classList.remove('on');$('mask').classList.remove('hidden')};
 /* 添加排行榜菜单项 */
 $('mLeaderboard').onclick=()=>{$('moreSheet').classList.remove('on');showLeaderboard();};
-$('lbTopEntry').onclick=()=>showLeaderboard();
+/* v12.92 排行榜入口从首屏大卡片挪到顶部圆圈（原「几率」i 位，几率在顶栏 i 与「更多」里都有） */
+$('lbCircle').onclick=()=>showLeaderboard();
 $('mTrade').onclick=()=>{$('moreSheet').classList.remove('on');openTradePanel(null,'accept');};
 $('mMjr').onclick=()=>{$('moreSheet').classList.remove('on');openMjrPanel();};
 $('mHall').onclick=()=>{$('moreSheet').classList.remove('on');openHallPanel();};
@@ -6643,7 +6664,10 @@ function renderBetaEntry(){
   }
 }
 /* ===== v12.53 全国排行榜（多指标并列 + 昵称） ===== */
-const LB_METRICS=[{k:'cards',n:'集卡数',u:'张'},{k:'total',n:'总卡数',u:'张'},{k:'lv',n:'等级',u:'级'},{k:'draws',n:'抽卡数',u:'抽'}];
+/* v12.93 榜单换指标：抽卡数/总卡数/等级三个榜本质是同一个「抽卡次数」（抽卡零成本、包自动补、
+   每张返蔓），线上中位数已经 1.2 万抽/1.2 万张/3000 级，累计量没有区分度。
+   改为集卡数与稀有种数两个榜，都有卡池天花板，运气和收集才算数。 */
+const LB_METRICS=[{k:'cards',n:'集卡数',u:'张'},{k:'rare',n:'稀有种数',u:'种'}];
 let LB_METRIC='cards';
 /* v12.57 排行榜存档码脱敏：只显示尾号 4 位，其余打码；昵称本身正常显示。
    注意：打码只作用于展示，isMe 判定、RPC 参数一律用完整存档码，不受影响。 */
@@ -6715,18 +6739,21 @@ async function loadLeaderboardData() {
     if(error)throw error;
     if(!data||!data.rows||!data.rows.length){content.innerHTML='<div style="text-align:center;padding:20px;color:#8a6a3a;font:13px var(--kai)">暂无榜单数据</div>';return}
     const myRank=data.me&&data.me.rank;
-    /* v12.58 指标口径说明：集卡数只算现有卡（下架卡与历史遗留 key 不计），总卡数含重复 */
-    const LB_HINT={cards:'仅统计当前卡池中的卡',total:'含重复抽取的累计张数',lv:'',draws:''};
+    /* v12.58 指标口径说明：集卡数只算现有卡（下架卡与历史遗留 key 不计）
+       v12.93 稀有种数 = UR 及以上收集到的种类数，上限就是卡池里这类卡的总数，刷不出来 */
+    const LB_HINT={cards:'仅统计当前卡池中的卡',rare:'UR 及以上收集种类 · 上限即卡池总数'};
     const hint=LB_HINT[LB_METRIC]||'';
     let h=`<div style="font:11px var(--kai);color:#9a7a4a;text-align:center;margin:2px 0 8px">共 ${data.total||0} 人上榜 · 按${metric.n}排名${hint?'<br><span style="font-size:10px;color:#b09a76">'+hint+'</span>':''}</div>`;
     h+='<div style="display:grid;gap:6px">';
     data.rows.forEach(r=>{
       const isMe=r.code===code;
       const medal=r.rank===1?'🥇':r.rank===2?'🥈':r.rank===3?'🥉':'';
+      /* v12.93 稀有种数上限只有卡池那几十种，前十几名会并列；并列时补一个集卡数，看得出高低 */
+      const sub=(LB_METRIC==='rare'&&r.cards_cnt!=null)?'<span style="font-size:10px;color:#b09a76;font-weight:400"> · '+Number(r.cards_cnt).toLocaleString()+' 张</span>':'';
       h+=`<div style="display:grid;grid-template-columns:38px 1fr auto;gap:8px;align-items:center;padding:8px 10px;border-radius:9px;font:13px var(--kai);background:${isMe?'#fbe6a8':(r.rank<=3?'#f7efd8':'#fffdf8')};${isMe?'outline:1px solid #d3a23e':''}">
         <div style="font-weight:800;color:${r.rank<=3?'#b8503a':'#8a6a3a'}">${medal||'#'+r.rank}</div>
         <div style="color:#5d5442;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(lbDisplayName(r))}${isMe?' <span style="color:#b8503a;font-size:11px">(你)</span>':''}</div>
-        <div style="color:#8a6a3a;font-weight:700">${Number(r.val).toLocaleString()}${metric.u}</div>
+        <div style="color:#8a6a3a;font-weight:700">${Number(r.val).toLocaleString()}${metric.u}${sub}</div>
       </div>`;
     });
     h+='</div>';
