@@ -1520,6 +1520,9 @@ body.adminMode #adminRoot{display:block;position:relative;z-index:5}
 .grChips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .grChip{padding:5px 10px;border-radius:9px;border:1px solid #d8c7a8;background:#fbf7ed;font:11px var(--kai);color:#7a6240;cursor:pointer;white-space:nowrap}
 .grChip.on{background:linear-gradient(180deg,#f9e4a8,#e0b95a);border-color:#c9a24e;color:#3a2500;font-weight:800}
+/* v12.94 X 档目标按钮：与常规五档区分开，避免误点 */
+.grChip.grXChip{border-color:#b894c8;background:#f7f0fb;color:#5f3a78}
+.grChip.grXChip.on{background:linear-gradient(180deg,#e6cdf5,#c9a4e0);border-color:#9a6ab8;color:#30113f}
 .grSec{display:flex;align-items:baseline;gap:7px;margin:12px 0 6px;font:12px var(--kai);color:#7a5a2a;letter-spacing:1px}
 .grSec b{font-weight:800;color:#4a3208;padding:2px 8px;border-radius:8px;background:linear-gradient(180deg,#f2dfae,#dcbc7c)}
 .grSec i{font-style:normal;font-size:10px;color:#9a8a72;letter-spacing:0}
@@ -2292,7 +2295,7 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
       <div class="aPage" data-p="grade">
       <div class="acard">
         <div class="astat"><b>批量评级</b>（按等级排序 · 全类型卡 · 多选一键升降）</div>
-        <div class="anote" style="margin-bottom:8px">点名字即选中，可连续点多张，再点一次取消。选好后用下方按钮「升一级 / 降一级 / 直接设为某档」，提交即写云端，全站立即同步。演员、搭档、师徒、作品、春晚、事件、地区、秘境全类型都在这里；只有常规五档 N → R → SR → SSR → UR 参与批量升降，H / X / ZR / SX / SH 等特殊档会列出来但不参与，避免误伤。</div>
+        <div class="anote" style="margin-bottom:8px">点名字即选中，可连续点多张，再点一次取消。选好后用下方按钮「升一级 / 降一级 / 直接设为某档」，提交即写云端，全站立即同步。演员、搭档、师徒、作品、春晚、事件、地区、秘境全类型都在这里。常规五档 N → R → SR → SSR → UR 参与升降；<b>X 档（名票·场外）不在升降梯上，但可以选中卡后直接点「X」设进去</b>，X 档的卡也能选中改到别的档。H / ZR / SX / SH 等特殊档会列出来但不参与，避免误伤。</div>
         <input type="text" class="aPickSearch" id="grQ" placeholder="搜卡名，即时过滤（演员 / 作品 / 事件…）">
         <div class="grChips" id="grTyChips"></div>
         <div class="grChips" id="grChips"></div>
@@ -2528,7 +2531,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261211h';
+const XS_VER='20261211i';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -6667,7 +6670,12 @@ function renderBetaEntry(){
 /* v12.93 榜单换指标：抽卡数/总卡数/等级三个榜本质是同一个「抽卡次数」（抽卡零成本、包自动补、
    每张返蔓），线上中位数已经 1.2 万抽/1.2 万张/3000 级，累计量没有区分度。
    改为集卡数与稀有种数两个榜，都有卡池天花板，运气和收集才算数。 */
-const LB_METRICS=[{k:'cards',n:'集卡数',u:'张'},{k:'rare',n:'稀有种数',u:'种'}];
+/* v12.94 榜单改版开关：false = 线上原样四榜（集卡数/总卡数/等级/抽卡数），
+   true = 换成集卡数 + 稀有种数。代码两版都在，作者点头只改这一个开关再发布。 */
+const LB_V2=false;
+const LB_METRICS=LB_V2
+  ?[{k:'cards',n:'集卡数',u:'张'},{k:'rare',n:'稀有种数',u:'种'}]
+  :[{k:'cards',n:'集卡数',u:'张'},{k:'total',n:'总卡数',u:'张'},{k:'lv',n:'等级',u:'级'},{k:'draws',n:'抽卡数',u:'抽'}];
 let LB_METRIC='cards';
 /* v12.57 排行榜存档码脱敏：只显示尾号 4 位，其余打码；昵称本身正常显示。
    注意：打码只作用于展示，isMe 判定、RPC 参数一律用完整存档码，不受影响。 */
@@ -6741,7 +6749,7 @@ async function loadLeaderboardData() {
     const myRank=data.me&&data.me.rank;
     /* v12.58 指标口径说明：集卡数只算现有卡（下架卡与历史遗留 key 不计）
        v12.93 稀有种数 = UR 及以上收集到的种类数，上限就是卡池里这类卡的总数，刷不出来 */
-    const LB_HINT={cards:'仅统计当前卡池中的卡',rare:'UR 及以上收集种类 · 上限即卡池总数'};
+    const LB_HINT={cards:'仅统计当前卡池中的卡',total:'含重复抽取的累计张数',lv:'',draws:'',rare:'UR 及以上收集种类 · 上限即卡池总数'};
     const hint=LB_HINT[LB_METRIC]||'';
     let h=`<div style="font:11px var(--kai);color:#9a7a4a;text-align:center;margin:2px 0 8px">共 ${data.total||0} 人上榜 · 按${metric.n}排名${hint?'<br><span style="font-size:10px;color:#b09a76">'+hint+'</span>':''}</div>`;
     h+='<div style="display:grid;gap:6px">';
@@ -9349,7 +9357,11 @@ $('bdARefresh').onclick=()=>bdAdminLoad(true);
   };
 }
 /* ============ v12.68 审查站 · 批量评级（按等级排序 / 只显示名字+等级 / 多选一键升降 / 直连云端同步）============ */
-const GR_LADDER=['N','R','SR','SSR','UR'];          /* 低 → 高，只有这五档参与批量 */
+const GR_LADDER=['N','R','SR','SSR','UR'];          /* 低 → 高，只有这五档参与「升/降一级」 */
+/* v12.94 X 档（名票·场外）可直接设为目标档，但不进升降梯：
+   X 不是「比宗师更高」，是另一类人（票友/场外名票），用 ↑↓ 一步跨过去会误伤 */
+const GR_TARGETS=GR_LADDER.concat(['X']);
+const GR_EDITABLE=GR_TARGETS;                        /* 这些档位的卡可以被选中批量改 */
 const GR_NOTE={SH:'神·彩蛋秘藏',SX:'秘境·群口',H:'隐藏·变体',ZR:'作者·特权',X:'名票·场外',UR:'传说·宗师',SSR:'史诗·大家',SR:'稀有·名家',R:'普通·演员',N:'常规·艺人'};
 let GR_SEL=new Set(),GR_FILTER='all',GR_TYPE='all',GR_BUSY=false,GR_T=null;
 /* v12.73 批量评级覆盖全类型：此前只筛 type==='actor'，事件卡/师徒卡/作品卡/搭档卡等根本进不了列表 */
@@ -9398,9 +9410,9 @@ function grRender(){
     const g=pool.filter(c=>c.rare===r);
     if(!g.length)return;
     g.sort((a,b)=>grNameOf(a).localeCompare(grNameOf(b),'zh-Hans-CN-u-co-pinyin'));
-    const editable=GR_LADDER.indexOf(r)>=0;
+    const editable=GR_EDITABLE.indexOf(r)>=0;
     const head=document.createElement('div');head.className='grSec';
-    head.innerHTML='<b>'+rdisp(r)+'</b><i>'+(GR_NOTE[r]||'')+' · '+g.length+' 张'+(editable?'':' · 特殊档不参与批量')+'</i>';
+    head.innerHTML='<b>'+rdisp(r)+'</b><i>'+(GR_NOTE[r]||'')+' · '+g.length+' 张'+(editable?(r==='X'?' · 可选中，直接点目标档改走':' · 参与批量'):' · 特殊档不参与批量')+'</i>';
     box.appendChild(head);
     const wrap=document.createElement('div');wrap.className='grGrid';
     g.forEach(c=>{
@@ -9442,20 +9454,35 @@ async function grPublish(plan){
 function grApply(target){
   if(GR_BUSY)return;
   if(!GR_SEL.size){toast('先点选几张卡');return}
-  const plan=[];
+  const plan=[];let skipLadder=0,same=0,special=0;
   GR_SEL.forEach(k=>{
     const c=ALL.find(x=>x.key===k);if(!c)return;
-    const i=GR_LADDER.indexOf(c.rare);if(i<0)return;
-    let ni;
-    if(target==='up')ni=i+1;else if(target==='down')ni=i-1;else ni=GR_LADDER.indexOf(target);
-    if(ni<0||ni>=GR_LADDER.length)return;
-    const to=GR_LADDER[ni];
-    if(to===c.rare)return;
+    let to=null;
+    if(target==='up'||target==='down'){
+      const i=GR_LADDER.indexOf(c.rare);
+      if(i<0){
+        /* X 与其他特殊档不在升降梯上，降/升无意义；X 档的卡请直接点目标档 */
+        if(GR_EDITABLE.indexOf(c.rare)>=0)skipLadder++;else special++;
+        return;
+      }
+      const ni=target==='up'?i+1:i-1;
+      if(ni<0||ni>=GR_LADDER.length){same++;return}
+      to=GR_LADDER[ni];
+    }else{
+      to=target;                       /* 直接设为某一档，含 X */
+    }
+    if(GR_EDITABLE.indexOf(to)<0){special++;return}
+    if(to===c.rare){same++;return}
     plan.push([c,to]);
   });
-  if(!plan.length){toast('选中的卡已在端点档位或都是特殊档，没有可改的');return}
+  if(!plan.length){
+    if(skipLadder)toast('选中的卡在 '+skipLadder+' 张 X 档里，不参与升降，请直接点「X」以外的目标档');
+    else toast('选中的卡已在该档位或都是特殊档，没有可改的');
+    return;
+  }
   const head=plan.slice(0,10).map(p=>grNameOf(p[0])+'  '+rdisp(p[0].rare)+' → '+rdisp(p[1])).join('\n');
-  if(!confirm('即将同步 '+plan.length+' 张卡的评级到全站：\n\n'+head+(plan.length>10?'\n…等共 '+plan.length+' 张':'')+'\n\n确认后立即生效，玩家端刷新即换档。'))return;
+  const tail=(plan.length>10?'\n…等共 '+plan.length+' 张':'')+(skipLadder?'\n（另有 '+skipLadder+' 张 X 档卡不参与升降，已跳过）':'');
+  if(!confirm('即将同步 '+plan.length+' 张卡的评级到全站：\n\n'+head+tail+'\n\n确认后立即生效，玩家端刷新即换档。'))return;
   grPublish(plan);
 }
 (function grInit(){
@@ -9466,8 +9493,10 @@ function grApply(target){
   if(clr)clr.onclick=()=>{GR_SEL.clear();grRender()};
   if(q)q.oninput=()=>{clearTimeout(GR_T);GR_T=setTimeout(grRender,160)};
   if(sb){sb.innerHTML='';
-    GR_LADDER.slice().reverse().forEach(r=>{
-      const b=document.createElement('span');b.className='grChip';b.textContent=rdisp(r);
+    /* v12.94 目标档按钮：X 排在最前，单独一眼能认出来（不进升降梯，只能直接设） */
+    GR_TARGETS.slice().reverse().forEach(r=>{
+      const b=document.createElement('span');b.className='grChip'+(r==='X'?' grXChip':'');b.textContent=rdisp(r);
+      b.title=(GR_NOTE[r]||r)+(r==='X'?'（直接设为该档，不参与升降）':'');
       b.onclick=()=>grApply(r);sb.appendChild(b);
     });
   }
