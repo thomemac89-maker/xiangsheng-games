@@ -2025,7 +2025,8 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
     <button class="btnGold" id="cloudSaveBtn">开启 / 更新云端备份</button>
     <input id="cloudRestoreInput" placeholder="老设备的存档码（找回来）">
     <button class="abtn agray" id="cloudRestoreBtn" style="width:100%">⬇ 按存档码找回存档</button>
-    <div class="fixNote">开启后每次抽卡自动备份到云端；换微信/换手机后输入原存档码即可找回全部收藏、蔓、等级和卡包。</div>
+    <div class="fixNote">开启后每次抽卡自动备份到云端；换微信/换手机后输入原存档码即可找回全部收藏、蔓、等级和卡包。<br>
+      <b>换存档码是「迁移」不是「复制」</b>：旧码立刻作废，同一份存档不会变成两个号（一个号只能占一个榜单名次）。</div>
     <div class="fixTarget" style="margin-top:14px;color:#6b4a12">🎁 兑换码 · 限定卡兑换</div>
     <input id="redeemInput" placeholder="输入兑换码">
     <button class="abtn agray" id="redeemBtn" style="width:100%">🎁 兑换</button>
@@ -2531,7 +2532,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261211i';
+const XS_VER='20261211j';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -2698,6 +2699,12 @@ Object.keys(save.packs).forEach(k=>{if(/^sx\d+$/.test(k))delete save.packs[k]});
 if(save.author10==null)save.author10=false;
 if(save.quick==null)save.quick=false;
 if(save.noPhoto==null)save.noPhoto=false;/* v9.32 无照片模式：只留老先生黑白影像 */
+/* v12.95 存档唯一指纹：跟着存档走，云端靠它阻止「同一份存档复制成两个号」。
+   只在没有时生成一次，之后随整包上传，找回存档也会跟着回来。 */
+if(!save.__uid){
+  save.__uid='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+  try{localStorage.setItem(SKEY,JSON.stringify(save))}catch(e){}
+}
 if(!Array.isArray(save.blacklist))save.blacklist=[];
 /* v9.41 解除拉黑的墓碑：_guardMerge 会把磁盘旧存档里的黑名单「并集」补回内存（防多标签吞卡），
    于是解除后一写档就又被塞回来——记下被主动解除的 key，合并时跳过，解除才真生效。 */
@@ -2760,7 +2767,7 @@ function persistNow(){
   scheduleCloudBackup()
 }
 /* 云端存档自动备份：开启后存档变更延迟 1.2s 上传，防抖；页面隐藏/关闭时立即补传 */
-let _cloudBkTimer=null,_cloudDirty=false,_cloudUploading=false;
+let _cloudBkTimer=null,_cloudDirty=false,_cloudUploading=false,_uidBlocked=false,_codeMovedTip=false;
 function flushCloudBackup(){
   if(!save.cloud||!save.cloud.on||!save.cloud.code)return;
   if(_cloudBkTimer){clearTimeout(_cloudBkTimer);_cloudBkTimer=null}
@@ -2772,7 +2779,27 @@ function flushCloudBackup(){
        表现就是「昵称设了却不同步云端、别人看不到」。上传前把昵称提升一份到顶层。 */
     const payload=JSON.parse(JSON.stringify(save));
     if(payload.cloud&&payload.cloud.nick)payload.nick=payload.cloud.nick;
-    Promise.resolve(cloud.database.rpc('xs_save_put',{p_code:save.cloud.code,p_data:payload})).catch(()=>{}).finally(()=>{_cloudUploading=false})
+    Promise.resolve(cloud.database.rpc('xs_save_put',{p_code:save.cloud.code,p_data:payload}))
+      .then(r=>{
+        if(r&&r.error)throw r.error;
+        /* v12.95 云端把这份存档绑在别的码上时，会写回那个码并告知真实码，这里跟着改，不产生第二个号 */
+        const d=r&&r.data;
+        if(d&&d.code&&save.cloud&&save.cloud.code&&d.code!==save.cloud.code){
+          save.cloud.code=d.code;persistNow();renderCloudSave();
+          if(!_codeMovedTip){_codeMovedTip=true;toast('存档码已跟着迁移为「'+d.code+'」')}
+        }
+      })
+      .catch(e=>{
+        /* v12.95 云端拒绝写入：说明这份存档的指纹已经绑在别的存档码上（双开复制号）。
+           静默失败会让人以为存上了，这里明说一次并停掉本机自动上传，避免反复撞。 */
+        const m=(e&&e.message)||'';
+        if(/绑在存档码/.test(m)&&!_uidBlocked){
+          _uidBlocked=true;
+          try{save.cloud.on=false;persistNow();renderCloudSave()}catch(_){}
+          toast('这台设备的存档已被绑在别的存档码上，自动备份已暂停。要换码请去「云端存档」用换码（迁移）');
+        }
+      })
+      .finally(()=>{_cloudUploading=false})
   }catch(e){_cloudUploading=false}
 }
 function scheduleCloudBackup(){
@@ -2783,18 +2810,50 @@ function scheduleCloudBackup(){
 }
 function renderCloudSave(){
   const st=$('cloudSaveStat');
-  st.innerHTML=save.cloud&&save.cloud.on?`云端备份已开启 · 存档码 <b>${save.cloud.code}</b> · 抽卡自动上传`:'云端备份未开启 · 设置存档码后自动备份';
+  const cur=(save.cloud&&save.cloud.on&&save.cloud.code)||'';
+  st.innerHTML=cur?`云端备份已开启 · 存档码 <b>${cur}</b> · 抽卡自动上传`:'云端备份未开启 · 设置存档码后自动备份';
+  /* v12.95 输入框预填当前码；按钮文字随输入变化，避免把「换码」误当成「再备份一份」 */
+  const inp=$('cloudCodeInput'),btn=$('cloudSaveBtn');
+  if(inp&&cur&&!inp.value)inp.value=cur;
+  if(btn&&inp)btn.textContent=(cur&&inp.value.trim()&&inp.value.trim()!==cur)?'换成这个码（迁移，旧码作废）':(cur?'立即备份 / 更新':'开启云端备份');
 }
+if($('cloudCodeInput'))$('cloudCodeInput').oninput=()=>renderCloudSave();
 $('cloudSaveBtn').onclick=async()=>{
   const code=$('cloudCodeInput').value.trim();
   if(!/^[\u4e00-\u9fa5a-zA-Z0-9_-]{4,12}$/.test(code)){toast('存档码 4~12 位，中文/字母/数字均可');return}
+  const cur=(save.cloud&&save.cloud.on&&save.cloud.code)||'';
+  const btn=$('cloudSaveBtn');
+  /* v12.95 已有存档码又要改成另一个 → 走「迁移」，不是复制。
+     以前这里是直接把整包再传一遍，结果同一份存档在云端多出一个号（双开再换码必现）。 */
+  if(cur&&code!==cur){
+    if(!confirm('把「'+cur+'」换成「'+code+'」？\n\n这是迁移：数据搬到新码，旧码立刻作废、别人再也找回不到。\n想两个码并存是不行的——那是同一份存档复制成两个号。'))return;
+    btn.disabled=true;toast('迁移中…');
+    try{
+      const r=await cloud.database.rpc('xs_code_rename_v1',{p_old:cur,p_new:code});
+      if(r&&r.error)throw r.error;
+      save.cloud.code=code;persistNow();renderCloudSave();
+      toast('✓ 已迁移到新码「'+code+'」，旧码已作废');
+    }catch(e){
+      const m=(e&&e.message)||'网络异常';
+      toast(/用了|存在/.test(m)?('这个码已经有人用了，换一个'):('换码失败：'+m.slice(0,40)));
+    }
+    btn.disabled=false;return;
+  }
   save.cloud={on:true,code};persistNow();renderCloudSave();
-  $('cloudSaveBtn').disabled=true;toast('备份中…');
+  btn.disabled=true;toast('备份中…');
   try{
-    await cloud.database.rpc('xs_save_put',{p_code:code,p_data:JSON.parse(JSON.stringify(save))});
-    toast('✓ 云端备份成功 · 以后自动同步');
-  }catch(e){toast('备份失败，稍后自动重试：'+((e&&e.message)||'网络异常'))}
-  $('cloudSaveBtn').disabled=false;
+    const r=await cloud.database.rpc('xs_save_put',{p_code:code,p_data:JSON.parse(JSON.stringify(save))});
+    if(r&&r.error)throw r.error;
+    const d=r&&r.data;
+    if(d&&d.code&&d.code!==code){
+      save.cloud.code=d.code;persistNow();renderCloudSave();
+      toast('这份存档已绑在「'+d.code+'」上，已写回原码（不会复制成第二个号）');
+    }else toast('✓ 云端备份成功 · 以后自动同步');
+  }catch(e){
+    const m=(e&&e.message)||'网络异常';
+    toast(/绑在存档码/.test(m)?m.slice(0,60):('备份失败，稍后自动重试：'+m.slice(0,30)));
+  }
+  btn.disabled=false;
 };
 $('cloudRestoreBtn').onclick=async()=>{
   const code=$('cloudRestoreInput').value.trim();
@@ -6670,13 +6729,13 @@ function renderBetaEntry(){
 /* v12.93 榜单换指标：抽卡数/总卡数/等级三个榜本质是同一个「抽卡次数」（抽卡零成本、包自动补、
    每张返蔓），线上中位数已经 1.2 万抽/1.2 万张/3000 级，累计量没有区分度。
    改为集卡数与稀有种数两个榜，都有卡池天花板，运气和收集才算数。 */
-/* v12.94 榜单改版开关：false = 线上原样四榜（集卡数/总卡数/等级/抽卡数），
-   true = 换成集卡数 + 稀有种数。代码两版都在，作者点头只改这一个开关再发布。 */
-const LB_V2=false;
+/* v12.95 榜单定版：总卡数 + 稀有卡（主值=稀有种数，上限即卡池；张数放详情里）
+   为什么不用稀有张数当主值：全卡兑换号 1000 抽就有 8840 张稀有卡，张数只会跟着抽卡次数走。 */
+const LB_V2=true;
 const LB_METRICS=LB_V2
-  ?[{k:'cards',n:'集卡数',u:'张'},{k:'rare',n:'稀有种数',u:'种'}]
+  ?[{k:'total',n:'总卡数',u:'张'},{k:'rare',n:'稀有卡',u:'种'}]
   :[{k:'cards',n:'集卡数',u:'张'},{k:'total',n:'总卡数',u:'张'},{k:'lv',n:'等级',u:'级'},{k:'draws',n:'抽卡数',u:'抽'}];
-let LB_METRIC='cards';
+let LB_METRIC='total';
 /* v12.57 排行榜存档码脱敏：只显示尾号 4 位，其余打码；昵称本身正常显示。
    注意：打码只作用于展示，isMe 判定、RPC 参数一律用完整存档码，不受影响。 */
 function lbMaskCode(c){c=String(c||'');if(c.length<=4)return c[0]+'***';return '••••'+c.slice(-4)}
@@ -6722,7 +6781,8 @@ function renderLbNick(){
   box.innerHTML=`<div style="display:flex;gap:6px;align-items:center">
     <input id="lbNickIn" maxlength="12" placeholder="设昵称（1~12字，上榜显示）" value="${esc(nick)}" style="flex:1;min-width:0;padding:7px 9px;border:1px solid #d9c5a0;border-radius:9px;background:#fffdf6;font:13px var(--kai);color:#3a2500">
     <button id="lbNickSave" style="padding:7px 12px;border:0;border-radius:9px;font:800 12px var(--kai);color:#3a2500;background:linear-gradient(180deg,#f0d68c,#d3a23e);cursor:pointer">保存</button>
-  </div>`;
+  </div>
+  <div style="font:10px/1.6 var(--kai);color:#a08a62;margin-top:4px">想换名字随时改，改完点保存，30 秒内只能改一次。</div>`;
   document.getElementById('lbNickSave').onclick=async()=>{
     const v=document.getElementById('lbNickIn').value.trim();
     if(!v){toast('昵称不能为空');return}
@@ -6732,7 +6792,7 @@ function renderLbNick(){
       const r=await cloud.database.rpc('xs_nick_set_v1',{p_code:code,p_nick:v});
       if(r&&r.error)throw r.error;
       save.cloud.nick=v;persistNow();toast('✓ 昵称已保存');loadLeaderboardData();
-    }catch(e){toast('保存失败：'+((e&&e.message)||'稍后再试').slice(0,30))}
+    }catch(e){toast('保存失败：'+((e&&e.message)||'稍后再试').slice(0,40))}
     finally{if(document.getElementById('lbNickSave')){btn.disabled=false;btn.textContent='保存'}}
   };
 }
@@ -6749,25 +6809,31 @@ async function loadLeaderboardData() {
     const myRank=data.me&&data.me.rank;
     /* v12.58 指标口径说明：集卡数只算现有卡（下架卡与历史遗留 key 不计）
        v12.93 稀有种数 = UR 及以上收集到的种类数，上限就是卡池里这类卡的总数，刷不出来 */
-    const LB_HINT={cards:'仅统计当前卡池中的卡',total:'含重复抽取的累计张数',lv:'',draws:'',rare:'UR 及以上收集种类 · 上限即卡池总数'};
+    const LB_HINT={cards:'仅统计当前卡池中的卡',total:'含重复抽取的累计张数 · 点条目看详情',lv:'',draws:'',rare:'UR 及以上收集种类 · 上限 70 · 点条目看张数与构成'};
     const hint=LB_HINT[LB_METRIC]||'';
     let h=`<div style="font:11px var(--kai);color:#9a7a4a;text-align:center;margin:2px 0 8px">共 ${data.total||0} 人上榜 · 按${metric.n}排名${hint?'<br><span style="font-size:10px;color:#b09a76">'+hint+'</span>':''}</div>`;
     h+='<div style="display:grid;gap:6px">';
     data.rows.forEach(r=>{
       const isMe=r.code===code;
       const medal=r.rank===1?'🥇':r.rank===2?'🥈':r.rank===3?'🥉':'';
-      /* v12.93 稀有种数上限只有卡池那几十种，前十几名会并列；并列时补一个集卡数，看得出高低 */
-      const sub=(LB_METRIC==='rare'&&r.cards_cnt!=null)?'<span style="font-size:10px;color:#b09a76;font-weight:400"> · '+Number(r.cards_cnt).toLocaleString()+' 张</span>':'';
-      h+=`<div style="display:grid;grid-template-columns:38px 1fr auto;gap:8px;align-items:center;padding:8px 10px;border-radius:9px;font:13px var(--kai);background:${isMe?'#fbe6a8':(r.rank<=3?'#f7efd8':'#fffdf8')};${isMe?'outline:1px solid #d3a23e':''}">
+      /* v12.95 稀有卡主值=种数（上限 70，并列时按张数破），张数放详情；v12.93 旧口径保留 */
+      const sub=(LB_METRIC==='rare'&&r.rare_total!=null)?'<span style="font-size:10px;color:#b09a76;font-weight:400"> · '+Number(r.rare_total).toLocaleString()+' 张</span>':(LB_METRIC==='total'&&r.cards_cnt!=null?'<span style="font-size:10px;color:#b09a76;font-weight:400"> · '+Number(r.cards_cnt).toLocaleString()+' 种</span>':'');
+      const det=`集卡 ${Number(r.cards_cnt||0).toLocaleString()} 种 · 总卡 ${Number(r.total_cnt||r.val||0).toLocaleString()} 张<br>稀有卡 ${Number(r.rare_kinds||0)} 种 / ${Number(r.rare_total||0).toLocaleString()} 张 · 等级 ${Number(r.lv_val||0).toLocaleString()} · 抽卡 ${Number(r.draws_val||0).toLocaleString()} 次`;
+      h+=`<div class="lbRow" style="display:grid;grid-template-columns:38px 1fr auto;gap:8px;align-items:center;padding:8px 10px;border-radius:9px;font:13px var(--kai);background:${isMe?'#fbe6a8':(r.rank<=3?'#f7efd8':'#fffdf8')};${isMe?'outline:1px solid #d3a23e':''};cursor:pointer">
         <div style="font-weight:800;color:${r.rank<=3?'#b8503a':'#8a6a3a'}">${medal||'#'+r.rank}</div>
         <div style="color:#5d5442;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(lbDisplayName(r))}${isMe?' <span style="color:#b8503a;font-size:11px">(你)</span>':''}</div>
-        <div style="color:#8a6a3a;font-weight:700">${Number(r.val).toLocaleString()}${metric.u}${sub}</div>
+        <div style="color:#8a6a3a;font-weight:700;white-space:nowrap">${Number(r.val).toLocaleString()}${metric.u}${sub}</div>
+        <div class="lbDet" style="display:none;grid-column:1/-1;margin-top:5px;padding:7px 8px;border-top:1px dashed #dcc9a4;font:11px/1.7 var(--kai);color:#7a6240">${det}</div>
       </div>`;
     });
     h+='</div>';
     if(myRank&&myRank>50)h+=`<div style="text-align:center;padding:10px;color:#8a6a3a;font:11px var(--kai)">你的排名：第 ${myRank} 名</div>`;
     if(!code)h+='<div style="text-align:center;padding:10px;color:#9a7a4a;font:11px var(--kai)">设存档码后，你的名次和昵称会显示在这里</div>';
     content.innerHTML=h;
+    /* v12.95 点条目展开详情（不列具体卡名，只给数量构成，避免把别人卡库摊开） */
+    content.querySelectorAll('.lbRow').forEach(row=>{
+      row.onclick=()=>{const d=row.querySelector('.lbDet');if(d)d.style.display=(d.style.display==='none'?'block':'none')};
+    });
   }catch(err){console.error('排行榜加载失败',err);content.innerHTML='<div style="text-align:center;padding:20px;color:#b8503a;font:13px var(--kai)">加载失败，请稍后重试</div>'}
 }
 $('discBtn').onclick=()=>$('mask').classList.remove('hidden');
