@@ -2488,7 +2488,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261211c';
+const XS_VER='20261211d';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -7967,7 +7967,7 @@ function ovOverrideVisual(o){
   if(o.kind==='photos'||o.kind==='cover')return ovPhotoVisual(o);
   if(o.kind==='del'){
     const b=ovBaseCard(o.okey)||ALL.find(x=>x.key===o.okey);
-    return ovVisualHtml(b,null,[{label:'状态',from:'全站可见',to:'已下架 · 玩家看不到'}],{note:'随时可在「实时改动」里恢复生效'});
+    return ovVisualHtml(b,null,[{label:'状态',from:'全站可见',to:'已下架 · 玩家看不到'}],{note:'在「实时改动」里搜这张卡，点「恢复上架」即可复原'});
   }
   if(o.kind==='pack'){
     const r=o.row||{},pk=PACKS.find(x=>x.id===o.okey),rows=[];
@@ -7990,7 +7990,9 @@ function ovOverrideChips(o){
     const r=o.row||{};
     return `<span class="ovDiffChip">${ovEsc(r.name||o.okey)}</span><span class="ovDiffChip ok">白名单 ${(r.keys||[]).length} 张</span>`;
   }
-  if(o.kind==='del')return '<span class="ovDiffChip hot">全站下架</span>';
+  if(o.kind==='del')return o.enabled
+    ? '<span class="ovDiffChip hot">全站下架中 · 玩家看不到</span>'
+    : '<span class="ovDiffChip ok">已恢复上架 · 全站可见</span>';
   const isAdd=o.kind==='add',base=ovBaseCard(o.okey)||ALL.find(x=>x.key===o.okey),ty=isAdd?((o.row&&o.row.ty)||'actor'):(base?base.type:o.kind);
   return ovDiffChips(ovDiffRows(base,o.row||{},ty,isAdd),'无字段变化');
 }
@@ -8024,39 +8026,71 @@ function ovNoteOf(rows,fallback){
   const s=(rows||[]).filter(r=>String(r.from)!==String(r.to)).map(r=>r.label+' '+ovShort(r.from)+'→'+ovShort(r.to)).join(' · ');
   return (s||fallback||'作者复核发布').slice(0,80);
 }
+/* v12.90 修复「卡下架后恢复不了」：
+   ① 旧版只取最近 300 条（xs_ov_list_v2 硬 LIMIT 300），更早的下架记录在列表里根本不存在，
+      用户永远找不到那张卡 → 搜索改走服务端全量 xs_ov_search_v2（不受 300 限制）；
+   ② 旧版 toggle 不检查 error：review.js 把 RPC 失败包装成 {data,error} 返回，await 永不抛，
+      于是失败也无提示，用户只看到「点了没反应」；
+   ③ 旧版对下架记录也写「停用撤销」，语义与「恢复上架」相反，用户不知道点哪个；
+   ④ 恢复后没有重建卡池（OVR 还是旧快照，下架记录仍生效），审查站里当场看卡依然不在。 */
+let AOV_Q='';
 async function aOvLoad(){
   if(!cloud)return;
+  const qEl=$('aOvQ');AOV_Q=qEl&&qEl.value?qEl.value.trim():'';
   try{
-    const {data,error}=await cloud.database.rpc('xs_ov_list',{p_secret:ADMIN_KEY});
+    const {data,error}=AOV_Q
+      ? await cloud.database.rpc('xs_ov_search_v2',{p_q:AOV_Q,p_limit:400})
+      : await cloud.database.rpc('xs_ov_list',{p_secret:ADMIN_KEY});
     if(error)throw error;
     aOvRows=data||[];aOvRender();
-  }catch(e){$('aOvStat').textContent='改动列表加载失败：'+((e&&e.message)||'网络异常')}
+  }catch(e){
+    const st=$('aOvStat');const msg=String((e&&e.message)||'网络异常').slice(0,70);
+    if(st)st.innerHTML=AOV_Q?('<b style="color:#9e2b20">搜索失败</b>：'+ovEsc(msg)):('改动列表加载失败：'+ovEsc(msg));
+  }
+}
+/* 下架记录的 okey 是「actor:石炎（石琂）」这种后台 key，直接展示对人不友好 */
+function ovKeyName(k){
+  const s=String(k||'');
+  const m=s.match(/^(actor|duo|master|work|spring|history|region)[:\-]/);
+  return m?s.slice(m[0].length):s;
+}
+function ovKindName(o){
+  const c=(typeof ALL!=='undefined'&&ALL)?ALL.find(x=>x.key===o.okey):null;
+  if(c&&c.name)return c.name;
+  const d=o.row||{};
+  return d.n||ovKeyName(o.okey)||('#'+o.id);
 }
 function aOvRender(){
   const qEl=$('aOvQ');
-  if(qEl&&!qEl.__b){qEl.__b=1;let _t=null;qEl.oninput=()=>{clearTimeout(_t);_t=setTimeout(aOvRender,200)}}
-  const q=(qEl&&qEl.value?qEl.value:'').toLowerCase().trim();
-  const src=q?aOvRows.filter(o=>{
-    const d=o.row||{};
-    return ((o.okey||'')+' '+(d.n||'')+' '+(d.a||'')+' '+(d.b||'')+' '+(o.note||'')+' #'+o.id+' '+(o.kind||'')).toLowerCase().includes(q);
-  }):aOvRows;
+  /* v12.90 搜索改为服务端全量检索（本地只缓存最近 300 条，搜不到更早的下架记录） */
+  if(qEl&&!qEl.__b){qEl.__b=1;let _t=null;qEl.oninput=()=>{clearTimeout(_t);_t=setTimeout(aOvLoad,320)}}
+  const q=AOV_Q;
+  const src=aOvRows;
   const on=src.filter(x=>x.enabled).length;
   $('aOvStat').innerHTML=q
-    ? `<b>匹配 ${src.length} 条</b><b>其中生效 ${on}</b><b>全部改动 ${aOvRows.length}</b>`
-    : `<b>实时生效 ${on}</b><b>累计 ${aOvRows.length} 条改动</b>`;
+    ? `<b>匹配 ${src.length} 条</b><b>其中生效 ${on}</b><b>检索全库 ${aOvRows.length} 条内</b>`
+    : `<b>实时生效 ${on}</b><b>本页 ${src.length} 条</b><b style="font-weight:400;color:#8a6a3a">找更早的改动请在上方搜索卡名</b>`;
   const list=$('aOvList');list.innerHTML='';
-  if(!src.length){list.innerHTML='<div class="aempty">'+(q?'没有匹配「'+ovEsc(qEl.value.trim())+'」的改动记录':'还没有发布过改动')+'</div>';return}
+  if(!src.length){list.innerHTML='<div class="aempty">'+(q?'没有匹配「'+ovEsc(qEl.value.trim())+'」的改动记录（已检索全库）':'还没有发布过改动')+'</div>';return}
   src.forEach(o=>{
     const el=document.createElement('div');el.className='aitem'+(o.enabled?' pass':' rej');
     const d=o.row||{};
+    const isDel=o.kind==='del';
     let label;
-    if(o.kind==='del')label='下架 '+(o.okey||'');
+    if(isDel)label='下架「'+ovKindName(o)+'」';
     else if(o.kind==='add')label='上新 '+(d.n||'');
     else label='修改 '+(o.okey||'')+' → '+(d.n||(d.a&&d.b?d.a+'·'+d.b:'内容修改'));
-    el.innerHTML=`<div class="abd"><div class="anm">#${o.id} ${ovEsc(label)} <span class="arar" style="background:${o.enabled?'#2e7d54':'#9e2b20'}">${o.enabled?'生效中':'已停用'}</span></div>
+    /* v12.90 下架记录的状态与按钮必须说人话：生效中=卡已下架，按钮该是「恢复上架」，
+       旧版一律写「停用撤销」，跟用户要找的东西正好相反。 */
+    const badge=isDel
+      ? (o.enabled?'<span class="arar" style="background:#9e2b20">卡已下架</span>':'<span class="arar" style="background:#2e7d54">卡已恢复上架</span>')
+      : `<span class="arar" style="background:${o.enabled?'#2e7d54':'#9e2b20'}">${o.enabled?'生效中':'已停用'}</span>`;
+    const tgText=isDel?(o.enabled?'恢复上架':'再次下架'):(o.enabled?'停用撤销':'恢复生效');
+    const tgCls=isDel?('abtn asmall'+(o.enabled?'':' agray')):(o.enabled?'abtn asmall ared':'abtn asmall');
+    el.innerHTML=`<div class="abd"><div class="anm">#${o.id} ${ovEsc(label)} ${badge}</div>
       ${o.note?`<div class="arow">备注：${ovEsc(o.note)}</div>`:''}
       <div class="ovDiffChips">${ovOverrideChips(o)}</div>
-      <div class="arow acts"><button class="abtn asmall ${o.enabled?'ared':''}" data-a="tg">${o.enabled?'停用撤销':'恢复生效'}</button><button class="abtn asmall agray" data-a="vis">看卡面</button><button class="abtn asmall agray" data-a="rm">删除记录</button></div>
+      <div class="arow acts"><button class="${tgCls}" data-a="tg">${tgText}</button><button class="abtn asmall agray" data-a="vis">看卡面</button><button class="abtn asmall agray" data-a="rm">删除记录</button></div>
       <div class="ovLogFull" data-vis></div></div>`;
     el.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{
       if(b.dataset.a==='vis'){
@@ -8068,10 +8102,32 @@ function aOvRender(){
       }
       b.disabled=true;
       try{
-        if(b.dataset.a==='tg'){await cloud.database.rpc('xs_ov_toggle',{p_secret:ADMIN_KEY,p_id:o.id,p_on:!o.enabled})}
-        else{if(!confirm('删除该改动记录？（只想暂时撤销请用「停用」）')){b.disabled=false;return}await cloud.database.rpc('xs_ov_del',{p_secret:ADMIN_KEY,p_id:o.id})}
+        if(b.dataset.a==='tg'){
+          const next=!o.enabled;
+          /* v12.90 必须检查 error：包装层把失败变成 {data,error} 返回，不 throw，
+             旧版因此失败也无提示，用户只看到「点了没反应」 */
+          const r=await cloud.database.rpc('xs_ov_toggle',{p_secret:ADMIN_KEY,p_id:o.id,p_on:next});
+          if(r&&r.error)throw r.error;
+          const n=(r&&typeof r.data==='number')?r.data:1;
+          if(n===0){b.disabled=false;toast('云端没有更新到这条记录，请刷新后重试');return}
+          o.enabled=next;
+          /* 下架/恢复都直接改卡池结构。applyOverrides 下架时会把卡从数据表里摘掉，
+             同一页面内无法加回，所以必须整页重建 —— 否则点了「恢复上架」卡也不回来。 */
+          if(isDel){
+            toast(next?'已再次下架 · 全站不再显示，正在刷新':'✓ 已恢复上架 · 正在刷新，马上能在卡池看到');
+            setTimeout(()=>location.reload(),800);
+            return;
+          }
+          aOvRender();
+          await aOvLoad();
+          toast(next?'✓ 已恢复生效':'已停用撤销');
+          return;
+        }
+        if(!confirm('删除该改动记录？（只想暂时撤销请用「停用」）')){b.disabled=false;return}
+        const r2=await cloud.database.rpc('xs_ov_del',{p_secret:ADMIN_KEY,p_id:o.id});
+        if(r2&&r2.error)throw r2.error;
         await aOvLoad();
-      }catch(e){b.disabled=false;toast('操作失败：'+((e&&e.message)||'网络异常'))}
+      }catch(e){b.disabled=false;toast('操作失败：'+String((e&&e.message)||e||'网络异常').slice(0,60))}
     });
     list.appendChild(el);
   });
@@ -8499,7 +8555,7 @@ function ovEdit(r){
   const close=()=>{$('ovEditor').style.display='none';document.documentElement.style.overflowY='auto'};
   $('ovCancel').onclick=close;
   if($('ovDel'))$('ovDel').onclick=async()=>{
-    if(!confirm('确定下架「'+c.name+'」？全站立即移除此卡（可随时恢复）。'))return;
+    if(!confirm('确定下架「'+c.name+'」？全站立即移除此卡。\n\n之后想复原：到「实时改动」里搜这张卡的名字，点那一行的「恢复上架」即可。'))return;
     try{
       const res=await cloud.database.rpc('xs_ov_set',{p_secret:ADMIN_KEY,p_kind:'del',p_okey:c.key,p_row:null,p_fb_id:r.id||null,p_note:'下架 '+c.name});
       let vis='';try{vis=ovVisualHtml(c,null,[{label:'状态',from:'全站可见',to:'已下架'}],{note:'记录 #'+((res&&res.data)||'')+' · 可随时恢复生效'})}catch(_){}
