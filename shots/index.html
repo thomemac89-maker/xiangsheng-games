@@ -567,7 +567,7 @@ body:has(#tgMask.on) #detailSheet{z-index:1600}
 .dtFxBtn2 .ic{font-size:16px}
 .dtFxBtn2 .ar{margin-left:auto;opacity:.7;font-size:16px}
 /* v12.85 卡面表态：赞 / 心 / 踩，一人一卡一票，可换可撤 */
-.dtReact{display:flex;gap:7px;width:100%;max-width:300px;margin:14px auto 0}
+.dtReact{display:flex;gap:8px;width:100%;max-width:208px;margin:14px auto 0}
 .dtReact .rc{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;height:40px;padding:0 4px;
   border-radius:20px;border:1px solid #d3c3a2;background:#fffdf6;color:#8a7a5a;cursor:pointer;
   box-shadow:0 2px 0 #d8ccae,inset 0 1px 0 #fff;transition:background .16s,border-color .16s,color .16s,box-shadow .16s;
@@ -577,7 +577,6 @@ body:has(#tgMask.on) #detailSheet{z-index:1600}
 .dtReact .rc:active{transform:translateY(1px);box-shadow:0 1px 0 #d8ccae}
 .dtReact .rc.on{color:#7a4a06;border-color:#c9963c;background:linear-gradient(180deg,#fbe9b6,#eccb74);box-shadow:0 2px 0 #b8912f,inset 0 1px 0 #fff9dc}
 .dtReact .rcLove.on{color:#8c1f2c;border-color:#d4757f;background:linear-gradient(180deg,#ffe3e8,#f4aab4);box-shadow:0 2px 0 #c07d86,inset 0 1px 0 #fff}
-.dtReact .rcBad.on{color:#3d4550;border-color:#98a2ad;background:linear-gradient(180deg,#e8edf1,#c6d0d9);box-shadow:0 2px 0 #8d97a2,inset 0 1px 0 #fff}
 .dtReact .rc.pop svg{animation:rcPop .38s var(--ease)}
 @keyframes rcPop{0%{transform:scale(1)}42%{transform:scale(1.34)}100%{transform:scale(1)}}
 .dtRcHint{width:100%;max-width:300px;margin:7px auto 0;text-align:center;font:10px var(--kai);color:#a3967e;min-height:13px}
@@ -2334,7 +2333,7 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
       <h2 style="margin:0 0 6px;font-size:18px;color:#6b4a12;font-family:var(--kai);text-align:center">📢 更新公告 · 这几天改了什么</h2>
       <div style="font-size:12.5px;line-height:1.9;color:#3a2f20;font-family:var(--kai)">
         <div style="margin-bottom:5px">① <b>换卡大厅改成「一对一指定」</b>：挂单时必须选一张你想换到的卡，别人点这单<b>只能用那张卡换</b>，给别的卡换不走。想求某张卡，从那张卡详情点「求这张卡」，想换到的位置已经替你填好。</div>
-        <div style="margin-bottom:5px">② <b>卡面表态</b>：抽到的卡、图鉴里点开的卡，下面一排<b>赞 / 心 / 踩</b>。一人一卡一票，可以换、可以撤。</div>
+        <div style="margin-bottom:5px">② <b>卡面表态</b>：抽到的卡、图鉴里点开的卡，下面一排<b>赞 / 心</b>。一人一卡一票，可以换、可以撤。</div>
         <div style="margin-bottom:5px">③ <b>留言板</b>：首页就能看见。现在每条都能点赞点踩，<b>被十个人踩下去的自动下架</b>；撤下去的只是不在前台显示，话还留着。</div>
         <div style="margin-bottom:5px">④ <b>申卡必填</b>：搭档卡、师徒卡拆成两个人两个框，只填一位会被弹回去补，不会再出现半张卡。</div>
         <div style="margin-bottom:5px">⑤ <b>开包</b>：没撕开就叉掉的包全额退回，不再吞包；刚通过的新卡会自动刷新出来，不用等更新。</div>
@@ -2489,7 +2488,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261211b';
+const XS_VER='20261211c';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -4669,19 +4668,25 @@ const RC_ICON={
   bad:'<svg viewBox="0 0 24 24"><g transform="rotate(180 12 12)"><path d="M1 21h4V9H1v12zM23 10c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></g></svg>'
 };
 const RC_CACHE={};
+/* v12.89 代际计数：用户点了之后，晚到的服务端快照不得覆盖本次操作结果 */
+const RC_GEN={};
 function rcDev(){try{return (typeof LIN_DEV!=='undefined'&&LIN_DEV)||''}catch(e){return ''}}
 async function rcLoad(key,force){
   if(!force&&RC_CACHE[key])return RC_CACHE[key];
   if(typeof cloud==='undefined'||!cloud)return null;
+  const g=RC_GEN[key]||0;
   try{
     const {data,error}=await cloud.database.rpc('xs_react_get_v1',{p_key:key,p_dev:rcDev()});
     if(error)throw error;
+    if((RC_GEN[key]||0)!==g)return RC_CACHE[key]||null;
     const v=(Array.isArray(data)?data[0]:data)||{};
     RC_CACHE[key]={like:+v.like||0,love:+v.love||0,bad:+v.bad||0,mine:v.mine||''};
     return RC_CACHE[key];
   }catch(e){return null}
 }
 async function rcTap(key,kind,rowEl){
+  if(kind==='bad')return;
+  const g=(RC_GEN[key]=(RC_GEN[key]||0)+1);
   const st=RC_CACHE[key]||{like:0,love:0,bad:0,mine:''};
   const prev=st.mine,next=(prev===kind?'':kind);
   const opt={like:st.like,love:st.love,bad:st.bad,mine:next};
@@ -4692,10 +4697,12 @@ async function rcTap(key,kind,rowEl){
   try{
     const {data,error}=await cloud.database.rpc('xs_react_v1',{p_key:key,p_kind:next,p_dev:rcDev()});
     if(error)throw error;
+    if((RC_GEN[key]||0)!==g)return;
     const v=(Array.isArray(data)?data[0]:data)||{};
     RC_CACHE[key]={like:+v.like||0,love:+v.love||0,bad:+v.bad||0,mine:v.mine||''};
     rcPaint(key,rowEl,'');
   }catch(e){
+    if((RC_GEN[key]||0)!==g)return;
     RC_CACHE[key]={like:st.like,love:st.love,bad:st.bad,mine:st.mine};
     rcPaint(key,rowEl,'');
     toast('没点上，过会儿再试');
@@ -4719,7 +4726,6 @@ function dtReactHtml(key){
   return '<div class="dtReact" data-key="'+esc(key)+'">'+
     '<div class="rc rcLike'+on('like')+'" data-k="like">'+RC_ICON.like+'<span class="n">'+nm('like')+'</span></div>'+
     '<div class="rc rcLove'+on('love')+'" data-k="love">'+RC_ICON.love+'<span class="n">'+nm('love')+'</span></div>'+
-    '<div class="rc rcBad'+on('bad')+'" data-k="bad">'+RC_ICON.bad+'<span class="n">'+nm('bad')+'</span></div>'+
   '</div>';
 }
 function renderDetail(){
