@@ -55,7 +55,8 @@ const r = await p.evaluate(() => ({
 }));
 console.log('  state:', JSON.stringify(r));
 console.log('--- 别名迁移 ---');
-ok('版本号已推进到 e', /e$/.test(r.ver), r.ver);
+/* 版本号会持续往后推，这里只校验是 20261212 这一轮之后，不再钉死具体字母 */
+ok('版本号已推进到 20261212e 之后', /^2026121[2-9][a-z]$/.test(r.ver), r.ver);
 ok('旧 key 持有量已清空 region', r.oldRegion === 0, r.oldRegion);
 ok('旧 key 持有量已清空 work', r.oldWork === 0, r.oldWork);
 ok('旧 key → 新 key 迁移数量正确 (3)', r.newShp === 3, r.newShp);

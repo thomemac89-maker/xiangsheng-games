@@ -2534,7 +2534,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261212g';
+const XS_VER='20261212h';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -7271,23 +7271,28 @@ $('mBoard').onclick=()=>{$('moreSheet').classList.remove('on');openBoard()};
 $('rwBoardGo').onclick=()=>{$('rewardSheet').classList.remove('on');openBoard()};
 /* v12.91 首页作者手记：相册式，一天一张，左右划着看。新的写在最前面，只留最近 7 条，第 8 条自动淘汰 */
 const AUTHOR_NOTES=[
-  {d:'2026-12-12',t:'先说声谢谢，谢谢大家喜欢这个游戏，也谢谢一直支持着。图鉴这两天补了两处：能按辈分排，点上面那个「全部」还能切已拥有 / 未拥有，缺哪张一眼就看见。往后想加什么新模式，我未必都做得出来，但都愿意听，留言里随便说。也求个支持：抖音、小红书、B站上发的作品，顺手点个赞、点个推荐，让更多人看见这个门户。'},
-  {d:'2026-12-11',t:'大家提了不少想加的东西，我都想采纳，可一个比一个复杂，做起来慢。眼下还是先把相声这个门户做扎实。评级还是拿不准，接着一条条捋。我一直在上班，时间不多，主要靠大家一起推。这事想长久做下去，最想干成的，是把相声谱系图真真正正补全。'},
+  {d:'2026-12-12',t:'刚把配色改成青花椒色，想着清爽些，结果自己一看也吓一跳，太丑了，赶紧改回黄的。以后这种大改，先给你们看一眼，我再说上线，哈哈哈。'},
+  {d:'2026-12-12',t:'谢谢大家喜欢这个游戏，也谢谢一直支持。图鉴补了两处：能按辈分排，点上面那个「全部」还能切已拥有 / 未拥有，缺哪张一眼就看见。往后想加什么新模式，我未必都做得出来，但都愿意听，留言里随便说。也求个支持：抖音、小红书、B站上的作品，顺手点个赞、点个推荐，让更多人看见这个门户。'},
+  {d:'2026-12-11',t:'大家提了不少想加的东西，我都想采纳，可一个比一个复杂，做起来慢。眼下还是先把相声这个门户做扎实。评级还是拿不准，接着一条条捋。我一直在上班，时间不多，主要靠大家一起推。最想干成的，是把相声谱系图真真正正补全。'},
   {d:'2026-12-10',t:'我是鸡翅。这事是跟皮克斯、传奇也如风、身骑白马、语霖铃、多多，还有后天也不能努力，一起做的。每天群里脑暴，最近讨论最多的是评级：谁该是 SSR，谁被评低了。这套还不服人，正一条一条捋。'}
 ];
 (function(){
   const box=$('authorNote'),track=$('anTrack'),dots=$('anDots'),dateEl=$('anDate'),prev=$('anPrev'),next=$('anNext');
   if(!box||!track||!dots||!dateEl)return;
-  const list=AUTHOR_NOTES.slice().sort((a,b)=>a.d<b.d?1:-1).slice(0,7);
+  /* 同一天可以有多条（当天又说了几句），按数组原顺序在前，日期用 localeCompare 保证同日期返回 0、排序稳定 */
+  const list=AUTHOR_NOTES.slice().sort((a,b)=>String(b.d).localeCompare(String(a.d))).slice(0,7);
   if(!list.length)return;
   const WD='日一二三四五六';
   const pad=n=>String(n).padStart(2,'0');
   const dayStr=off=>{const n=new Date(Date.now()+off*864e5);return n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate())};
   const t0=dayStr(0),y0=dayStr(-1);
-  function dateHtml(d){
+  function dateHtml(d,i){
     const p=d.split('-'),dt=new Date(+p[0],+p[1]-1,+p[2]);
     let tag='周'+WD[dt.getDay()];
     if(d===t0)tag='今天';else if(d===y0)tag='昨天';
+    /* 同一天写了多条时补序号，否则翻页日期不变、看不出已经翻过去 */
+    const same=list.filter(x=>x.d===d);
+    if(same.length>1)tag+=' · '+(same.indexOf(list[i])+1);
     return (+p[1])+'月'+(+p[2])+'日<i>'+tag+'</i>';
   }
   track.innerHTML=list.map(n=>'<div class="anCard"><p>'+esc(n.t)+'</p></div>').join('');
@@ -7298,7 +7303,7 @@ const AUTHOR_NOTES=[
     const i=Math.max(0,Math.min(list.length-1,Math.round(track.scrollLeft/w)));
     if(i===idx)return;
     idx=i;
-    dateEl.innerHTML=dateHtml(list[i].d);
+    dateEl.innerHTML=dateHtml(list[i].d,i);
     [].forEach.call(dots.children,(el,k)=>el.classList.toggle('on',k===i));
     if(prev)prev.disabled=i<=0;
     if(next)next.disabled=i>=list.length-1;
