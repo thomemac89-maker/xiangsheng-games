@@ -2276,8 +2276,10 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
       <div class="aPage" data-p="uploads">
       <div class="acard">
         <div class="astat"><b>用户直传照片</b>（自动全站生效 · 不合适可下架）</div>
-        <div class="anote" style="margin:6px 0 10px">观众上传的照片不经审核直接上线。这里能看到每一张，点「下架」即从全站移除（本机+云端）。</div>
-        <div class="arow" style="margin-bottom:8px"><button class="abtn" id="aUpLoad">刷新用户上传</button><button class="abtn" id="aUpPassAll" style="margin-left:6px">全部通过待审</button><span class="anote" id="aUpStat" style="margin-left:8px"></span></div>
+        <div class="anote" style="margin:6px 0 10px">v12.104 起：观众上传的照片一律先进审核台，点「通过」才全站可见；「下架」即从全站移除（本机+云端）。</div>
+        <div class="arow" style="margin-bottom:8px"><button class="abtn" id="aUpLoad">刷新用户上传</button><button class="abtn" id="aUpPassAll" style="margin-left:6px">全部通过待审</button>
+          <label class="anote" style="margin-left:8px;display:inline-flex;gap:5px;align-items:center">排序 <select id="aUpOrder" style="padding:5px 6px;border:1px solid #cdbb9c;border-radius:7px;background:#fffdf6;font:12px var(--kai)"><option value="desc">最新提交优先</option><option value="asc">最早提交优先</option></select></label>
+          <span class="anote" id="aUpStat" style="margin-left:8px"></span></div>
         <input type="text" class="aPickSearch" id="aUpSearch" placeholder="搜索上传者 / 卡名 / 编号，即时过滤">
         <div id="aUpList"></div>
       </div>
@@ -2534,7 +2536,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261212i';
+const XS_VER='20261212j';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -9367,7 +9369,7 @@ function photoEditor(c){
   draw();
 }
 /* ============ v9.35 用户上传板块：列出玩家直传照片，可下架/恢复 ============ */
-let aUpRows=[],aUpTotal=0,aUpOffset=0,aUpRenderedCount=0,upImgIO=null,aUpQ='';
+let aUpRows=[],aUpTotal=0,aUpOffset=0,aUpRenderedCount=0,upImgIO=null,aUpQ='',aUpOrder='desc';
 function ensureUpIO(){
   if(upImgIO||typeof IntersectionObserver==='undefined'||typeof window.adminRpc!=='function')return upImgIO;
   upImgIO=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){upImgIO.unobserve(en.target);upImgLoad(en.target)}})},{rootMargin:'320px'});
@@ -9389,7 +9391,7 @@ async function aUpLoad(reset){
        图片进入视口后按 id 单张取（xs_review_img_v3），不再一次拖回几十 MB 堵死审查站。
        v12.33 修复：分批加载（每批 60），支持「加载更多」直到全部 648 张。 */
     const BATCH=60;
-    const res=await window.adminRpc('xs_review_page_v5',{p_tab:'up',p_st:'all',p_q:(aUpQ||''),p_from:null,p_to:null,p_offset:aUpOffset,p_limit:BATCH});
+    const res=await window.adminRpc('xs_review_page_v5',{p_tab:'up',p_st:'all',p_q:(aUpQ||''),p_from:null,p_to:null,p_offset:aUpOffset,p_limit:BATCH,p_order:aUpOrder||'desc'});
     const rows=(res&&res.rows)||[];
     aUpTotal=(res&&res.total)||aUpRows.length;
     const mapped=rows.map(o=>({id:o.id,okey:o.target,name:(o.payload&&o.payload.n)||o.target,msg:(o.payload&&o.payload.msg)||'',status:o.status,has_img:o.has_img}));
@@ -9528,6 +9530,9 @@ function aUpInit(){
   /* v12.46 用户上传栏搜索框 */
   const si=$('aUpSearch');
   if(si){let t=null;si.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{aUpQ=si.value.trim();aUpLoad(true)},320)}}
+  /* v12.107 用户上传也可切正序/倒序：先传的不会再永远沉底 */
+  const od=$('aUpOrder');
+  if(od){od.value=aUpOrder;od.onchange=()=>{aUpOrder=od.value==='asc'?'asc':'desc';aUpLoad(true)}}
 }
 /* v12.85 留言板管理：仅审核账号可调 xs_board_admin_v1，能看全量（含已隐藏）并隐藏/恢复。
    「隐藏」只改 hidden 标记，数据一个字不删，随时可恢复。 */

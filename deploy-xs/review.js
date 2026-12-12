@@ -70,6 +70,9 @@
         '<input id="rvSearch" placeholder="搜索姓名 / 卡名 / 内容 / 编号" style="flex:1;min-width:180px;padding:8px 10px;border:1px solid #cdbb9c;border-radius:8px;background:#fffdf6;font:13px var(--kai)">'+
         '<label class="anote" style="margin:0;display:flex;gap:4px;align-items:center">申请日期 <input id="rvDateFrom" type="date" style="padding:6px;border:1px solid #cdbb9c;border-radius:7px;background:#fffdf6;font:12px var(--kai)"> 至 <input id="rvDateTo" type="date" style="padding:6px;border:1px solid #cdbb9c;border-radius:7px;background:#fffdf6;font:12px var(--kai)"></label>'+
         '<button class="abtn asmall agray" id="rvSearchReset">重置筛选</button>'+
+        /* v12.107 排序可选：默认最新在前，可切「最早提交优先」——先申请的人不再永远排到最后。
+           服务端 xs_review_page_v5 / xs_lin_pending_v5 都按 created_at 排，前端只切换方向。 */
+        '<label class="anote" style="margin:0;display:flex;gap:5px;align-items:center">排序 <select id="rvOrder" style="padding:6px;border:1px solid #cdbb9c;border-radius:7px;background:#fffdf6;font:12px var(--kai)"><option value="desc">最新提交优先</option><option value="asc">最早提交优先</option></select></label>'+
         '<span class="anote" id="rvPageStat" style="margin:0"></span></div>'+
       '<div id="reviewConflict" class="anote" style="color:#b33;margin-top:6px"></div></div>');
     if(reviewer)document.getElementById('reviewWho').textContent=(reviewer.display_name||reviewer.name||reviewer.owner_id||'审核员')+' · '+(reviewer.role==='owner'?'主审核':'审核员');
@@ -90,6 +93,12 @@
     document.getElementById('rvDateFrom').onchange=applySearch;
     document.getElementById('rvDateTo').onchange=applySearch;
     document.getElementById('rvSearchReset').onclick=()=>{document.getElementById('rvSearch').value='';document.getElementById('rvDateFrom').value='';document.getElementById('rvDateTo').value='';applySearch()};
+    /* v12.107 排序切换：清空已加载行与勾选（翻页 offset 依赖已加载条数，方向变了必须重来） */
+    const orderSel=document.getElementById('rvOrder');
+    if(orderSel){orderSel.value=state.order;orderSel.onchange=()=>{
+      state.order=orderSel.value==='asc'?'asc':'desc';state.offset=0;state.selected.clear();updatePublishCount();
+      if(state.tab==='lin')loadLinPending();else loadPage(true);
+    }};
     document.getElementById('reviewPublish').onclick=publishSelected;
     document.getElementById('reviewCheckAll').onclick=()=>{document.querySelectorAll('.rvCard[data-st="pending"]').forEach(c=>{const k=c.querySelector('.rv-check');if(!k)return;k.checked=true;state.selected.add(+c.dataset.id)});updatePublishCount()};
     if(!document.getElementById('rvPeople')){const dl=document.createElement('datalist');dl.id='rvPeople';dl.innerHTML=(window.ALL||[]).filter(c=>c.type==='actor').map(c=>'<option value="'+esc(c.name)+'"></option>').join('');document.body.appendChild(dl)}
@@ -118,7 +127,7 @@
     }
   }
   const state={rows:[],drafts:{},timers:{},selected:new Set(),busy:false,tab:'add',
-    q:'',dateFrom:'',dateTo:'',offset:0,total:0,loading:false,reqSeq:0,pageSize:24,linKey:'',linOpen:{},compactOpen:new Set()};
+    q:'',dateFrom:'',dateTo:'',offset:0,total:0,loading:false,reqSeq:0,pageSize:24,linKey:'',linOpen:{},compactOpen:new Set(),order:'desc'};
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const types={actor:'演员',duo:'搭档',master:'师徒',work:'作品',spring:'春晚',history:'事件',region:'地区'};
   const rels=[['shicheng','师承'],['fuzi','父亲'],['daila','代拉师弟'],['tiaomen','跳门'],['qingmen','清门'],['haiqing','海青'],['bukao','不可考']];
@@ -433,7 +442,7 @@
       /* 勘误 80 条/批：服务端已剥离图片，单次返回仅几十 KB；更小的批次让手机端渲染更稳。 */
       const size=tabAtStart==='corr'?80:(tabAtStart==='photo'?60:state.pageSize);
       /* v12.28 分页升级 v5：所有行（含照片）统一剥离图片本体，直传照片单独 up 分栏并服务端去重 */
-      const res=await adminRpc('xs_review_page_v5',{p_tab:tabArg,p_st:stArg,p_q:state.q,p_from:state.dateFrom||null,p_to:state.dateTo||null,p_offset:reset?0:state.rows.length,p_limit:size});
+      const res=await adminRpc('xs_review_page_v5',{p_tab:tabArg,p_st:stArg,p_q:state.q,p_from:state.dateFrom||null,p_to:state.dateTo||null,p_offset:reset?0:state.rows.length,p_limit:size,p_order:state.order||'desc'});
       if(seq!==state.reqSeq||state.tab!==tabAtStart)return; /* 已被更新的请求/分栏取代 */
       const rows=(res&&res.rows)||[];state.total=(res&&res.total)||0;
       state.rows=reset?rows:state.rows.concat(rows);
@@ -652,7 +661,8 @@
     const cnt=document.getElementById('linPendN');
     box.innerHTML='<div class="anote">正在读取待审师承…</div>';
     try{
-      const raw=await adminRpc('xs_lin_pending_v4')||[];
+      /* v12.107 排序可选：xs_lin_pending_v5 按组内最新提交时间升/降序，组内关系同步同向 */
+      const raw=await adminRpc('xs_lin_pending_v5',{p_order:state.order||'desc'})||[];
       /* v12.46 师承栏搜索：姓名、师父/父、关系、佐证文字、提交人都参与匹配 */
       const q=(state.q||'').toLowerCase().trim();
       const arr=q?raw.filter(g=>{
