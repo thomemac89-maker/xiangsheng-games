@@ -2534,7 +2534,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261212c';
+const XS_VER='20261212e';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -3166,6 +3166,35 @@ function applyOverrides(force){
   const ren=[];let structural=false,photoHit=false,packHit=false;
   const TABLES={actor:ACTORS,duo:PAIRS,work:WORKS,spring:SPRING,master:MASTERS,history:EVENTS,region:REGIONS};
   const _rn=(save._ovrn=save._ovrn||[]);
+  /* ============ v12.99 改类型/改名 的 key 别名迁移（候选登记） ============
+     审查站没有「改类型」这一个动作，改类型实际是两步：新加一条目标类型的卡 + 下架旧卡。
+     key 随之从 region-new-<id> / work-new-<id> 变成 actor:姓名。
+     旧 key 里的持有量因此变成孤儿：卡还在卡池里（换了 key、换了名字显示），
+     但玩家存档 got 记的是旧 key → 图鉴一律判「未拥有」，表现为「昨天换到/抽到的卡今天没了」。
+     这里先按「下架旧 key + 同名新卡存在」登记候选，等整轮 override 应用完、
+     确认旧 key 确实没被后续同名 add 重新建出来，再真正迁移持有量与图集。
+     只认「同名且唯一」的配对，重名卡（dupnew）不会误伤。 */
+  let _alias={};
+  {
+    const _adds=[];
+    OVR.forEach(o=>{
+      if(o.kind!=='add'||o.enabled===false)return;
+      const r0=o.row||{};const t0=r0.ty||'actor';
+      if(!r0.n&&!((t0==='duo'||t0==='master')&&r0.a&&r0.b))return;
+      const nm0=r0.n||((r0.a||'')+'·'+(r0.b||''));
+      let k0=(t0==='actor'||t0==='duo'||t0==='master')?t0+':'+nm0:t0+'-new-'+o.id;
+      if(r0.dupnew&&o.id)k0+='#'+o.id;
+      _adds.push({k:k0,nm:nm0});
+    });
+    OVR.forEach(o=>{
+      if(o.kind!=='del'||o.enabled===false)return;
+      const nm0=String(o.note||'').replace(/^下架[\s·]*/,'').trim();
+      if(!nm0||nm0===o.okey)return;
+      const ks=[...new Set(_adds.filter(a=>a.nm===nm0&&a.k!==o.okey).map(a=>a.k))];
+      if(ks.length===1)_alias[o.okey]=ks[0];
+    });
+  }
+
   OVR.forEach(o=>{
     if(o.kind==='del'){
       const i=ALL.findIndex(c=>c.key===o.okey);
@@ -3287,6 +3316,32 @@ function applyOverrides(force){
   });
   /* v12.44 行序不定：photos 行可能排在改名行之后（云端按 id 下发，旧 key 的照片行 id 更小，
      但改名行也可能更小），所以整轮跑完后再兜一次迁移，保证图集最终落在新 key 上 */
+  /* v12.99 别名正式迁移：此刻整轮 override 已应用完，ALL 就是最终卡池。
+     旧 key 还在 ALL 里 = 后来又有同名 add 把它建了回来（作者来回改过类型），
+     这种情况不迁移，避免把持有量搬到一个已经作废的 key 上。 */
+  {
+    let _aliasHit=false;
+    Object.keys(_alias).forEach(ok=>{
+      const nk=_alias[ok];
+      if(ALL.some(c=>c.key===ok)){delete _alias[ok];return}
+      if(!ALL.some(c=>c.key===nk))return;
+      if(typeof OVR_KEYMAP!=='undefined'&&!OVR_KEYMAP[nk])OVR_KEYMAP[nk]=ok;
+      if(!CARD_ALIAS[ok])CARD_ALIAS[ok]=nk;
+      const mk='ka:'+ok;
+      if(_rn.indexOf(mk)>=0)return;
+      _rn.push(mk);_aliasHit=true;
+      if(save.got&&save.got[ok]){save.got[nk]=(save.got[nk]||0)+save.got[ok];delete save.got[ok]}
+      const bi=(save.blacklist||[]).indexOf(ok);if(bi>=0)save.blacklist[bi]=nk;
+      structural=true;
+    });
+    if(_aliasHit){
+      /* 必须先直写磁盘再 persistNow：persistNow 会读回磁盘做 _guardMerge，
+         而磁盘里还留着一个「旧 key 还有 N 张」的份，会把刚删掉的旧 key 原样补回内存。 */
+      save._t=Date.now();
+      try{localStorage.setItem(SKEY,JSON.stringify(save))}catch(e){}
+      try{persistNow()}catch(e){}
+    }
+  }
   if(migrateRenamedKeys())photoHit=true;
   if(ren.length){
     ren.forEach(([oid,ok,nk])=>{
@@ -4932,7 +4987,27 @@ const TRADE_APPLIED_KEY='_tradeApplied';
 let _tradeSyncing=false,_tradePickCb=null;
 function tradeCode(){return lbMyCode()}
 function tradeNick(){return (save.cloud&&save.cloud.nick)||''}
-function tradeCardName(key){const c=ALL.find(x=>x.key===key);return c?c.name:String(key||'')}
+/* v12.99 卡 key 别名表：旧 key → 当前卡池里的 key（改类型/改名导致）。
+   applyOverrides 每轮从「下架旧卡 + 同名新卡」的配对里补进来，只增不清，
+   交易到账、交易记录显示、存档迁移都走这里兜底。 */
+let CARD_ALIAS={};
+function aliasCardKey(k){
+  if(!k)return k;
+  const nk=CARD_ALIAS[k];
+  if(!nk)return k;
+  /* 旧 key 如果仍是当前卡池里的有效 key（作者改回去了），以卡池为准不迁移 */
+  try{if(typeof ALL!=='undefined'&&ALL.find(c=>c.key===k))return k}catch(e){}
+  return nk;
+}
+/* v12.99 交易记录里如果存的是改类型/改名之前的旧 key（region-new-<id> 之类），
+   ALL 里已经找不到它，直接回退显示原始 key 很难看懂。这里反查 OVR_KEYMAP 拿回新 key 的名字。 */
+function tradeCardName(key){
+  let c=ALL.find(x=>x.key===key);
+  if(!c&&key&&typeof OVR_KEYMAP!=='undefined'&&OVR_KEYMAP){
+    for(const nk in OVR_KEYMAP){if(OVR_KEYMAP[nk]===key){c=ALL.find(x=>x.key===nk);break}}
+  }
+  return c?c.name:String(key||'');
+}
 /* v12.59 换卡错误中文化：服务端抛的是英文 reason，直接甩给用户看不懂 */
 const TRADE_ERR={
   'trade not found or closed':'口令码不存在或已被使用',
@@ -4964,12 +5039,15 @@ function applyTradeDelta(t){
   if(!save[TRADE_APPLIED_KEY]||typeof save[TRADE_APPLIED_KEY]!=='object')save[TRADE_APPLIED_KEY]={};
   if(save[TRADE_APPLIED_KEY][t.id])return 0;
   if(!save.got||typeof save.got!=='object')save.got={};
+  /* v12.99 交易表里可能存着改类型/改名之前的旧 key，到账一律落到当前卡池的 key 上，
+     否则换回来的卡会写进一个 ALL 里已经不存在的 key，图鉴立刻显示「未拥有」。 */
+  const _fk=aliasCardKey(t.from_key),_tk=aliasCardKey(t.to_key);
   if(t.from_code===code){
-    if((save.got[t.from_key]||0)>0)save.got[t.from_key]--;
-    save.got[t.to_key]=(save.got[t.to_key]||0)+1;
+    if((save.got[_fk]||0)>0)save.got[_fk]--;
+    save.got[_tk]=(save.got[_tk]||0)+1;
   }else if(t.to_code===code){
-    if((save.got[t.to_key]||0)>0)save.got[t.to_key]--;
-    save.got[t.from_key]=(save.got[t.from_key]||0)+1;
+    if((save.got[_tk]||0)>0)save.got[_tk]--;
+    save.got[_fk]=(save.got[_fk]||0)+1;
   }else return 0;
   save[TRADE_APPLIED_KEY][t.id]=1;
   /* 关键：_guardMerge 写档时会把磁盘旧存档的卡「并集补回」（只增不减），
@@ -4993,8 +5071,8 @@ async function syncTradeDeltas(silent){
       if(!t||t.status!=='done'||!t.id)return;
       const isMaker=t.from_code===code;
       /* 我在这一笔里换入的卡 / 换出的卡 / 对方昵称（对方没填昵称则留空） */
-      const gotKey=isMaker?t.to_key:t.from_key;
-      const paidKey=isMaker?t.from_key:t.to_key;
+      const gotKey=aliasCardKey(isMaker?t.to_key:t.from_key);
+      const paidKey=aliasCardKey(isMaker?t.from_key:t.to_key);
       const otherNick=(isMaker?t.to_nick:t.from_nick)||'';
       if(!applyTradeDelta(t))return;
       applied++;
