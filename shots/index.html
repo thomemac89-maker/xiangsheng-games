@@ -2277,7 +2277,7 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
       <div class="acard">
         <div class="astat"><b>用户直传照片</b>（自动全站生效 · 不合适可下架）</div>
         <div class="anote" style="margin:6px 0 10px">观众上传的照片不经审核直接上线。这里能看到每一张，点「下架」即从全站移除（本机+云端）。</div>
-        <div class="arow" style="margin-bottom:8px"><button class="abtn" id="aUpLoad">刷新用户上传</button><span class="anote" id="aUpStat" style="margin-left:8px"></span></div>
+        <div class="arow" style="margin-bottom:8px"><button class="abtn" id="aUpLoad">刷新用户上传</button><button class="abtn" id="aUpPassAll" style="margin-left:6px">全部通过待审</button><span class="anote" id="aUpStat" style="margin-left:8px"></span></div>
         <input type="text" class="aPickSearch" id="aUpSearch" placeholder="搜索上传者 / 卡名 / 编号，即时过滤">
         <div id="aUpList"></div>
       </div>
@@ -2557,16 +2557,16 @@ async function cloudInsert(kind,target,payload){
   const {error}=await cloud.database.from('xs_feedback').insert({kind,target,payload});
   if(error)throw error;
 }
-/* v9.35 照片全站直发：anon 有 xs_feedback INSERT 权限且 RLS 不校验 status，
-   直接写 status='pass' 的 photo 反馈 → 全站玩家（RLS 放行 pass）读到此图并合并上图；
-   审查站「用户上传」板块列出这些记录，下架 = xs_review 改成 rej，玩家端随即读不到、自动消失。
-   payload.direct=true 标记这是直发照片（区别于普通勘误附的照片）。 */
+/* v12.104 照片一律进审核台：观众上传只写 pending（status 用默认值），作者在「用户上传」板块
+   点「通过」后才对全站可见。payload.direct=true 仍然保留——xs_review_page_v5 的 is_up 就是靠它
+   把这批记录挑进「用户上传」栏，与 status 无关，所以改待审不会让照片在审核台消失。
+   玩家端 OVR_DIRECT 只读 status='pass'，待审照片不会漏出去。 */
 const USERUP_TAG='USERUPLOAD::';
 async function directPhotoUpload(key,name,img,msg){
   if(!cloud||!img)return '云端未连接';
   try{
     const payload={v:1,t:key,n:name,ty:'photo',msg:msg||'',img,direct:true,ct:'',dev:(typeof LIN_DEV!=='undefined'?LIN_DEV:'')};
-    const {error}=await cloud.database.from('xs_feedback').insert({kind:'corr',target:key,status:'pass',payload});
+    const {error}=await cloud.database.from('xs_feedback').insert({kind:'corr',target:key,payload});
     if(error){console.error('directPhotoUpload',error);return (error.message||'云端拒收')+' · 请稍后再试'}
     return '';
   }catch(e){console.error('directPhotoUpload',e);return (String(e&&e.message||e).slice(0,80))+' · 请稍后再试'}
@@ -5217,7 +5217,7 @@ function openTradePanel(presetKey,tab){
   const st={tab:tab||'make',outKey:presetKey||null,token:'',query:null,inKey:null,myRows:null,busy:false};
   mask.onclick=e=>{if(e.target===mask)mask.remove()};
   const H=(t)=>`<div style="padding:12px 14px;background:linear-gradient(180deg,#a1342a,#8c2b22);color:#fff;display:flex;justify-content:space-between;align-items:center;font:800 16px var(--kai)"><span>🔄 换卡</span><button id="__trClose" style="border:0;background:none;color:#fff;font-size:22px;line-height:1;cursor:pointer">×</button></div>`;
-  const TABS=`<div style="display:flex;gap:5px;padding:10px 12px 0">
+  const TABS=()=>`<div style="display:flex;gap:5px;padding:10px 12px 0">
     ${[['make','发起换卡'],['accept','接受换卡'],['mine','我的换卡']].map(([k,n])=>`<button data-tab="${k}" style="flex:1;padding:8px 4px;border:0;border-radius:9px 9px 0 0;font:800 12px var(--kai);cursor:pointer;background:${st.tab===k?'#fffdf6':'#e3d4b6'};color:${st.tab===k?'#8c2b22':'#8a6a3a'}">${n}</button>`).join('')}
   </div>`;
   const btn=(id,txt,dis)=>`<button id="${id}" ${dis?'disabled':''} style="width:100%;padding:11px;border:0;border-radius:10px;font:800 14px var(--kai);color:#3a2500;background:linear-gradient(180deg,#f0d68c,#d3a23e);cursor:${dis?'default':'pointer'}">${txt}</button>`;
@@ -5288,10 +5288,11 @@ function openTradePanel(presetKey,tab){
           ${isMine&&r.status==='done'?'<div style="font:10px var(--kai);color:#2e7d4f;margin-top:4px">✓ 已到账</div>':''}
         </div>`}).join('')+'</div>';
     }
-    box.innerHTML=H()+TABS+`<div style="flex:1;overflow:auto;display:flex;flex-direction:column">${body}</div>`;
+    box.innerHTML=H()+TABS()+`<div style="flex:1;overflow:auto;display:flex;flex-direction:column">${body}</div>`;
     box.querySelector('#__trClose').onclick=()=>mask.remove();
     box.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
       st.tab=b.getAttribute('data-tab');
+      tabHi(box,st.tab);
       if(st.tab==='mine')loadMine();else render();
     });
     const bind=(id,fn)=>{const el=document.getElementById(id);if(el)el.onclick=fn};
@@ -5367,6 +5368,18 @@ function openTradePanel(presetKey,tab){
    ============================================================ */
 const MJR_SR={SR:1,SSR:1,UR:1,X:1,ZR:1,H:1,SH:1,SX:1};
 /* 通用拓扑：mask + 原游戏配色的 box；返回 {mask,box,setBody,H} */
+/* v12.103 tab 点击立即高亮。
+   「我的挂单 / 我的投入」这类 tab 切过去要联网拉数据，拉回来之前不重绘，
+   选中态就一直停在原来那个按钮上 —— 表现就是「点了上面那个没反应」。
+   这里在点击的同一帧先把颜色改掉，异步数据回来再整体重绘。 */
+function tabHi(box,cur){
+  if(!box)return;
+  box.querySelectorAll('[data-tab]').forEach(x=>{
+    const on=x.getAttribute('data-tab')===cur;
+    x.style.background=on?'#fffdf6':'#e3d4b6';
+    x.style.color=on?'#8c2b22':'#8a6a3a';
+  });
+}
 function _swapShell(title,icon){
   let mask=document.getElementById('__swapUI');if(mask)mask.remove();
   mask=document.createElement('div');mask.id='__swapUI';
@@ -5399,7 +5412,7 @@ function openMjrPanel(){
   if(!cloud){toast('念招换需要联网，请检查网络');return}
   const {mask,box,H}=_swapShell('念招换','🎭');
   const st={tab:'put',pick:null,busy:false,mine:null,last:null};
-  const TABS=`<div style="display:flex;gap:5px;padding:10px 12px 0">
+  const TABS=()=>`<div style="display:flex;gap:5px;padding:10px 12px 0">
     ${[['put','投入卡牌'],['mine','我的投入']].map(([k,n])=>`<button data-tab="${k}" style="flex:1;padding:8px 4px;border:0;border-radius:9px 9px 0 0;font:800 12px var(--kai);cursor:pointer;background:${st.tab===k?'#fffdf6':'#e3d4b6'};color:${st.tab===k?'#8c2b22':'#8a6a3a'}">${n}</button>`).join('')}
   </div>`;
   const render=()=>{
@@ -5429,9 +5442,9 @@ function openMjrPanel(){
           ${r.status==='waiting'?`<button data-mcancel="${r.id}" style="padding:6px 12px;border:1px solid #c99;border-radius:8px;background:#fff;color:#b8503a;font:12px var(--kai);cursor:pointer">撤回这张</button>`:''}
         </div>`}).join('')+'</div>';
     }
-    box.innerHTML=H+TABS+`<div style="flex:1;overflow:auto;display:flex;flex-direction:column">${body}</div>`;
+    box.innerHTML=H+TABS()+`<div style="flex:1;overflow:auto;display:flex;flex-direction:column">${body}</div>`;
     box.querySelector('#__swClose').onclick=()=>mask.remove();
-    box.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{st.tab=b.getAttribute('data-tab');if(st.tab==='mine')loadMine();else render()});
+    box.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{st.tab=b.getAttribute('data-tab');tabHi(box,st.tab);if(st.tab==='mine')loadMine();else render()});
     const bind=(id,fn)=>{const el=document.getElementById(id);if(el)el.onclick=fn};
     bind('__mjrPick',()=>openTradePick(k=>{st.pick=k;st.last=null;render()},true));
     bind('__mjrPut',mjrPut);
@@ -5473,7 +5486,7 @@ function openHallPanel(wantKey){
   if(!cloud){toast('换卡大厅需要联网，请检查网络');return}
   const {mask,box,H}=_swapShell('换卡大厅','🏛');
   const st={tab:wantKey?'hang':'list',list:null,mine:null,pick:null,wantKey:wantKey||'',busy:false,rows:[]};
-  const TABS=`<div style="display:flex;gap:5px;padding:10px 12px 0">
+  const TABS=()=>`<div style="display:flex;gap:5px;padding:10px 12px 0">
     ${[['list','大厅挂单'],['hang','我要挂卡'],['mine','我的挂单']].map(([k,n])=>`<button data-tab="${k}" style="flex:1;padding:8px 3px;border:0;border-radius:9px 9px 0 0;font:800 12px var(--kai);cursor:pointer;background:${st.tab===k?'#fffdf6':'#e3d4b6'};color:${st.tab===k?'#8c2b22':'#8a6a3a'}">${n}</button>`).join('')}
   </div>`;
   const render=()=>{
@@ -5522,10 +5535,11 @@ function openHallPanel(wantKey){
         if(r.status==='open')h+=`<button data-hcancel="${r.id}" style="margin-top:7px;padding:6px 12px;border:1px solid #c99;border-radius:8px;background:#fff;color:#b8503a;font:12px var(--kai);cursor:pointer">下架</button>`;
         return h+'</div>'}).join('')+'</div>';
     }
-    box.innerHTML=H+TABS+`<div style="flex:1;overflow:auto;display:flex;flex-direction:column">${body}</div>`;
+    box.innerHTML=H+TABS()+`<div style="flex:1;overflow:auto;display:flex;flex-direction:column">${body}</div>`;
     box.querySelector('#__swClose').onclick=()=>mask.remove();
     box.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
       st.tab=b.getAttribute('data-tab');
+      tabHi(box,st.tab);
       if(st.tab==='list')loadList();else if(st.tab==='mine')loadMine();else render();
     });
     const bind=(id,fn)=>{const el=document.getElementById(id);if(el)el.onclick=fn};
@@ -6107,24 +6121,24 @@ $('fixSubmit').onclick=async()=>{
     return '';
   };
   fixBusy=true;_btn.disabled=true;_btn.textContent='提交中…';
-  /* v12.16 照片直发不进审核台：纯上传照片（ty=photo 且没写文字问题）只写 status=pass 的直发图，
-     不再写 pending 勘误——作者审核台不再收到这类"传照片"通知，玩家上传即全站可见（约1秒）。
-     只有真正带文字勘误/改级/删除/谱系等问题才进审核台。照片仍可被作者全站下架（拉黑 hash）。 */
+  /* v12.104 照片一律进审核台（撤销 v12.16 的「直发即上线」）：纯照片上传也只投一条 pending，
+     作者在「用户上传」板块点「通过」后才全站可见。带文字勘误附的照片同样不再直写图集，
+     随勘误一起等作者在审核台点「采用照片」，避免任何照片绕过人工审核。 */
   const photoOnly=fixState.type==='photo'&&!msg;
   try{
     let photoErr='';
     if(photoOnly){
-      /* 纯照片：只直发，不投递 pending 勘误 */
+      /* 纯照片：写一条 pending（payload.direct=true 让它在「用户上传」栏出现） */
       photoErr=await direct();
       outbox();
     }else{
       await cloudInsert('corr',fixState.card.key,payload);
       outbox();
-      photoErr=await direct();
+      /* v12.104 带文字勘误附的照片不再直发图集 */
     }
     $('fixSheet').classList.remove('on');
     if(photoOnly&&!photoErr){
-      showDone('照片已全站上线','全站玩家约1秒后即可看到 · 无需审核 · 作者仍可下架');
+      showDone('照片已送审核台','作者核对后才会放上全站 · 不合规的会被下架');
       try{renderDetail()}catch(e){}
     }else if(photoOnly&&photoErr){
       /* v12.53 根因修复：旧文案谎称「已送作者审核台、不丢」，但人工通道 cloudInsert 也因
@@ -6136,7 +6150,7 @@ $('fixSubmit').onclick=async()=>{
           ?'当前未连上云端，照片已完整保存在本机，联网后会自动补传到全站，不会丢。'
           :'当前未连上云端，本机存储也失败，请检查浏览器存储权限后重试。'));
     }else if(fixState.img&&!photoErr){
-      showDone('照片已全站上线','全站玩家打开这张卡即可看到 · 作者审核后可下架');
+      showDone('勘误与照片已送达审核台','作者通过后全站更新 · 照片由作者采用后才上图');
       try{renderDetail()}catch(e){}
     }else if(fixState.img&&photoErr){
       showDone(queuedPhoto?'勘误已送达 · 照片待联网上传':'勘误已送达 · 照片上传失败',
@@ -8628,7 +8642,9 @@ let ovSelRare='R';
 function ovInp(id,label,val,ph){
   return `<div style="margin:8px 0"><label style="font-size:11px;color:#7a6a50;font-family:var(--kai)">${label}</label><input type="text" class="akey" id="${id}" value="${ovEsc(val)}" placeholder="${ovEsc(ph||'')}" style="margin-top:3px"></div>`;
 }
+let ovDupOk=false;/* v12.104 同名新建确认：同一次编辑里已确认过就不再重复弹窗 */
 function ovEdit(r){
+  ovDupOk=false;
   const d=r.payload||{};
   const isAdd=r.kind==='add';
   const key=d.t||'';
@@ -8916,6 +8932,21 @@ function ovEdit(r){
       const nm=(ty==='duo'||ty==='master')?[row.a||cur.a,row.b||cur.b].filter(Boolean).join('·'):(row.n||cur.n||'');
       const targetKey=(ty==='actor'||ty==='duo'||ty==='master')?ty+':'+nm:'';
       const exist=forceNew?null:(targetKey?ALL.find(x=>x.key===targetKey):null);
+      /* v12.104 重名根因修复：作者在「直接新建卡」里上新一位重名演员时，这条 r 既没有 id、
+         也没有 dupnew 标记，旧逻辑会静默命中同名旧卡 → isUpdate=true → 简介/照片/师承全部写到
+         那位重名的旧人身上。现在必须先问一句：新建一张独立的同名卡，还是改现有那张。
+         观众申卡（r.id 存在）不弹——dupnew 已由观众确认，或本来就该更新，保持原行为。 */
+      if(exist&&!r.id&&!ovDupOk){
+        const dupList=ALL.filter(x=>x.key===targetKey||((x.name||'')===nm)||
+          (x.type==='duo'&&String(x.name||'').split('·').includes(nm)));
+        askDupNew(nm,dupList.length?dupList:[exist],
+          /* 新增一张独立卡：dupnew 写进 payload，重发后 applyOverrides 会建成 actor:名字#id */
+          ()=>{ovDupOk=true;d.dupnew=1;try{$('ovGo').click()}catch(e){}},
+          /* 是同一个人：不在这里替他发布更新，只提示他去「实时改动」改现有那张，
+             避免一次误点就把新填的资料盖掉旧人 */
+          ()=>{toast('已取消发布 · 请到「实时改动」里点开「'+nm+'」现有那张改');});
+        return;
+      }
       if(exist){pubKind=ty;pubOkey=exist.key;isUpdate=true}
       else{pubKind='add';pubOkey=''}
     }else{pubKind=ty;pubOkey=key}
@@ -8950,7 +8981,10 @@ function ovEdit(r){
          同类竞争的已定格记录自动降回待定（打擂台） */
       let linMsg='';
       if(ty==='actor'&&ovOps.length){
-        const child='actor:'+(row.n||cur.n||'');
+        const _cnm=row.n||cur.n||'';
+        /* v12.104 同名新卡的师承必须挂到带编号的新 key（actor:名字#记录号），
+           否则又会写到同名的旧人身上——这是重名串卡的第二个出口。 */
+        const child=(pubKind==='add'&&forceNew&&ovId)?('actor:'+_cnm+'#'+ovId):('actor:'+_cnm);
         const done=[],fail=[];
         for(const o of ovOps){
           const rel=OV_LIN_MODE[o.mode]||'shicheng';
@@ -9380,16 +9414,37 @@ async function teamLoad(){
   }catch(e){if(ml)ml.innerHTML='<div class="anote">留言加载失败：'+String(e&&e.message||e).slice(0,30)+'</div>'}
 }
 function aUpMore(){aUpLoad(false)}
+/* v12.104 照片改全审后，待审会一批批堆起来，给作者一个「已加载范围内一键通过」的出口。
+   只处理当前已加载的行（分页每批 60），不猜未加载的数据，避免一次误放几百张。 */
+async function aUpPassAll(){
+  const ids=aUpRows.filter(o=>o.status==='pending').map(o=>o.id);
+  if(!ids.length){toast('当前已加载的照片里没有待审的');return}
+  if(!confirm('确认通过当前已加载的 '+ids.length+' 张待审照片？\n通过后全站立即显示。'))return;
+  const btn=$('aUpPassAll');
+  if(btn){btn.disabled=true;btn.textContent='通过中… 0/'+ids.length}
+  let ok=0,fail=0;
+  for(const id of ids){
+    try{
+      await window.adminRpc('xs_review_v2',{p_id:id,p_status:'pass'});
+      ok++;const r=aUpRows.find(x=>x.id===id);if(r)r.status='pass';
+      if(btn)btn.textContent='通过中… '+ok+'/'+ids.length;
+    }catch(e){fail++}
+  }
+  if(btn){btn.disabled=false;btn.textContent='全部通过待审'}
+  aUpRender(true);
+  toast('已通过 '+ok+' 张'+(fail?' · 失败 '+fail+' 张':''));
+}
 function aUpRender(force){
   const all=aUpRows;
   /* v12.46 用户上传栏搜索：按上传者/卡名/编号过滤已加载的照片 */
   const q=(aUpQ||'').toLowerCase().trim();
   const rows=q?all.filter(o=>((o.name||'')+' '+(o.okey||'')+' '+'#'+o.id).toLowerCase().includes(q)):all;
   const on=rows.filter(o=>o.status==='pass').length;
+  const pend=rows.filter(o=>o.status==='pending').length;
   const more=all.length<aUpTotal;
   $('aUpStat').innerHTML=q
     ? `<b>匹配 ${all.length}</b> / 共 ${aUpTotal} 张（服务端已按关键词检索）`
-    : `<b>生效 ${on}</b> / 共 ${aUpTotal} 张（已显示 ${all.length}）`;
+    : `<b>待审 ${pend}</b><b>生效 ${on}</b> / 共 ${aUpTotal} 张（已显示 ${all.length}）`;
   const box=$('aUpList');
   /* v12.33 增量渲染：加载更多只追加新卡片，已加载的图片不重绘、不重新请求。force=true 用于状态切换后重建。 */
   const oldMore=box.querySelector('#aUpMoreBtn');if(oldMore)oldMore.remove();
@@ -9402,22 +9457,25 @@ function aUpRender(force){
   const slice=rows.slice(aUpRenderedCount);
   slice.forEach(o=>{
     const live=o.status==='pass';
+    const pend=o.status==='pending';
     const card=document.createElement('div');card.className='aUpCard'+(live?'':' off');
     /* v12.33 修复：必须带 data-fid，upImgLoad 靠它取 id 调 xs_review_img_v3 取图；
-       旧版漏写此属性导致所有照片只有 alt 文字（破图）。onerror 兜底显示"图片暂不可用"。 */
+       旧版漏写此属性导致所有照片只有 alt 文字（破图）。onerror 兜底显示"图片暂不可用"。
+       v12.104 照片改待审后这里要三态：待审 / 生效中 / 已下架，按钮对应 通过 / 下架 / 恢复。 */
     card.innerHTML=`<img data-fid="${o.id}" alt="${ovEsc(o.name||'')}" style="min-height:90px;background:#eee6d2" loading="lazy">
-      <div class="upMeta">${ovEsc(o.name||o.okey)}${o.msg?`<div class="upT">${ovEsc(String(o.msg).slice(0,30))}</div>`:''}<div class="upT">#${o.id} · ${live?'生效中':'已下架'}</div></div>
-      <div class="upActs"><button data-act="tg">${live?'下架':'恢复'}</button></div>`;
+      <div class="upMeta">${ovEsc(o.name||o.okey)}${o.msg?`<div class="upT">${ovEsc(String(o.msg).slice(0,30))}</div>`:''}<div class="upT">#${o.id} · ${pend?'待审':live?'生效中':'已下架'}</div></div>
+      <div class="upActs"><button data-act="tg"${pend?' style="background:#d9a63c;color:#2a1a00;font-weight:800"':''}>${pend?'通过':live?'下架':'恢复'}</button></div>`;
     const im=card.querySelector('img');
     im.onerror=()=>{im.dataset.done='3';im.alt='图片暂不可用';im.style.opacity='.5'};
     if(o.has_img===false)im.style.display='none';
     else if(io)io.observe(im);else upImgLoad(im);
     card.querySelector('[data-act="tg"]').onclick=async e=>{
       const b=e.currentTarget;b.disabled=true;
+      const next=pend?'pass':(live?'rej':'pass');
       try{
-        await window.adminRpc('xs_review_v2',{p_id:o.id,p_status:live?'rej':'pass'});
-        o.status=live?'rej':'pass';aUpRender(true);
-        toast(live?'已下架 · 全站不再显示':'已恢复 · 全站重新显示');
+        await window.adminRpc('xs_review_v2',{p_id:o.id,p_status:next});
+        o.status=next;aUpRender(true);
+        toast(pend?'已通过 · 全站显示':live?'已下架 · 全站不再显示':'已恢复 · 全站重新显示');
       }catch(err){b.disabled=false;toast('操作失败：'+((err&&err.message)||'网络异常'))}
     };
     grid.appendChild(card);
@@ -9428,6 +9486,7 @@ function aUpRender(force){
 }
 function aUpInit(){
   const btn=$('aUpLoad');if(btn)btn.onclick=aUpLoad;
+  const pa=$('aUpPassAll');if(pa)pa.onclick=aUpPassAll;
   /* v12.46 用户上传栏搜索框 */
   const si=$('aUpSearch');
   if(si){let t=null;si.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{aUpQ=si.value.trim();aUpLoad(true)},320)}}
