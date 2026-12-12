@@ -2534,7 +2534,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261212h';
+const XS_VER='20261212i';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -8652,6 +8652,12 @@ function ovEdit(r){
   if(!isAdd&&!c){toast('找不到目标卡：'+(key||'?')+'（可能已被下架或改名）');return}
   const addTy=(d.ty||'actor');
   const ty=isAdd?addTy:c.type;
+  /* v12.105 水穴群口卡（sx）/神卡（SH）不走这套覆盖通道：云端 kind 白名单里没有它们，
+     改完点发布只会收到一个失败提示，看起来就像"发不出去、只能点清除"。这里直接说清。 */
+  if(['actor','duo','master','spring','history','work','region'].indexOf(ty)<0){
+    toast('这张是'+(ty==='sx'?'水穴群口卡':ty==='SH'?'神卡':('「'+ty+'」类型卡'))+'，不支持在这里改内容');
+    return;
+  }
   let cur={};
   if(c){
     cur={actor:{n:c.data[0],era:c.data[1],rare:c.data[2],region:c.data[3],org:c.data[4],desc:c.data[5],img:c.data[6]||''},
@@ -8671,6 +8677,14 @@ function ovEdit(r){
     ${isAdd&&d.rare?`<div class="anote" style="margin:6px 0">⭐ 观众建议评级：<b>${ovEsc(d.rare)}</b>（下方稀有度已按建议预选，觉得不合理直接改，改完点发布才上线）</div>`:''}`;
   if(c)html+=`<div class="anote" style="margin:6px 0">当前：${ovEsc(c.name)}（${c.rare}）· key ${ovEsc(c.key)}</div>`;
   if(isAdd){
+    /* v12.105 申卡可直接改卡类型：观众/作者常把演员申成作品、把作品申成搭档，
+       过去只能驳回重申，提交者还收不到消息。这里选一下类型，字段跟着换，发布按新类型建卡。
+       只影响这张还没进卡池的申请，不碰任何玩家已持有的卡，无存档风险。 */
+    html+=`<div style="margin:8px 0;padding:8px 9px;background:#f2f6ff;border:1px solid #b9c8e8;border-radius:9px">
+      <label style="font-size:11px;color:#3a4a6a;font-family:var(--kai);font-weight:700">卡类型（申错了直接改，发布按这里建卡）</label>
+      <select id="ov_ty" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #cdbb9c;border-radius:8px;background:#fffdf6;font-size:13px;font-family:var(--kai);color:#3a2f20;margin-top:4px">${Object.keys(TYN).map(k=>`<option value="${k}" ${k===ty?'selected':''}>${TYN[k]}</option>`).join('')}</select>
+      <div class="anote" style="margin:3px 0 0">已填的内容会带过去；立即生效于本次发布，不改动卡池里已有的卡。</div>
+    </div>`;
     if(ty==='actor'){
       /* v9.37 预填申卡人自填的年代/地区/师承团体/标签/介绍，作者核对即可发布 */
       html+=ovInp('ov_n','姓名',d.n||'')+ovInp('ov_era','年代',d.era||'当代')+ovInp('ov_region','地区',d.region||'各地')+ovInp('ov_org','团体/师承',d.org||'青年演员');
@@ -8764,6 +8778,22 @@ function ovEdit(r){
   $('ovBody').innerHTML=html;
   $('ovEditor').style.display='block';
   document.documentElement.style.overflowY='hidden';
+  /* v12.105 切卡类型：把已经填好的字段先收回 payload，再按新类型重开编辑器 —— 换字段不丢内容 */
+  if($('ov_ty'))$('ov_ty').onchange=e=>{
+    const nt=e.target.value;if(nt===ty)return;
+    const snap=Object.assign({},d);
+    ['n','era','region','org','a','b','year','who'].forEach(k=>{const el=$('ov_'+k);if(el&&String(el.value||'').trim())snap[k]=String(el.value).trim()});
+    if($('ov_desc'))snap.msg=$('ov_desc').value;
+    if($('ov_tags')&&$('ov_tags').value.trim())snap.tags=$('ov_tags').value.trim();
+    snap.ty=nt;
+    /* 双人/师徒卡的名字是「甲·乙」拼的，切换时把原名字按分隔符拆给甲/乙，省一次手填 */
+    if(nt==='duo'||nt==='master'){
+      const parts=String(snap.n||'').split('·');
+      if(parts[0]&&!snap.a)snap.a=parts[0];
+      if(parts[1]&&!snap.b)snap.b=parts[1];
+    }
+    ovEdit(Object.assign({},r,{payload:snap}));
+  };
   /* 稀有度 chips */
   const rr=$('ovRareChips');
   OV_RARES.forEach(x=>{
@@ -9012,7 +9042,15 @@ function ovEdit(r){
       ],'✓',vis);
       r._ov=true;
       try{close();aOvLoad();aCloudRender(lastCloudRows)}catch(_){}
-    }catch(e){btn.disabled=false;btn.textContent='发布到全站';toast('发布失败：'+((e&&e.message)||'网络异常'))}
+    }catch(e){
+      btn.disabled=false;btn.textContent='发布到全站';
+      const raw=String((e&&e.message)||'网络异常');
+      /* v12.105 把云端原文翻成人话：过去只弹一句"发布失败"，作者看不出该改什么 */
+      const tip=/bad kind/i.test(raw)?'（这张卡的类型不支持这样改：水穴群口卡、神卡请勿在此改内容）'
+        :/forbidden/i.test(raw)?'（审核口令失效，请刷新页面重新进审核台）'
+        :/duplicate key|violates/i.test(raw)?'（卡号重复，请把名字改一下再发）':'';
+      toast('发布失败：'+raw+tip);
+    }
   };
   $('ovBody').querySelectorAll('input,textarea').forEach(el=>el.addEventListener('input',updPreview));
   rr.querySelectorAll('.fchip').forEach(el=>el.addEventListener('click',()=>setTimeout(updPreview,0)));

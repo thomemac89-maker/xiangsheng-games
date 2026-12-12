@@ -201,7 +201,9 @@
       '</div><div class="rvPrevHint">'+(before&&after?'改哪个字段，右边卡面就跟着变':'编辑后实时预览')+'</div></div>';
   }
   function cardHtml(r){
-    const p=r.payload||{},d=mergeDraft(r),isAdd=r.kind==='add',ty=isAdd?(p.ty||'actor'):(p.ty||'data');
+    /* v12.105 申卡的卡类型以草稿里的 ty 为准（审核时可以直接把误申的「作品」改成「演员」），
+       只有草稿没写类型时才回落到申请原文的类型。 */
+    const p=r.payload||{},d=mergeDraft(r),isAdd=r.kind==='add',ty=isAdd?((d.row&&d.row.ty)||p.ty||'actor'):(p.ty||'data');
     const card=isAdd?null:findCard(p),cur=cardFields(card);
     /* v12.36 修复：curName 原声明在 if(compact) 块内，却被块外的返回模板引用，
        块级作用域跨不出去 → 每条勘误渲染都抛 ReferenceError（curName is not defined），
@@ -213,8 +215,21 @@
     /* 图鉴式卡面预览：直接摆真实卡，改动实时反映（不再只是纯文本表格） */
     let curBox=ty==='photo'?'':previewPair(r,d,isAdd,ty);
     let editor='';
+    /* v12.105 申卡「卡类型」可直接改：观众/作者常把演员申成作品、把作品申成搭档，
+       过去只能驳回重申（用户还收不到消息）。现在在草稿里改 ty，发布时按新类型建卡。
+       改类型只影响这张还没进卡池的申请，不涉及任何玩家已持有的卡，无存档风险。 */
     if(isAdd){
-      editor=field('姓名','n',d.row.n)+'<label style="display:block;font-size:11px;color:#7a6a50;margin:7px 0 3px">评级</label>'+rareSel('rare',d.row.rare)+field('年代','era',d.row.era)+field('地区','region',d.row.region)+field('所属团体（每行一个）','orgs',(d.row.orgs||[]).join('\n'),true)+field('标签','tags',d.row.tags)+field('介绍','desc',d.row.desc,true);
+      const tySel='<label style="display:block;font-size:11px;color:#7a6a50;margin:7px 0 3px">卡类型（申错了直接改，发布按这里建卡）</label>'+
+        '<select data-field="ty" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #cdbb9c;border-radius:8px;background:#fffdf6;font:13px var(--kai)">'+
+        Object.keys(types).map(k=>'<option value="'+k+'" '+(k===ty?'selected':'')+'>'+types[k]+'卡</option>').join('')+'</select>';
+      const rareRow='<label style="display:block;font-size:11px;color:#7a6a50;margin:7px 0 3px">评级</label>'+rareSel('rare',d.row.rare);
+      const descRow=field('介绍','desc',d.row.desc,true);
+      if(ty==='actor')editor=tySel+field('姓名','n',d.row.n)+rareRow+field('年代','era',d.row.era)+field('地区','region',d.row.region)+field('所属团体（每行一个）','orgs',(d.row.orgs||[]).join('\n'),true)+field('标签','tags',d.row.tags)+descRow;
+      else if(ty==='duo'||ty==='master')editor=tySel+field(ty==='duo'?'甲':'师父','a',d.row.a)+field(ty==='duo'?'乙':'徒弟','b',d.row.b)+rareRow+descRow;
+      else if(ty==='work')editor=tySel+field('作品名','n',d.row.n)+field('表演者','who',d.row.who)+rareRow+descRow;
+      else if(ty==='spring')editor=tySel+field('年份','year',d.row.year)+field('节目名','n',d.row.n)+field('表演者','who',d.row.who)+rareRow;
+      else if(ty==='history')editor=tySel+field('年代','year',d.row.year)+field('事件名','n',d.row.n)+rareRow+descRow;
+      else editor=tySel+field('地区名','n',d.row.n)+field('分类标签','tag',d.row.tag)+rareRow+descRow;
     }else if(ty==='rare')editor='<label style="display:block;font-size:11px;color:#7a6a50;margin:7px 0 3px">发布评级</label>'+rareSel('rare',d.row.rare)+field('标签','tags',d.row.tags);
     else if(ty==='lin')editor='<div class="anote" style="margin:8px 0">该申请发布后写入待审师承，不会直接定格。</div>';
     else if(ty==='photo')editor='<div class="anote" style="margin:8px 0;background:#fff6e8;border:1px dashed #cdbb9c;padding:9px 11px;border-radius:8px">这是一张观众上传的照片（直传通道未成功，已转人工）。<b>通过</b>即全站上线，<b>驳回</b>则不再显示。</div>';
@@ -291,7 +306,7 @@
       if(el.classList.contains('rvOpen'))fb.textContent='收起细审 ▴';
       fb.onclick=()=>{const open=el.classList.toggle('rvOpen');open?state.compactOpen.add(r.id):state.compactOpen.delete(r.id);fb.textContent=open?'收起细审 ▴':'展开细审 ▾'};
     }
-    const p0=r.payload||{},isAdd0=r.kind==='add',ty0=isAdd0?(p0.ty||'actor'):(p0.ty||'data');
+    const p0=r.payload||{},isAdd0=r.kind==='add',ty0=isAdd0?((d.row&&d.row.ty)||p0.ty||'actor'):(p0.ty||'data');
     let prevT=null;
     /* 编辑后重画「改后卡面」：防抖 220ms，避免每敲一个字都重载图片 */
     const refreshPrev=()=>{clearTimeout(prevT);prevT=setTimeout(()=>{const box=el.querySelector('.rvPrev');if(!box)return;const html=previewPair(r,d,isAdd0,ty0);if(html)box.outerHTML=html},220)};
@@ -301,7 +316,11 @@
       if(!dt){dt=document.createElement('span');dt.className='rvDirty';const top=el.querySelector('.rvHeadTop');if(top)top.appendChild(dt)}
       dt.className='rvDirty '+(d.action==='pass'?'pass':'rej');
       dt.textContent=(d.action==='pass'?'已选通过':'已选驳回')+' · 未发布'};
-    el.querySelectorAll('[data-field]').forEach(inp=>{const ev=()=>{const k=inp.dataset.field;if(k==='note')d.note=inp.value;else if(k==='orgs')d.row.orgs=inp.value.split(/[\n，,;；]+/).map(s=>s.trim()).filter(Boolean);else d.row[k]=inp.value;if(d.action)marksDirty();refreshPrev();schedule(r)};inp.oninput=ev;if(inp.tagName==='SELECT')inp.onchange=ev});
+    el.querySelectorAll('[data-field]').forEach(inp=>{const ev=()=>{const k=inp.dataset.field;if(k==='note')d.note=inp.value;else if(k==='orgs')d.row.orgs=inp.value.split(/[\n，,;；]+/).map(s=>s.trim()).filter(Boolean);else d.row[k]=inp.value;if(d.action)marksDirty();
+      /* v12.105 切卡类型：字段结构整体变了（姓名/甲乙/作品名…互不相同），必须重绘这张卡。
+         草稿里已填的名字与介绍跟着 row 一起带过去，不用重填。 */
+      if(k==='ty'){clearTimeout(state.timers[r.id]);try{saveDraft(r,true).then(()=>{try{render()}catch(e){}})}catch(e){try{render()}catch(_){}}return}
+      refreshPrev();schedule(r)};inp.oninput=ev;if(inp.tagName==='SELECT')inp.onchange=ev});
     /* 巾帼包：勾选即写入「女相声演员」标签，取消即移除 */
     const fem=el.querySelector('.rv-fem');
     if(fem)fem.onchange=()=>{
@@ -337,6 +356,7 @@
       if(a==='onepass'||a==='onerej'){
         const want=a==='onepass'?'pass':'rej';
         if(want==='rej'&&!confirm('确认驳回这条申请？'))return;
+        if(want==='pass'){const pb=draftProblem(r,d);if(pb){toast('还不能发布：'+pb);return}}
         d.action=want;b.disabled=true;const old=b.textContent;b.textContent='发布中…';
         try{
           await saveDraft(r,true);
@@ -349,8 +369,12 @@
             const why=[];
             if(res&&res.skipped)why.push('云端跳过 '+res.skipped+' 条（状态已处理或草稿缺失）');
             if(res&&res.stale)why.push('版本冲突 '+res.stale+' 条（#'+(res.stale_ids||[]).join(',#')+'）');
+            if(res&&res.bad)why.push('类型或卡号无法识别 '+res.bad+' 条（#'+(res.bad_ids||[]).join(',#')+'）');
             const cf=document.getElementById('reviewConflict');
-            if(cf){cf.textContent='发布未生效：实际 0 条。'+(why.join('；')||'云端未写入任何卡面改动')+'；请在「申卡 / 勘误」页用统一发布重试。';cf.style.cssText='color:#fff;background:#b8281e;padding:9px 11px;border-radius:9px;margin-top:8px;font:700 12px var(--kai)';cf.scrollIntoView({block:'center'})}
+            const hint=(res&&res.bad)?'；请把「卡类型」改对，或是在「实时改动」里核对卡号（水穴群口卡、神卡不支持改）'
+              :(res&&res.stale)?'；已按最新版本重发仍冲突，请刷新页面后再试一次'
+              :'；请在「申卡 / 勘误」页用统一发布重试';
+            if(cf){cf.textContent='发布未生效：实际 0 条。'+(why.join('；')||'云端未写入任何卡面改动')+hint;cf.style.cssText='color:#fff;background:#b8281e;padding:9px 11px;border-radius:9px;margin-top:8px;font:700 12px var(--kai)';cf.scrollIntoView({block:'center'})}
             toast('发布未生效，实际 0 条');
           }
           await window.reviewLoad()
@@ -378,7 +402,7 @@
       /* 清除：移出审核列表，但不删除提交记录、不撤销已上线卡面/照片。
          旧版只删草稿，申请仍留在列表，所以看起来像「点了没用」。 */
       if(a==='clear'){
-        if(!confirm('清除这条审核记录？\n\n只会移出审核列表，不删除原始记录，也不会撤销已经上线的卡面或照片。'))return;
+        if(!confirm('清除这条审核记录？\n\n只移出审核列表，不删原始记录，也不撤销已上线的卡面或照片。\n\n注意：清除 ≠ 驳回。清除后提交者永远收不到结果通知。\n要让对方知道结果，请用「驳回并加入发布」（可写留言），或改好内容后「通过」。'))return;
         b.disabled=true;const oldClear=b.textContent;b.textContent='清除中…';
         try{
           const res=await adminRpc('xs_review_ignore_v2',{p_fb_id:r.id});
@@ -729,11 +753,26 @@
       if(window.XS_LIN_SYNC)XS_LIN_SYNC.notify('review-lineage-save');
     }catch(e){b.disabled=false;b.textContent='保存并同步总谱';toast('保存失败：'+(e.message||e))}
   }
+  /* v12.105 发布前校验：改了卡类型后必填项变了（演员要名字、搭档要甲乙、作品要作品名）。
+     旧流程缺字段也能发布，云端 applyOverrides 直接静默跳过 —— 审核员以为发出去了，全站没有。
+     现在在这里拦住并说清缺什么。 */
+  function draftProblem(r,d){
+    if(!r||r.kind!=='add'||!d)return '';
+    const ty=(d.row&&d.row.ty)||'actor',row=d.row||{};
+    if(ty==='duo'||ty==='master'){
+      if(!String(row.a||'').trim()||!String(row.b||'').trim())return ty==='duo'?'搭档卡甲、乙都要填':'师徒卡师父、徒弟都要填';
+      return '';
+    }
+    if(!String(row.n||'').trim())return ty==='work'?'请填作品名':ty==='spring'?'请填节目名':ty==='history'?'请填事件名':ty==='region'?'请填地区名':'请填姓名';
+    return '';
+  }
   async function publishSelected(){
     if(state.busy)return;
     /* v12.29 申卡 + 勘误统一发布；照片/师承走独立通道不进这里 */
     let ids=[...state.selected].filter(id=>{const r=state.rows.find(x=>x.id===id);const d=state.drafts[id];const ty=(r&&r.payload&&r.payload.ty)||'';return r&&ty!=='photo'&&ty!=='lin'&&r.status==='pending'&&d&&d.action});
     if(!ids.length)return toast('请先勾选待审且已选通过/驳回的申卡或勘误');
+    const prob=ids.map(id=>{const r=state.rows.find(x=>x.id===id),d=state.drafts[id];return {id,r,d,p:draftProblem(r,d)}}).filter(x=>x.p);
+    if(prob.length)return toast('有 '+prob.length+' 条缺必填项（#'+prob.map(x=>x.id).join('、#')+'）：'+prob[0].p+'，补完再发布');
     if(!confirm('即将发布 '+ids.length+' 条申请（已生效项自动跳过）。是否继续？'))return;
     state.busy=true;const b=document.getElementById('reviewPublish');b.disabled=true;b.textContent='发布中…';
     try{
@@ -750,6 +789,8 @@
       let msg='已发布 '+(res&&res.published||0)+' 条';
       if(res&&res.skipped)msg+='；跳过 '+res.skipped+' 条已处理';
       if(res&&res.stale)msg+='；'+res.stale+' 条因源已变更未发（#'+(res.stale_ids||[]).join(',#')+'）';
+      if(res&&res.bad)msg+='；'+res.bad+' 条类型/卡号无法识别（#'+(res.bad_ids||[]).join(',#')+'）';
+      if(res&&res.bad){const cf=document.getElementById('reviewConflict');if(cf){cf.textContent='有 '+res.bad+' 条没能写进卡池：卡号不在正常格式（#'+(res.bad_ids||[]).join(',#')+'）。水穴群口卡与神卡不支持在这里改，其余请在「实时改动」里核对卡号。';cf.style.cssText='color:#fff;background:#b8281e;padding:9px 11px;border-radius:9px;margin-top:8px;font:700 12px var(--kai)'}}
       toast(msg+'；云端备份已完成');
       state.selected.clear();await window.reviewLoad();await aOvLoad();
     }catch(e){const cf=document.getElementById('reviewConflict');if(cf){cf.textContent='发布失败：'+(e.message||e);cf.style.cssText='color:#fff;background:#b8281e;padding:9px 11px;border-radius:9px;margin-top:8px;font:700 12px var(--kai)';cf.scrollIntoView({block:'center'})}toast('发布失败：'+(e.message||e))}finally{state.busy=false;b.disabled=false;updatePublishCount()}
