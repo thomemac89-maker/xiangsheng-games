@@ -1740,6 +1740,69 @@ body.adminMode #adminRoot{display:block;position:relative;z-index:5}
 .cavPack .cpBtn{margin-top:10px;width:100%;padding:7px 0;border:0;border-radius:9px;background:linear-gradient(180deg,#f6d67a,#c9963c);color:#3a2500;font:800 11px var(--kai);cursor:pointer;position:relative}
 .cavPack .cpBtn:disabled{background:#8888;color:#333;cursor:not-allowed}
 .cavPack .cpHint{font:9px/1.5 var(--kai);color:#ffffff99;text-align:center;margin-top:5px;position:relative}
+/* ===== v12.108 搭档秘境 =====
+   半卡：黑白、只取半幅、撕裂边。刻意不做成「整张的一半」——两半是两张独立单人照，
+   合璧时不会出现拼接缝。半幅用 clip-path 锯齿实现，不裁图片本身。 */
+.pairSec{margin-top:18px}
+.pairGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.dpPool{position:relative;border-radius:14px;overflow:hidden;padding:11px 9px 9px;
+  background:linear-gradient(155deg,#1e1b16,#0b0a08);border:1px solid #ffffff1f;
+  box-shadow:inset 0 0 24px #0008,0 4px 14px -6px #000}
+.dpPool:before{content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 50% 0%,#8a6a2a14,transparent 60%)}
+.dpPool.used{opacity:.68}
+.dpPool .dpNo{font:800 10px var(--kai);color:#8a7a5a;letter-spacing:2px;position:relative}
+.dpPool .dpWord{font:800 14px var(--kai);color:#e8dfc8;margin-top:3px;letter-spacing:1px;position:relative}
+.dpPool .dpMeta{font:9px/1.5 var(--kai);color:#ffffff70;margin-top:2px;min-height:13px;position:relative}
+/* 「已闭」做成一枚压上去的印，不用灰块——灰块看不出「关」这件事，像坏掉的按钮 */
+.dpPool .dpSeal{margin-top:6px;width:100%;padding:6px 0;border-radius:8px;text-align:center;
+  font:800 10px var(--kai);letter-spacing:4px;color:#c96a5a;
+  background:#c96a5a10;border:1px solid #c96a5a40;position:relative}
+.dpPool .dpPreview{width:52px;height:74px;margin:7px auto 5px;border-radius:3px;overflow:hidden;position:relative;background:#111}
+/* 半卡组件是 118×168，塞进 52×74 的格子里必须整体缩放，否则只露出图片左上角（一块灰） */
+.dpPool .dpPreview .halfCard{transform:scale(.441);transform-origin:top left;box-shadow:none;border-radius:0}
+.dpPool .dpPreview .halfCard .hcTag{font-size:19px;bottom:9px}
+.dpPool .dpBtn{margin-top:6px;width:100%;padding:7px 0;border:0;border-radius:9px;background:linear-gradient(180deg,#e8dfc8,#a89b7c);color:#20180a;font:800 11px var(--kai);cursor:pointer}
+.dpPool .dpBtn:disabled{background:#6a6a6a;color:#2a2a2a;cursor:not-allowed}
+.dpPool .dpEmpty{margin-top:6px;width:100%;padding:7px 0;border-radius:9px;background:#ffffff0e;border:1px dashed #ffffff22;color:#ffffff55;font:800 11px var(--kai);text-align:center}
+/* 半张卡面 */
+.halfCard{position:relative;width:118px;height:168px;border-radius:5px;overflow:hidden;background:#0d0d0d;
+  box-shadow:0 6px 22px -6px #000,inset 0 0 30px #000}
+/* 留完整单人影像，不做竖切：切一半只露半个脸，手机上像破图。
+   残的意思靠右上锯齿和底部「半」字，不靠裁脸。 */
+.halfCard .hcImg{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;object-position:center 18%;
+  filter:grayscale(1) contrast(1.18) brightness(.82)}
+/* 残的意思靠撕裂边和底部「半」字，不靠裁脸。a 撕右边、b 撕左边，两张正好相对——
+   这个方向本身就是「补上」的暗示，比任何说明文字都直接。 */
+.halfCard .hcTear{position:absolute;top:0;bottom:0;width:52px;height:auto;z-index:3;display:none}
+/* 撕裂边：半卡的合缝处不做直线，做锯齿，暗示「另一半在别人手里」 */
+.halfCard:after{content:'';position:absolute;top:0;bottom:0;width:9px;
+  background:repeating-linear-gradient(180deg,#0d0d0d 0 6px,#0000 6px 12px);
+  -webkit-mask-image:linear-gradient(90deg,#000,#0000);mask-image:linear-gradient(90deg,#000,#0000)}
+.halfCard.a:after{right:0;transform:scaleX(1)}
+.halfCard.b:after{left:0;transform:scaleX(-1)}
+.halfCard .hcTag{position:absolute;bottom:5px;left:0;right:0;text-align:center;font:800 9px var(--kai);
+  color:#e8dfc8cc;letter-spacing:3px;text-shadow:0 1px 2px #000;z-index:2}
+.halfCard .hcFoil{position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,#ffffff12 50%,transparent 65%);animation:hcFoil 3.6s ease-in-out infinite}
+@keyframes hcFoil{0%,100%{transform:translateX(-30%)}50%{transform:translateX(30%)}}
+/* 搭档板块弹层（取半卡/合璧） */
+.dpMask{position:fixed;inset:0;z-index:186;display:none;align-items:center;justify-content:center;
+  background:#000000d8;backdrop-filter:blur(5px);padding:18px;box-sizing:border-box}
+.dpMask.on{display:flex}
+.dpPanel{width:100%;max-width:340px;box-sizing:border-box;border-radius:18px;padding:20px 16px 14px;position:relative;
+  background:linear-gradient(170deg,#1c1a16,#0c0b09);border:1px solid #6a5a3a55;box-shadow:0 24px 60px -20px #000}
+.dpPanel .dpClose{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;border-radius:50%;
+  background:#ffffff12;color:#e8dfc8;font:20px/1 var(--kai);cursor:pointer}
+.dpPanel .dpT{font:800 15px var(--kai);color:#e8dfc8;letter-spacing:2px;text-align:center}
+.dpPanel .dpSub{font:10px/1.7 var(--kai);color:#a99a7a;text-align:center;margin-top:4px}
+.dpPanel .dpStage{display:flex;justify-content:center;margin:16px 0 10px}
+.dpPanel .dpActs{display:flex;gap:8px;margin-top:8px}
+.dpPanel .dpActs button{flex:1;padding:10px 0;border:0;border-radius:10px;font:800 12px var(--kai);cursor:pointer}
+.dpPanel .dpPri{background:linear-gradient(180deg,#f6d67a,#c9963c);color:#3a2500}
+.dpPanel .dpSec{background:#ffffff14;color:#e8dfc8;border:1px solid #ffffff22!important}
+.dpPanel .dpField{width:100%;padding:10px;border-radius:9px;background:#0a0908;border:1px solid #4a3f2a;
+  color:#e8dfc8;font:14px var(--kai);text-align:center;letter-spacing:3px;margin-top:10px}
+.dpPanel .dpOut{font:11px/1.8 var(--kai);color:#a99a7a;margin-top:10px;text-align:center;word-break:break-all}
 /* SX 稀有度卡面 */
 .set-SX{--rc:#ffe0ec;--rd:#8a0f3c;--chip:linear-gradient(120deg,#8a0f3c,#ff5b9a 50%,#8a0f3c);--chip-ink:#fff}
 .fx-SX{--fx:#e85b8a77;animation:sxbreath 2.4s ease-in-out infinite}
@@ -1926,6 +1989,10 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
         <button id="cavEx1">换 1 杵</button><button id="cavExMax">全换</button></div>
       <div class="cavSec">群口十景 · 卡包（每包1杵 / 25连）</div>
       <div class="cavGrid" id="cavGrid"></div>
+      <!-- v12.108 搭档秘境：全站唯一一处「不写说明」的板块。
+           只有池面（秘藏第几、一池二影），机制靠物自述，不解释怎么玩。 -->
+      <div class="cavSec pairSec">秘 藏 · 对 台</div>
+      <div class="pairGrid" id="pairGrid"></div>
       <div class="cavSec">说明</div>
       <div style="font:11px/1.9 var(--kai);color:#79b894;background:#0e2018;border:1px solid #2a5a42;border-radius:12px;padding:12px">
         · 每包 25 连，必出高稀有保障；本包专属 SX 越抽越易出，不再无止境空抽。<br>
@@ -1934,6 +2001,17 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
         · 秘境可抽到其他各包所有卡；两张神卡不入此池。<br>
         · 杵只通用于秘境，兑换后不可换回蔓，请斟酌。
       </div>
+    </div>
+  </div>
+  <!-- v12.108 搭档秘境弹层：取半卡 / 搭对合璧，两种形态共用 -->
+  <div class="dpMask" id="dpMask">
+    <div class="dpPanel">
+      <button class="dpClose" id="dpClose">×</button>
+      <div class="dpT" id="dpT">秘 藏</div>
+      <div class="dpSub" id="dpSub"></div>
+      <div class="dpStage" id="dpStage"></div>
+      <div id="dpBody"></div>
+      <div class="dpActs" id="dpActs"></div>
     </div>
   </div>
   <div class="openMask" id="openMask">
@@ -2536,7 +2614,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261212j';
+const XS_VER='20261213a';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -2685,6 +2763,19 @@ SX_PACKS.forEach((sp,i)=>{
   const c={type:'sx',data:sp,key:'sx:'+sp.id,name:sp.name,rare:'SX',sxIdx:i,hidden:!!sp.hidden,hardest:!!sp.hardest};
   ALL.push(c);(BY_TYPE.sx=BY_TYPE.sx||[]).push(c);
 });
+/* v12.108 搭档秘境：只有「整卡」进 ALL（半卡在 save.half 里，绝不进卡池——
+   一进 ALL 就会被图鉴判拥有、被榜单计数、被换卡系统当可交易卡倒手）。
+   整卡入图鉴靠 pairIdx 归册；隐藏档 hideUntilOwned：没合璧前图鉴里不占位，不提前暴露。 */
+PAIR_LIST.forEach((pp,i)=>{
+  /* 整卡的照片直接借「同一对搭档」那张 duo 卡的相册：不新增美术资源，
+     也不怕作者后面换图——换 duo 的图，整卡跟着换。albumKey 找不到时才回落到单人照。 */
+  const dk1='duo:'+pp.a+'·'+pp.b,dk2='duo:'+pp.b+'·'+pp.a;
+  const dk=ALL.find(x=>x.key===dk1)?dk1:(ALL.find(x=>x.key===dk2)?dk2:'');
+  const c={type:'pair',data:pp,key:'pair:'+pp.id,name:pp.a+'·'+pp.b,rare:'SX',
+    pairIdx:i,hidden:!!pp.hidden,hideUntilOwned:true,albumKey:dk};
+  ALL.push(c);(BY_TYPE.pair=BY_TYPE.pair||[]).push(c);
+});
+window.PAIR_LIST=PAIR_LIST;
 const TOTAL=ALL.length;
 const AUTHOR_IDX=ACTORS.findIndex(a=>a[0]==='机智的鸡翅');
 const AUTHOR_CARD=AUTHOR_IDX>=0?{type:'actor',data:ACTORS[AUTHOR_IDX],key:'actor:'+ACTORS[AUTHOR_IDX][0],name:ACTORS[AUTHOR_IDX][0],rare:'ZR'}:null;
@@ -2703,6 +2794,12 @@ Object.keys(save.packs).forEach(k=>{if(/^sx\d+$/.test(k))delete save.packs[k]});
 if(save.author10==null)save.author10=false;
 if(save.quick==null)save.quick=false;
 if(save.noPhoto==null)save.noPhoto=false;/* v9.32 无照片模式：只留老先生黑白影像 */
+/* v12.108 搭档秘境两个字段（都不进 save.got）：
+   pairUsed[档]= 'a'|'b' —— 该池已开过、抽到哪一影；池子一旦开过即永闭，不再重开。
+   half[档]    = 'a'|'b' —— 当前还持有的那半张；合璧成功后删除。
+   两个字段分开存：合璧要清掉半卡，但池子必须仍记着已闭，否则又能抽第二次。 */
+if(!save.pairUsed||typeof save.pairUsed!=='object')save.pairUsed={};
+if(!save.half||typeof save.half!=='object')save.half={};
 /* v12.95 存档唯一指纹：跟着存档走，云端靠它阻止「同一份存档复制成两个号」。
    只在没有时生成一次，之后随整包上传，找回存档也会跟着回来。 */
 if(!save.__uid){
@@ -2737,8 +2834,17 @@ if((save.__kiwipe|0)<1){EXCL_KEYS.forEach(k=>{delete save.got[k]});delete save.r
 const _kiCode=Object.keys(REDEEM_CODES).find(c=>REDEEM_CODES[c]===EXCL_KEYS[0]);
 EXCL_KEYS.forEach(k=>{if(save.got[k]&&!save.redeemed[_kiCode])delete save.got[k]});
 /* 图鉴/集齐统一口径：ki 隐藏卡全用户排除，不给它留格子（全卡码只授予所有权，不改展示口径）
-   v9.35 彩蛋神卡：SH 默认不占图鉴栏位；一旦融铸解锁（get>0）才动态加入，并在图鉴尾部出现「神·彩蛋」栏位 */
-function codexAll(){return ALL.filter(c=>(c.rare!=='SH'||(save.got[c.key]||0)>0)&&!EXCL_KEYS.includes(c.key))}
+   v9.35 彩蛋神卡：SH 默认不占图鉴栏位；一旦融铸解锁（get>0）才动态加入，并在图鉴尾部出现「神·彩蛋」栏位
+   v12.108 搭档秘境：整卡未合璧前不进图鉴（hideUntilOwned），否则等于提前把十对的名字和存在摊给玩家看，
+   与「不告诉怎么玩」直接冲突；合璧成功后自动出现，进「对台」一册。 */
+function codexAll(){
+  return ALL.filter(c=>{
+    if(EXCL_KEYS.includes(c.key))return false;
+    if(c.rare==='SH'&&!(save.got[c.key]||0))return false;   /* 神卡：解锁后才占栏位 */
+    if(c.hideUntilOwned&&!(save.got[c.key]||0))return false;/* 搭档整卡：合璧后才出现 */
+    return true;
+  });
+}
 let _persistTimer=null;
 /* v9.26 防吞卡：写档前把磁盘上的旧存档与本标签存档做保守合并。
    多标签同时开时，每个标签都持有一份内存 save，关闭旧标签会用旧快照覆盖新卡；
@@ -2751,6 +2857,19 @@ function _guardMerge(disk){
     if(Array.isArray(disk.blacklist))disk.blacklist.forEach(k=>{
       if(save.blkRm&&save.blkRm[k])return;/* 用户主动解除过的，别再补回来 */
       if((save.blacklist||[]).indexOf(k)<0)save.blacklist.push(k)});
+    /* v12.108 半卡：磁盘上有、本标签没有的多补进来（多标签抽卡不吞半卡）。
+       但合璧销毁过的必须靠墓碑 halfRm 挡住——否则 merge 把半卡补回来，
+       同一档就能反复合璧，白刷整卡。这是这套机制唯一会被钻的洞。 */
+    if(disk.half&&typeof disk.half==='object'){
+      if(!save.half)save.half={};
+      Object.keys(disk.half).forEach(dp=>{
+        if(!save.half[dp]&&!(save.halfRm&&save.halfRm[dp]))save.half[dp]=disk.half[dp]});
+    }
+    /* 池子开过就闭，只增不减：两边任一有记录即为已闭 */
+    if(disk.pairUsed&&typeof disk.pairUsed==='object'){
+      if(!save.pairUsed)save.pairUsed={};
+      Object.keys(disk.pairUsed).forEach(dp=>{if(!save.pairUsed[dp])save.pairUsed[dp]=disk.pairUsed[dp]});
+    }
     /* v9.32 修复「买包不扣蔓」：磁盘只有在确实比内存新（别的标签写过）时才合并 man/draws。
        同一标签消费后磁盘还是旧快照、_t 相同，旧逻辑 max(disk.man,save.man) 会把刚扣的蔓原样加回 →
        连续买包等于白嫖。got 并集与黑名单仍无条件合并，防吞卡能力不变。 */
@@ -3088,6 +3207,8 @@ async function loadOverrides(){
   /* v12.56 云端就绪后静默同步已完成的换卡：发起方下次打开即可收到对方换来的卡。
      只做增量加减+交易id去重，不整包覆盖，安全。失败不影响卡池加载。 */
   setTimeout(()=>{try{syncTradeDeltas(true)}catch(e){}},900);
+  /* v12.108 搭档合璧回执：挂单那一位下次进站时补落整卡（半卡已寄出，人不一定还在页面上） */
+  setTimeout(()=>{try{syncPairDeltas(true)}catch(e){}},1300);
   /* v12.58 卡池 key 快照上报：排行榜「集卡数」只统计现有卡，
      但服务端没有卡表，无法分辨玩家存档里的历史遗留 key。这里把当前卡池 key 名单
      按版本号推一份到云端（同版本只传一次），排行榜用它做白名单过滤。 */
@@ -3103,8 +3224,10 @@ function reportCardKeys(){
     const ver=(typeof XS_VER!=='undefined'?XS_VER:'');
     if(!ver)return;
     const KEY='xs_keys_ver';
-    /* v12.97 上报口径与图鉴/榜单一致：排除神卡(SH)、私藏卡(ki)，同一版本只传一次 */
-    const keys=ALL.filter(c=>c.rare!=='SH'&&c.rare!=='ki'&&!EXCL_KEYS.includes(c.key)).map(c=>c.key).filter(k=>!!k);
+    /* v12.97 上报口径与图鉴/榜单一致：排除神卡(SH)、私藏卡(ki)，同一版本只传一次
+       v12.108 搭档整卡（type=pair）不进白名单：它们是「对台」独立一册，
+       要靠两人合璧才得，若计入分母，所有老玩家的集卡率会被这 11 张凭空压低。 */
+    const keys=ALL.filter(c=>c.rare!=='SH'&&c.rare!=='ki'&&c.type!=='pair'&&!EXCL_KEYS.includes(c.key)).map(c=>c.key).filter(k=>!!k);
     if(keys.length<1500)return;
     /* 版本+数量一起做指纹：审查站删卡/加卡时版本号常常没变，靠数量变化也能触发重传 */
     const stamp=ver+':'+keys.length;
@@ -3648,6 +3771,7 @@ function renderCave(){
     grid.appendChild(div);
   });
   grid.querySelectorAll('[data-cave]').forEach(b=>b.onclick=()=>caveOpen(b.dataset.cave));
+  try{renderPairGrid()}catch(e){}
 }
 function caveExchange(n){
   const can=Math.floor(save.man/CAVE_RATE),real=Math.min(n,can);
@@ -3676,6 +3800,253 @@ function caveOpen(id){
 }
 $('caveEntry').onclick=()=>{renderCave();$('caveApp').classList.add('on')};
 $('cavBack').onclick=()=>{$('caveApp').classList.remove('on')};
+
+/* ================= v12.108 水穴 · 搭档秘境 =================
+   规则（刻意不在界面里解释，靠物自述）：
+   · 一档一池，池中两影，一杵开池只取一影，取到哪一影随机；
+   · 开池即闭，永不再开（这是「必须两个人」的唯一硬约束：一个人无法在本档拿第二张）；
+   · 两影分处两人，经「搭对」互换，才合成一张整卡入图鉴；
+   · 整卡只给「持有互补那一半的那两个人」，不是单方赠予——只有单方得，就没人愿意当另一半；
+   · 隐藏档不设专属池，开任意搭档池时极低概率逢上，且只出其中一影。
+   三个取舍已定，理由写在这里，改的时候别绕过去：
+   1) 1 杵只出一张半卡（不是 25 连）：池子「只取一影」是本模式的定义，凑 25 张会把这件事说糊；
+   2) 开池永闭，不做「暂时关闭」：可重开就能一个人抽到 a 再抽到 b，机制当场作废；
+   3) 半卡不进 save.got、不进换卡系统：一进去就能在换卡大厅倒手，稀缺立刻崩。 */
+const PAIR_HID_RATE=0.004;   /* 隐藏档半卡：每开一池 0.4% */
+const PAIR_CN=['壹','贰','叁','肆','伍','陆','柒','捌','玖','拾'];
+function pairHalfImg(pp,side){
+  const nm=side==='a'?pp.a:pp.b;
+  const c=ALL.find(x=>x.key==='actor:'+nm);
+  let arr=[];try{arr=c?albumImgs(c)||[]:[]}catch(e){}
+  if(!arr.length){try{arr=albumImgs({type:'actor',key:'actor:'+nm,data:[nm,'','','','','' ]})||[]}catch(e){}}
+  return arr[0]||'';
+}
+function pairFullImg(pp){
+  const cands=['duo:'+pp.a+'·'+pp.b,'duo:'+pp.b+'·'+pp.a];
+  for(const k of cands){const c=ALL.find(x=>x.key===k);if(c){let a=[];try{a=albumImgs(c)||[]}catch(e){}if(a[0])return a[0]}}
+  return '';
+}
+function pairHalfHtml(pp,side,extra){
+  const src=pairHalfImg(pp,side);
+  /* alt 不写人名：图片没加载出来时 alt 会直接显示文字，等于把另一半是谁提前说漏了 */
+  return '<div class="halfCard '+(side==='a'?'a':'b')+'" style="width:118px">'+
+    (src?'<img class="hcImg" src="'+src+'" alt="半">':'<div class="hcImg" style="background:#151515"></div>')+
+    '<div class="hcTear"></div><div class="hcFoil"></div><div class="hcTag">'+(extra||'半')+'</div></div>';
+}
+function renderPairGrid(){
+  const grid=$('pairGrid');if(!grid)return;grid.innerHTML='';
+  PAIR_LIST.forEach((pp,i)=>{
+    if(pp.hidden)return;
+    const used=save.pairUsed&&save.pairUsed[pp.id];
+    const half=save.half&&save.half[pp.id];
+    const full=save.got&&save.got['pair:'+pp.id];
+    const div=document.createElement('div');div.className='dpPool'+(used?' used':'');
+    div.style.setProperty('--c1',pp.c1);div.style.setProperty('--c2',pp.c2);
+    let inner='<div class="dpNo">秘藏 · '+PAIR_CN[i]+'</div>';
+    if(full>0){
+      inner+='<div class="dpWord">对台已成</div><div class="dpMeta">已成 '+full+' 张</div>'+
+        '<div class="dpPreview"><img src="'+(pairFullImg(pp)||pairHalfImg(pp,'a'))+'" style="width:100%;height:100%;object-fit:cover" alt=""></div>'+
+        '<div class="dpSeal">已 闭</div>';
+    }else if(half){
+      inner+='<div class="dpWord">一影在手</div><div class="dpMeta">'+(pp.hidden?'':'池已闭 · 待配')+'</div>'+
+        '<div class="dpPreview">'+pairHalfHtml(pp,half,'半')+'</div>'+
+        '<button class="dpBtn" data-merge="'+pp.id+'">搭 对</button>';
+    }else if(used){
+      inner+='<div class="dpWord">已让出</div><div class="dpMeta">那一影已不在你手</div><div class="dpSeal">已 闭</div>';
+    }else{
+      inner+='<div class="dpWord">一池二影</div><div class="dpMeta">取一</div>'+
+        '<button class="dpBtn" data-open="'+pp.id+'"'+(save.chu<CAVE_COST?' disabled':'')+'>'+
+        (save.chu<CAVE_COST?'杵不足':'开池 · 1杵')+'</button>';
+    }
+    div.innerHTML=inner;
+    grid.appendChild(div);
+  });
+  grid.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>pairOpen(b.dataset.open));
+  grid.querySelectorAll('[data-merge]').forEach(b=>b.onclick=()=>pairMergePanel(b.dataset.merge));
+}
+/* 开池：扣杵 → 随机取一影 → 池子永闭 */
+function pairOpen(dpId){
+  const pp=PAIR_LIST.find(x=>x.id===dpId);if(!pp)return;
+  if(save.pairUsed&&save.pairUsed[dpId]){toast('此池已闭');return}
+  if(save.chu<CAVE_COST){toast('杵不足');return}
+  save.chu-=CAVE_COST;
+  /* 隐藏档：先掷一次，逢上就出隐藏档的一影，本池仍照常闭 */
+  let target=pp,side=Math.random()<.5?'a':'b';
+  const hid=PAIR_LIST.find(x=>x.hidden);
+  if(hid&&!save.pairUsed[hid.id]&&!save.half[hid.id]&&!(save.got['pair:'+hid.id]>0)&&Math.random()<PAIR_HID_RATE){
+    target=hid;side=Math.random()<.5?'a':'b';
+    if(!save.pairUsed)save.pairUsed={};
+    save.pairUsed[hid.id]=side;
+    if(!save.half)save.half={};
+    save.half[hid.id]=side;
+    save._t=Date.now();
+    try{localStorage.setItem(SKEY,JSON.stringify(save))}catch(e){}
+    persist();renderCave();
+    pairShowHalf(target,side,true);
+    return;
+  }
+  if(!save.pairUsed)save.pairUsed={};
+  if(!save.half)save.half={};
+  save.pairUsed[dpId]=side;
+  save.half[dpId]=side;
+  /* 先直写磁盘再 persist：persistNow 会读回磁盘做 _guardMerge，
+     不先落盘会让刚写的半卡在合并时被磁盘旧值盖掉（和换卡扣卡同一个坑）。 */
+  save._t=Date.now();
+  try{localStorage.setItem(SKEY,JSON.stringify(save))}catch(e){}
+  persist();renderCave();
+  pairShowHalf(target,side,false);
+}
+/* 取影弹层 */
+function pairShowHalf(pp,side,isHidden){
+  const nm=side==='a'?pp.a:pp.b;
+  $('dpT').textContent=isHidden?'对 台 · 藏':'取 一 影';
+  $('dpSub').textContent=isHidden?'这一池底下还有一层':'此池已闭';
+  $('dpStage').innerHTML=pairHalfHtml(pp,side,isHidden?'藏':'半');
+  $('dpBody').innerHTML='<div class="dpOut">'+esc(nm)+'<br>'+
+    (isHidden?'':'只此一影 · 另一半在别处')+'</div>';
+  const acts=$('dpActs');acts.innerHTML='<button class="dpPri" id="dpGoMerge">去看看</button><button class="dpSec" id="dpLater">收起</button>';
+  $('dpGoMerge').onclick=()=>{dpClose();pairMergePanel(pp.id)};
+  $('dpLater').onclick=()=>dpClose();
+  $('dpClose').onclick=()=>dpClose();
+  $('dpMask').classList.add('on');
+}
+function dpClose(){$('dpMask').classList.remove('on')}
+/* 搭对面板：手上有半卡时，两条路——出码给别人，或输别人的码换过来 */
+function pairMergePanel(dpId){
+  const pp=PAIR_LIST.find(x=>x.id===dpId);if(!pp)return;
+  const mine=save.half&&save.half[dpId];
+  if(!mine){toast('手上没有这一影');return}
+  const nm=mine==='a'?pp.a:pp.b;
+  $('dpT').textContent='搭 对';
+  $('dpSub').textContent='你手上：'+nm;
+  $('dpStage').innerHTML=pairHalfHtml(pp,mine,'半');
+  $('dpBody').innerHTML=
+    '<div class="dpOut">留一个口令，等另一半来对；<br>或拿到别人的口令，把他那一半对上来。</div>'+
+    '<input class="dpField" id="dpCodeIn" maxlength="12" placeholder="输入对方口令">';
+  const acts=$('dpActs');
+  acts.innerHTML='<button class="dpPri" id="dpMake">生出我的口令</button><button class="dpSec" id="dpJoin">用他的口令</button>';
+  $('dpMake').onclick=()=>pairMakeCode(dpId);
+  $('dpJoin').onclick=()=>pairJoinCode(dpId);
+  $('dpClose').onclick=()=>dpClose();
+  $('dpMask').classList.add('on');
+}
+/* 搭对前必须先把半卡同步到云存档：服务端 join 时要核「你手上确实是互补那一半」，
+   读的是 xs_saves 里的 half。自动备份是 1.2 秒延迟的异步上传，不等它一定赶不上。 */
+async function pairEnsureSave(){
+  if(!cloud||!save.cloud||!save.cloud.code)return false;
+  try{
+    const payload=JSON.parse(JSON.stringify(save));
+    if(payload.cloud&&payload.cloud.nick)payload.nick=payload.cloud.nick;
+    const r=await cloud.database.rpc('xs_save_put',{p_code:save.cloud.code,p_data:payload});
+    if(r&&r.error)return false;
+    const d=r&&r.data;
+    if(d&&d.code&&save.cloud.code&&d.code!==save.cloud.code){save.cloud.code=d.code;persistNow();renderCloudSave()}
+    return true;
+  }catch(e){return false}
+}
+async function pairMakeCode(dpId){
+  const mine=save.half&&save.half[dpId];
+  if(!mine){toast('手上没有这一影');return}
+  if(!cloud){toast('需联网才能搭对');return}
+  if(!tradeCode()){toast('先设置存档码');return}
+  const btn=$('dpMake');btn.disabled=true;btn.textContent='正在留…';
+  const syncOk=await pairEnsureSave();
+  if(!syncOk){btn.disabled=false;btn.textContent='生出我的口令';toast('云存档没有同步上，先开一次「云端备份」再试');return}
+  try{
+    const {data,error}=await cloud.database.rpc('xs_pair_offer_v1',{p_code:tradeCode(),p_dp:dpId,p_half:mine});
+    btn.disabled=false;btn.textContent='生出我的口令';
+    if(error)throw error;
+    const r=data||{};
+    if(!r.ok){toast(r.reason||'留不上');return}
+    const code=r.tok||'';
+    if(!code)throw new Error('未取到口令');
+    $('dpBody').innerHTML='<div class="dpOut">口令 <b style="color:#f6d67a;font-size:17px;letter-spacing:4px">'+esc(code)+
+      '</b><br>7 日内有效 · 对上一次即消</div>';
+    $('dpActs').innerHTML='<button class="dpSec" id="dpLater">收起</button>';
+    $('dpLater').onclick=()=>dpClose();
+  }catch(e){btn.disabled=false;btn.textContent='生出我的口令';toast('失败：'+pairErr(e))}
+}
+async function pairJoinCode(dpId){
+  const mine=save.half&&save.half[dpId];
+  if(!mine){toast('手上没有这一影');return}
+  const inp=$('dpCodeIn');const tok=(inp&&inp.value||'').trim().toUpperCase();
+  if(!tok){toast('先填口令');return}
+  if(!cloud){toast('需联网才能搭对');return}
+  if(!tradeCode()){toast('先设置存档码');return}
+  const btn=$('dpJoin');btn.disabled=true;btn.textContent='正在对…';
+  const syncOk=await pairEnsureSave();
+  if(!syncOk){btn.disabled=false;btn.textContent='用他的口令';toast('云存档没有同步上，先开一次「云端备份」再试');return}
+  try{
+    const {data,error}=await cloud.database.rpc('xs_pair_join_v1',{p_code:tradeCode(),p_tok:tok});
+    if(error)throw error;
+    const r=data||{};
+    if(r.ok){
+      /* 服务端已记账，两端各自把整卡落进 got、把半卡销毁 */
+      save.got=save.got||{};
+      save.got['pair:'+dpId]=(save.got['pair:'+dpId]||0)+1;
+      delete save.half[dpId];
+      save.halfRm=save.halfRm||{};save.halfRm[dpId]=1;
+      save._t=Date.now();
+      try{localStorage.setItem(SKEY,JSON.stringify(save))}catch(e){}
+      persistNow();
+      renderCave();try{CODEX_ALL=codexAll()}catch(e){}
+      $('dpT').textContent='对 台 已 成';
+      $('dpSub').textContent='两张整卡，各入两人图鉴';
+      $('dpStage').innerHTML='<img src="'+(pairFullImg(PAIR_LIST.find(x=>x.id===dpId))||'')+'" style="width:200px;height:140px;object-fit:cover;border-radius:6px" alt="">';
+      $('dpBody').innerHTML='<div class="dpOut">'+esc(r.partner_nick||'对面那位')+' · 已成</div>';
+      $('dpActs').innerHTML='<button class="dpPri" id="dpLater">收下</button>';
+      $('dpLater').onclick=()=>dpClose();
+      try{if($('codexSheet').classList.contains('on'))buildGrid()}catch(e){}
+    }else{
+      btn.disabled=false;btn.textContent='用他的口令';
+      toast('没对上：'+(r.reason||'口令无效或已消'));
+    }
+  }catch(e){btn.disabled=false;btn.textContent='用他的口令';toast('失败：'+pairErr(e))}
+}
+function pairErr(e){
+  const m=String((e&&(e.message||e.hint))||e||'');
+  if(/no such offer|not found|invalid/i.test(m))return '口令无效或已过期';
+  if(/same code/i.test(m))return '不能和自己对';
+  if(/not complementary|same half/i.test(m))return '两半不是一对';
+  if(/no half/i.test(m))return '你手上没有这一半了';
+  if(/not online|offline/i.test(m))return '需联网';
+  return m?m.slice(0,50):'稍后再试';
+}
+/* 发起方（出码那位）落卡：他挂单后不会立刻知道有人对上了，
+   下次进站时靠这条同步把整卡补进图鉴、把半卡销毁。
+   join 方在本地已当场落卡，这里对他自然 no-op（half 已不存在）。 */
+async function syncPairDeltas(silent){
+  const code=tradeCode();if(!code||!cloud)return 0;
+  try{
+    const {data,error}=await cloud.database.rpc('xs_pair_mine_v1',{p_code:code});
+    if(error||!Array.isArray(data)||!data.length)return 0;
+    if(!save.pairDone||typeof save.pairDone!=='object')save.pairDone={};
+    let n=0,names=[];
+    data.forEach(r=>{
+      if(!r||!r.dp||save.pairDone[r.id])return;
+      const dp=r.dp;
+      const mine=save.half&&save.half[dp];
+      if(!mine)return;/* 半卡已不在手上（本地已合璧）→ 无事可做 */
+      save.got=save.got||{};
+      save.got['pair:'+dp]=(save.got['pair:'+dp]||0)+1;
+      delete save.half[dp];
+      save.halfRm=save.halfRm||{};save.halfRm[dp]=1;
+      save.pairDone[r.id]=1;
+      names.push(r.partner_nick||'');
+      n++;
+    });
+    if(n){
+      save._t=Date.now();
+      try{localStorage.setItem(SKEY,JSON.stringify(save))}catch(e){}
+      persistNow();
+      try{CODEX_ALL=codexAll()}catch(e){}
+      try{if($('codexSheet').classList.contains('on'))buildGrid()}catch(e){}
+      try{if($('caveApp').classList.contains('on'))renderCave()}catch(e){}
+      if(!silent)toast('对台已成 · 有 '+(names.filter(Boolean)[0]||'一位')+' 与你合璧，整卡已入图鉴');
+    }
+    return n;
+  }catch(e){return 0}
+}
 
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(window.tt);window.tt=setTimeout(()=>t.classList.remove('on'),1800)}
 function renderQuick(){$('quickBtn').textContent='⚡ 一键开包：'+(save.quick?'开':'关');$('quickBtn').classList.toggle('on',save.quick);
@@ -4375,6 +4746,11 @@ function isOldMaster(c){return !!(c&&c.type==='actor'&&/清|民国/.test(String(
 function noPhotoMode(){return !!(save.noPhoto&&location.hash!=='#admin')}
 function albumImgs(c){
   if(noPhotoMode()&&!isOldMaster(c))return null;
+  /* v12.108 搭档整卡借同一对 duo 卡的相册（整卡是「两人同台」那张，不是单人照） */
+  if(c.type==='pair'&&c.albumKey){
+    const d=ALL.find(x=>x.key===c.albumKey);
+    if(d){const a=albumImgs(d);if(a&&a.length)return a}
+  }
   const k=cardImgKey(c);let arr=[];
   if(k&&typeof ALBUM!=='undefined'&&ALBUM){const nm=imgNameOf(k);if(nm&&ALBUM[nm])arr=ALBUM[nm].map(x=>(typeof IMG!=='undefined'&&IMG[x])?IMG[x]:'').filter(Boolean)}
   if(k&&!arr.length&&IMG_VISIBLE(k))arr=[k];/* 无相册档案时原图本身算一张（v12.3 拉黑过滤） */
@@ -4398,6 +4774,13 @@ function coverImg(c){
     const sid=(typeof c.sxId==='string'?c.sxId:String(c.key||'').replace(/^sx:/,''));
     const ph=(typeof SX_IMGS!=='undefined'&&SX_IMGS[sid])||[];
     return ph.find(IMG_VISIBLE)||ph[0]||null;
+  }
+  /* v12.108 搭档整卡：先借同对 duo 卡的封面；没图就退到单人半张，绝不空着当字帖 */
+  if(c.type==='pair'){
+    const d=c.albumKey?ALL.find(x=>x.key===c.albumKey):null;
+    const pd=d?coverImg(d):null;
+    if(pd)return pd;
+    try{return pairHalfImg(c.data,'a')||pairHalfImg(c.data,'b')||null}catch(e){return null}
   }
   const k=cardImgKey(c);
   const al=albumImgs(c);
@@ -6515,8 +6898,17 @@ function genBucketOf(c,idx){
 }
 function genSections(groups,list){
   if(curSortMode!=='gen'){
-    return RORDER.filter(r=>groups[r]&&groups[r].length).map(r=>({
-      rare:r,note:(RARE_NOTE[r]||'')+' · '+groups[r].filter(c=>save.got[c.key]).length+'/'+groups[r].length,arr:groups[r]}));
+    /* v12.108 对台独立成册：搭档整卡 rare 也是 SX，但它是两人合璧才得一册，
+       混在「秘境·群口」里，分子分母和语义都不对（群口是十景，对台是十对）。
+       抽出来单独一节，紧跟在原稀有度节之后。 */
+    const out=[];
+    RORDER.forEach(r=>{
+      const g=groups[r];if(!g||!g.length)return;
+      const rest=g.filter(c=>c.type!=='pair'),prs=g.filter(c=>c.type==='pair');
+      if(rest.length)out.push({rare:r,note:(RARE_NOTE[r]||'')+' · '+rest.filter(c=>save.got[c.key]).length+'/'+rest.length,arr:rest});
+      if(prs.length)out.push({rare:'SX',label:'对台',note:'合璧而成 · '+prs.filter(c=>save.got[c.key]).length+'/'+prs.length,arr:prs});
+    });
+    return out;
   }
   const idx=genIndex();
   const map={},un=[];
@@ -6574,7 +6966,7 @@ function gridSortArr(arr){
 function gridTitleNode(sec){
   const t=document.createElement('div');
   if(sec.gen){t.className='secGen';t.innerHTML='<b>'+sec.gen+'</b><span>'+sec.note+'</span>';}
-  else{t.className='secRare set-'+sec.rare;t.innerHTML='<span class="rb">'+rdisp(sec.rare)+'</span> '+sec.note;}
+  else{t.className='secRare set-'+sec.rare;t.innerHTML='<span class="rb">'+(sec.label||rdisp(sec.rare))+'</span> '+sec.note;}
   return t;
 }
 function gridCellNode(c){
@@ -6654,7 +7046,10 @@ function buildGrid(){
   const grid=$('grid');grid.innerHTML='';CODEX_ALL=codexAll();
   _GRID_MORE=null;_GRID_PTR=0;_GRID_PLAN=[];
   const q=(curSearch||'').toLowerCase().trim();
-  const pass=c=>(c.rare!=='SH'||(save.got[c.key]||0)>0)&&c.rare!=='ki'&&(curFilter==='all'||c.type===curFilter)&&(curRareFilter==='all'||c.rare===curRareFilter)
+  /* v12.108 搭档整卡：未合璧前一律不进网格。这里不能用 codexAll() 的结论——
+     下面这段是给网格单独写的过滤，漏了这条就会把十对的名字连隐藏档一起摊在图鉴里，
+     「不告诉怎么玩」当场失效（实测就是这么漏的）。 */
+  const pass=c=>(c.rare!=='SH'||(save.got[c.key]||0)>0)&&c.rare!=='ki'&&(!c.hideUntilOwned||(save.got[c.key]||0)>0)&&(curFilter==='all'||c.type===curFilter)&&(curRareFilter==='all'||c.rare===curRareFilter)
     &&!EXCL_KEYS.includes(c.key)&&(!curBlOnly||isBlacked(c))
     &&(curOwn==='all'||(curOwn==='own'?(save.got[c.key]||0)>0:(save.got[c.key]||0)===0));
   let list=ALL.filter(c=>pass(c)&&(!q||hayOf(c).includes(q)));
@@ -6681,12 +7076,13 @@ function buildGrid(){
   }else{
     gridMount(GRID_BATCH);
   }
-  /* v12.97 收集进度口径：排除神卡(SH 融铸彩蛋)、私藏卡(ki)，与榜单分子分母完全一致 */
-  const _prog=CODEX_ALL.filter(c=>c.rare!=='SH');
+  /* v12.97 收集进度口径：排除神卡(SH 融铸彩蛋)、私藏卡(ki)，与榜单分子分母完全一致
+     v12.108 对台整卡不进主进度：它是独立一册，进分母会让所有人的集卡率凭空掉一截 */
+  const _prog=CODEX_ALL.filter(c=>c.rare!=='SH'&&c.type!=='pair');
   const gotCount=_prog.filter(c=>save.got[c.key]).length;
   $('codexCount').textContent=gotCount+'/'+_prog.length;
   const rs=$('rareStat');rs.innerHTML='';
-  RORDER.forEach(r=>{const span=document.createElement('span');span.className='set-'+r;span.textContent=rdisp(r)+' '+ALL.filter(c=>c.rare===r&&save.got[c.key]).length;rs.appendChild(span)});
+  RORDER.forEach(r=>{const span=document.createElement('span');span.className='set-'+r;span.textContent=rdisp(r)+' '+ALL.filter(c=>c.rare===r&&c.type!=='pair'&&save.got[c.key]).length;rs.appendChild(span)});
 }
 $('codexBtn').onclick=()=>{try{refreshPool(false)}catch(e){}buildFilters();buildGrid();$('codexSheet').classList.add('on')};
 /* v12.8 谱系入口全面开放：长按 logo 直达（旧口令门移除）；作者模式在谱系页内解锁 */
