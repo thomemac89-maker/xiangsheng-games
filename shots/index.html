@@ -987,7 +987,9 @@ body.zzz *,body.zzz *::before,body.zzz *::after{animation-play-state:paused!impo
 /* 图鉴搜索工具行 */
 .codexTools{flex:none;display:flex;gap:6px;margin-bottom:8px}
 #codexSearch{flex:1;height:34px;border:1px solid #e0d5be;border-radius:17px;padding:0 12px;font-size:12px;font-family:var(--kai);color:var(--ink);background:#fffdf8;min-width:0}
-#sortChip{display:flex;align-items:center;padding:0 12px;height:34px;cursor:pointer;white-space:nowrap}
+#sortChip{display:flex;align-items:center;padding:0 9px;height:34px;cursor:pointer;white-space:nowrap}
+/* v12.96 拥有状态筛选：固定最小宽度，切「全部 / 已拥有 / 未拥有」时搜索框不跳 */
+#ownChip{display:flex;align-items:center;justify-content:center;min-width:52px;height:34px;padding:0 8px;cursor:pointer;white-space:nowrap}
 .brdTag{position:absolute;top:4px;right:4px;z-index:9;font-size:8px;font-weight:800;padding:2px 6px;border-radius:8px;color:#fff;font-family:var(--kai);letter-spacing:.08em;border:1px solid #ffffffaa;box-shadow:0 1px 5px #0006}
 .brdTag.t1{background:linear-gradient(135deg,#3fae6d,#2a7a4c)}.brdTag.t2{background:linear-gradient(135deg,#3f8cff,#2a5fb0)}.brdTag.t3{background:linear-gradient(135deg,#a45cff,#6f2fbf)}.brdTag.t4{background:linear-gradient(135deg,#f0b53a,#c9862a)}.brdTag.t5{background:linear-gradient(135deg,#ff5a5a,#ffd23a,#4fd8c4,#a45cff);color:#3a2405;text-shadow:0 0 2px #ffffff88}
 /* 拉黑屏蔽 */
@@ -1965,7 +1967,7 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
     <div class="rareStat" id="rareStat"></div>
     <div class="filterRow" id="filterRow"></div>
     <div class="filterRow" id="rareRow"></div>
-    <div class="codexTools"><input id="codexSearch" placeholder="🔍 搜名字 / 团体"><div class="fchip" id="sortChip">按稀有度</div><div class="fchip" id="blChip">🚫 0/5</div></div>
+    <div class="codexTools"><input id="codexSearch" placeholder="🔍 搜名字 / 团体"><div class="fchip" id="ownChip">全部</div><div class="fchip" id="sortChip">按稀有度</div><div class="fchip" id="blChip">🚫 0/5</div></div>
     <div class="grid" id="grid"></div>
   </div></div>
   <div class="sheet" id="synthSheet"><div class="sheetBody">
@@ -2532,7 +2534,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261211j';
+const XS_VER='20261212a';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -6558,7 +6560,8 @@ function buildGrid(){
   _GRID_MORE=null;_GRID_PTR=0;_GRID_PLAN=[];
   const q=(curSearch||'').toLowerCase().trim();
   const pass=c=>(c.rare!=='SH'||(save.got[c.key]||0)>0)&&c.rare!=='ki'&&(curFilter==='all'||c.type===curFilter)&&(curRareFilter==='all'||c.rare===curRareFilter)
-    &&!EXCL_KEYS.includes(c.key)&&(!curBlOnly||isBlacked(c));
+    &&!EXCL_KEYS.includes(c.key)&&(!curBlOnly||isBlacked(c))
+    &&(curOwn==='all'||(curOwn==='own'?(save.got[c.key]||0)>0:(save.got[c.key]||0)===0));
   let list=ALL.filter(c=>pass(c)&&(!q||hayOf(c).includes(q)));
   let nearN=0;
   if(q&&!list.length&&q.length>=3){
@@ -6576,7 +6579,10 @@ function buildGrid(){
     gridSortArr(arr).forEach(c=>_GRID_PLAN.push({t:'cell',c:c}));
   });
   if(!list.length){
-    grid.innerHTML='<div class="emptyTip" style="grid-column:1/-1">'+(curSearch?'没有匹配「'+curSearch+'」的卡片':'该分类下暂无卡片')+'</div>';
+    const ownTag=curOwn==='own'?'（当前只看已拥有）':curOwn==='miss'?'（当前只看未拥有）':'';
+    grid.innerHTML='<div class="emptyTip" style="grid-column:1/-1">'+(curSearch
+      ?('没有匹配「'+curSearch+'」的卡片'+ownTag)
+      :(curOwn==='own'?'这个分类里还没有已拥有的卡':curOwn==='miss'?'这个分类里没有缺的卡，都收齐了':'该分类下暂无卡片'))+'</div>';
   }else{
     gridMount(GRID_BATCH);
   }
@@ -6598,8 +6604,7 @@ if(_brand){
   _brand.style.cursor='default';
 }
 /* 图鉴搜索 + 三种排序（稀有度 / 拼音 / 辈分） */
-let curSearch='',curSortMode='rare';
-const SORT_MODES=[['rare','按稀有度'],['py','按拼音'],['gen','按辈分']];
+let curSearch='',curSortMode='rare';const SORT_MODES=[['rare','按稀有度'],['py','按拼音'],['gen','按辈分']];
 function renderSortChip(){
   const el=$('sortChip');if(!el)return;
   const cur=SORT_MODES.find(m=>m[0]===curSortMode)||SORT_MODES[0];
@@ -6614,6 +6619,22 @@ $('sortChip').onclick=()=>{
   if(curSortMode==='gen')toast('按辈分排序：第几代 → 未打通 → 海青 → 未拥有');
 };
 renderSortChip();
+/* v12.96 图鉴「全部 / 已拥有 / 未拥有」：点一下切一档，跟排序 chip 同一套手感；
+   与类型、稀有度、搜索、拉黑是叠加关系，不清空其它筛选 */
+let curOwn='all';
+const OWN_MODES=[['all','全部'],['own','已拥有'],['miss','未拥有']];
+function renderOwnChip(){
+  const el=$('ownChip');if(!el)return;
+  const cur=OWN_MODES.find(m=>m[0]===curOwn)||OWN_MODES[0];
+  el.textContent=cur[1];el.classList.toggle('on',curOwn!=='all');
+}
+$('ownChip').onclick=()=>{
+  const i=OWN_MODES.findIndex(m=>m[0]===curOwn);
+  curOwn=OWN_MODES[(i+1)%OWN_MODES.length][0];
+  renderOwnChip();buildGrid();
+  toast(curOwn==='own'?'只看已经到手的卡':curOwn==='miss'?'只看还没抽到的 · 点开可看是谁、可求卡':'显示全部卡片');
+};
+renderOwnChip();
 /* 拉黑屏蔽：拥有后长按卡可拉黑（最多5张），拉黑后不再入卡池；再长按解除 */
 const BL_MAX=5;
 let curBlOnly=false;
