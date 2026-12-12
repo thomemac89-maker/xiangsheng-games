@@ -2534,7 +2534,7 @@ function cloudFailBanner(msg){
    做法——正式站 domain 下延迟检测：若 cloud 未建立 或 卡池异常偏小，说明极可能在跑旧缓存，
    自动用 _fv 版本参数 replace 一次（sessionStorage 防循环），强制微信拉最新版页面。
    正常环境（cloud 正常、卡池正常）绝不触发，不影响绝大多数用户。 */
-const XS_VER='20261212a';
+const XS_VER='20261212c';
 setTimeout(()=>{
   try{
     if(!/workbuddy\.host$/.test(location.hostname))return;      // 仅正式站
@@ -3101,7 +3101,8 @@ function reportCardKeys(){
     const ver=(typeof XS_VER!=='undefined'?XS_VER:'');
     if(!ver)return;
     const KEY='xs_keys_ver';
-    const keys=ALL.map(c=>c.key).filter(k=>!!k);
+    /* v12.97 上报口径与图鉴/榜单一致：排除神卡(SH)、私藏卡(ki)，同一版本只传一次 */
+    const keys=ALL.filter(c=>c.rare!=='SH'&&c.rare!=='ki'&&!EXCL_KEYS.includes(c.key)).map(c=>c.key).filter(k=>!!k);
     if(keys.length<1500)return;
     /* 版本+数量一起做指纹：审查站删卡/加卡时版本号常常没变，靠数量变化也能触发重传 */
     const stamp=ver+':'+keys.length;
@@ -3119,7 +3120,7 @@ function reportCardRares(){
     const ver=(typeof XS_VER!=='undefined'?XS_VER:'');
     if(!ver)return;
     const KEY='xs_rare_ver';
-    const pairs=ALL.filter(c=>!!c.key&&!!c.rare).map(c=>[c.key,c.rare]);
+    const pairs=ALL.filter(c=>!!c.key&&!!c.rare&&c.rare!=='SH'&&c.rare!=='ki'&&!EXCL_KEYS.includes(c.key)).map(c=>[c.key,c.rare]);
     if(pairs.length<1500)return;
     const stamp=ver+':'+pairs.length;
     let sent='';try{sent=localStorage.getItem(KEY)||''}catch(e){}
@@ -6586,8 +6587,10 @@ function buildGrid(){
   }else{
     gridMount(GRID_BATCH);
   }
-  const gotCount=CODEX_ALL.filter(c=>save.got[c.key]).length;
-  $('codexCount').textContent=gotCount+'/'+CODEX_ALL.length;
+  /* v12.97 收集进度口径：排除神卡(SH 融铸彩蛋)、私藏卡(ki)，与榜单分子分母完全一致 */
+  const _prog=CODEX_ALL.filter(c=>c.rare!=='SH');
+  const gotCount=_prog.filter(c=>save.got[c.key]).length;
+  $('codexCount').textContent=gotCount+'/'+_prog.length;
   const rs=$('rareStat');rs.innerHTML='';
   RORDER.forEach(r=>{const span=document.createElement('span');span.className='set-'+r;span.textContent=rdisp(r)+' '+ALL.filter(c=>c.rare===r&&save.got[c.key]).length;rs.appendChild(span)});
 }
@@ -6752,11 +6755,15 @@ function renderBetaEntry(){
    改为集卡数与稀有种数两个榜，都有卡池天花板，运气和收集才算数。 */
 /* v12.95 榜单定版：总卡数 + 稀有卡（主值=稀有种数，上限即卡池；张数放详情里）
    为什么不用稀有张数当主值：全卡兑换号 1000 抽就有 8840 张稀有卡，张数只会跟着抽卡次数走。 */
-const LB_V2=true;
-const LB_METRICS=LB_V2
-  ?[{k:'total',n:'总卡数',u:'张'},{k:'rare',n:'稀有卡',u:'种'}]
-  :[{k:'cards',n:'集卡数',u:'张'},{k:'total',n:'总卡数',u:'张'},{k:'lv',n:'等级',u:'级'},{k:'draws',n:'抽卡数',u:'抽'}];
-let LB_METRIC='total';
+/* v12.97 榜单两榜定版：
+   榜1「集卡数」= 图鉴里收集到的卡种数，分母是当前卡池，独立排名；
+   榜2「稀有种数」= UR / X / H / SX / SH / ZR 六档收集到的种数，上限就是卡池里这六档的总数。
+   总卡数不再当榜：它含重复，兑换号一场就顶到天上，跟「收集得多好」没关系，只放详情里备查。 */
+const LB_METRICS=[{k:'cards',n:'集卡数',u:'种'},{k:'rare',n:'稀有种数',u:'种'}];
+let LB_METRIC='cards';
+/* 卡池分母与稀有上限都按当前卡池实时算，不写死数字——审查站加卡/下架卡之后会自动跟着变 */
+function lbPoolN(){try{return ALL.filter(c=>c.rare!=='ki'&&c.rare!=='SH'&&!EXCL_KEYS.includes(c.key)).length}catch(e){return 0}}
+function lbRareN(){try{return ALL.filter(c=>['UR','X','H','SX','SH','ZR'].includes(c.rare)&&c.rare!=='SH'&&!EXCL_KEYS.includes(c.key)).length}catch(e){return 0}}
 /* v12.57 排行榜存档码脱敏：只显示尾号 4 位，其余打码；昵称本身正常显示。
    注意：打码只作用于展示，isMe 判定、RPC 参数一律用完整存档码，不受影响。 */
 function lbMaskCode(c){c=String(c||'');if(c.length<=4)return c[0]+'***';return '••••'+c.slice(-4)}
@@ -6830,16 +6837,24 @@ async function loadLeaderboardData() {
     const myRank=data.me&&data.me.rank;
     /* v12.58 指标口径说明：集卡数只算现有卡（下架卡与历史遗留 key 不计）
        v12.93 稀有种数 = UR 及以上收集到的种类数，上限就是卡池里这类卡的总数，刷不出来 */
-    const LB_HINT={cards:'仅统计当前卡池中的卡',total:'含重复抽取的累计张数 · 点条目看详情',lv:'',draws:'',rare:'UR 及以上收集种类 · 上限 70 · 点条目看张数与构成'};
+    /* v12.97 分母一律用服务端返回的 poolMax / rareMax，与榜上分子同源，
+       不用前端临时算（前端卡池还在异步加载时算出来会差一两个，看着就像「对不上」） */
+    const poolN=data.poolMax||lbPoolN(),rareN=data.rareMax||lbRareN();
+    /* v12.97 口径写在榜头，省得猜：集卡数=图鉴收集种数/卡池，稀有种数=六档收集种数/稀有总种数 */
+    const LB_HINT={cards:'图鉴里收到的卡种数 · 卡池共 '+(poolN||'—')+' 种',rare:'UR / X / H / SX / SH / ZR 六档收集种数 · 共 '+(rareN||'—')+' 种'};
     const hint=LB_HINT[LB_METRIC]||'';
     let h=`<div style="font:11px var(--kai);color:#9a7a4a;text-align:center;margin:2px 0 8px">共 ${data.total||0} 人上榜 · 按${metric.n}排名${hint?'<br><span style="font-size:10px;color:#b09a76">'+hint+'</span>':''}</div>`;
     h+='<div style="display:grid;gap:6px">';
     data.rows.forEach(r=>{
       const isMe=r.code===code;
       const medal=r.rank===1?'🥇':r.rank===2?'🥈':r.rank===3?'🥉':'';
-      /* v12.95 稀有卡主值=种数（上限 70，并列时按张数破），张数放详情；v12.93 旧口径保留 */
-      const sub=(LB_METRIC==='rare'&&r.rare_total!=null)?'<span style="font-size:10px;color:#b09a76;font-weight:400"> · '+Number(r.rare_total).toLocaleString()+' 张</span>':(LB_METRIC==='total'&&r.cards_cnt!=null?'<span style="font-size:10px;color:#b09a76;font-weight:400"> · '+Number(r.cards_cnt).toLocaleString()+' 种</span>':'');
-      const det=`集卡 ${Number(r.cards_cnt||0).toLocaleString()} 种 · 总卡 ${Number(r.total_cnt||r.val||0).toLocaleString()} 张<br>稀有卡 ${Number(r.rare_kinds||0)} 种 / ${Number(r.rare_total||0).toLocaleString()} 张 · 等级 ${Number(r.lv_val||0).toLocaleString()} · 抽卡 ${Number(r.draws_val||0).toLocaleString()} 次`;
+      /* v12.97 稀有榜副值给张数；集卡数榜不带副值，就是独立一列 */
+      const sub=(LB_METRIC==='rare'&&r.rare_total!=null)?'<span style="font-size:10px;color:#b09a76;font-weight:400"> · '+Number(r.rare_total).toLocaleString()+' 张</span>':'';
+      const sp=r.rare_split||{};
+      const spTxt=['UR','X','H','SX','SH','ZR'].map(k=>sp[k]?k+' '+sp[k]:'').filter(Boolean).join(' · ');
+      const det=`集卡 ${Number(r.cards_cnt||0).toLocaleString()} 种 / 卡池 ${poolN||'—'} 种<br>`
+        +`稀有 ${Number(r.rare_kinds||0)} 种 / ${rareN||'—'} 种${spTxt?'（'+spTxt+'）':''}<br>`
+        +`总卡 ${Number(r.total_cnt||r.val||0).toLocaleString()} 张（含重复）· 等级 ${Number(r.lv_val||0).toLocaleString()} · 抽卡 ${Number(r.draws_val||0).toLocaleString()} 次`;
       h+=`<div class="lbRow" style="display:grid;grid-template-columns:38px 1fr auto;gap:8px;align-items:center;padding:8px 10px;border-radius:9px;font:13px var(--kai);background:${isMe?'#fbe6a8':(r.rank<=3?'#f7efd8':'#fffdf8')};${isMe?'outline:1px solid #d3a23e':''};cursor:pointer">
         <div style="font-weight:800;color:${r.rank<=3?'#b8503a':'#8a6a3a'}">${medal||'#'+r.rank}</div>
         <div style="color:#5d5442;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(lbDisplayName(r))}${isMe?' <span style="color:#b8503a;font-size:11px">(你)</span>':''}</div>
@@ -7178,6 +7193,7 @@ $('mBoard').onclick=()=>{$('moreSheet').classList.remove('on');openBoard()};
 $('rwBoardGo').onclick=()=>{$('rewardSheet').classList.remove('on');openBoard()};
 /* v12.91 首页作者手记：相册式，一天一张，左右划着看。新的写在最前面，只留最近 7 条，第 8 条自动淘汰 */
 const AUTHOR_NOTES=[
+  {d:'2026-12-12',t:'先说声谢谢，谢谢大家喜欢这个游戏，也谢谢一直支持着。图鉴这两天补了两处：能按辈分排，点上面那个「全部」还能切已拥有 / 未拥有，缺哪张一眼就看见。往后想加什么新模式，我未必都做得出来，但都愿意听，留言里随便说。也求个支持：抖音、小红书、B站上发的作品，顺手点个赞、点个推荐，让更多人看见这个门户。'},
   {d:'2026-12-11',t:'大家提了不少想加的东西，我都想采纳，可一个比一个复杂，做起来慢。眼下还是先把相声这个门户做扎实。评级还是拿不准，接着一条条捋。我一直在上班，时间不多，主要靠大家一起推。这事想长久做下去，最想干成的，是把相声谱系图真真正正补全。'},
   {d:'2026-12-10',t:'我是鸡翅。这事是跟皮克斯、传奇也如风、身骑白马、语霖铃、多多，还有后天也不能努力，一起做的。每天群里脑暴，最近讨论最多的是评级：谁该是 SSR，谁被评低了。这套还不服人，正一条一条捋。'}
 ];
