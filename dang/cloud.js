@@ -10,8 +10,8 @@ var DANG_CLOUD = (function () {
      KEY 必须在部署后填入该应用的 publishableKey（wbpk_ 开头）。
      留空 = 永远离线模式，页面照常能玩。 */
   var CONF = {
-    base: '.cloud/database/rest',
-    key: '',                 // ← 部署后填入，例如 'wbpk_xxxx_yyyy'
+    base: '/.cloud/database/rest',
+    key: 'wbpk_H1xWfZSRfom6LI77iALbo3_khG199sXmCYZtjIzNN8PNX6vvis822Jq',
     timeout: 8000
   };
 
@@ -26,7 +26,9 @@ var DANG_CLOUD = (function () {
   try { nick = localStorage.getItem(LS_NICK) || ''; } catch (e) { }
   if (!nick) { nick = '游侠' + uid.slice(-4).toUpperCase(); }
 
-  var mode = CONF.key ? 'probing' : 'off';
+  /* 本地 file:// 打开时不可能连通云端（跨源被浏览器拦），直接判离线，避免刷一堆报错 */
+  var FILE_LOCAL = (typeof location !== 'undefined' && location.protocol === 'file:');
+  var mode = (CONF.key && !FILE_LOCAL) ? 'probing' : 'off';
 
   /* ---------- 底层请求 ---------- */
   function req(path, opt) {
@@ -64,7 +66,7 @@ var DANG_CLOUD = (function () {
   /* ---------- 可用性 ---------- */
   var probed = null;
   function ping() {
-    if (!CONF.key) { mode = 'off'; return Promise.resolve(false); }
+    if (!CONF.key || FILE_LOCAL) { mode = 'off'; return Promise.resolve(false); }
     if (probed) return probed;
     probed = rpc('xs_dp_ping_v1', {}).then(function (d) {
       mode = 'cloud'; return true;
@@ -77,9 +79,9 @@ var DANG_CLOUD = (function () {
 
   /* ---------- 台口：占一口，得到一面 ---------- */
   // 返回 {ok:true, side:'a'|'b'} | {ok:false, code:'taken'|'off'|'nocus'}
-  function draw(cid) {
+  function draw(cid, side) {
     if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
-    return rpc('xs_dp_draw_v1', { p_uid: uid, p_nick: nick, p_cid: cid })
+    return rpc('xs_dp_draw_v1', { p_uid: uid, p_nick: nick, p_cid: cid, p_side: side })
       .then(function (d) {
         if (d && d.ok) return { ok: true, side: d.side };
         return { ok: false, code: (d && d.code) || 'fail' };

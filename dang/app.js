@@ -49,9 +49,16 @@
   function save() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) { } }
 
   /* 全服已开台口（云端同步回来的，本地只读） */
+  /* 台口 = 某张卡的某一面（一张卡两个台口）。谁先开谁拿那一面，另一面得别人开。 */
   var OPENED = {};
-  function isOpened(cid) { return !!(S.pools[cid] || OPENED[cid]); }
-  function openedSide(cid) { return S.pools[cid] || OPENED[cid] || null; }
+  function pidOf(cid, side) { return cid + side; }
+  function isOpenedPid(pid) { return !!(S.pools[pid] || OPENED[pid]); }
+  /* 我手上这张卡已经拿着的是哪一面（本地） */
+  function mySideOf(cid) {
+    if (S.halfs[cid + '_a']) return 'a';
+    if (S.halfs[cid + '_b']) return 'b';
+    return null;
+  }
 
   /* ---------- 提示 / 弹层 ---------- */
   var toastT = null;
@@ -257,16 +264,34 @@
 
   /* ---------- 台口 ---------- */
   var POOL_SIZE = 120;
+  var OPEN_SYNCED = 0;
+  /* 把全服已开的台口并进 OPENED，让格子显示「已被开」 */
+  function refreshOpened() {
+    if (!DANG_CLOUD.isOn()) return Promise.resolve();
+    return DANG_CLOUD.board('', 0, 120).then(function (b) {
+      if (!b || !b.ok || !b.pools) return;
+      b.pools.forEach(function (x) {
+        var pid = pidOf(x.cid, x.side);
+        if (!S.pools[pid]) OPENED[pid] = 1;
+      });
+      if (view.tab === 'pool') renderPool();
+    });
+  }
 
+  function expandSides(cards) {
+    var out = [];
+    cards.forEach(function (c) { out.push({ c: c, side: 'a' }); out.push({ c: c, side: 'b' }); });
+    return out;
+  }
   function renderPool() {
-    var arr = GROUPS[view.g].filter(isOpen);
-    var opened = arr.filter(function (c) { return isOpened(c.i); }).length;
-    var openAll = CARDS.filter(isOpen);
-    var total = openAll.filter(function (c) { return isOpened(c.i); }).length;
+    var arr = expandSides(GROUPS[view.g].filter(isOpen));
+    var opened = arr.filter(function (x) { return isOpenedPid(pidOf(x.c.i, x.side)); }).length;
+    var allSides = expandSides(CARDS.filter(isOpen));
+    var total = allSides.filter(function (x) { return isOpenedPid(pidOf(x.c.i, x.side)); }).length;
 
     var h = '<p class="hint">一个台口只封着<b>某张卡的一面</b>，开一次就闭上，全服共享。'
       + '想要整张，得找到手里拿着<b>另一面</b>的人，把两面换过来。</p>'
-      + '<p class="hint sub2">本版放出 <b>' + OPEN_N + '</b> 个台口，其中 <b>' + OPEN_PIC + '</b> 张有真人影像；'
+      + '<p class="hint sub2">本版放出 <b>' + OPEN_N + '</b> 张卡、<b>' + (OPEN_N * 2) + '</b> 个台口（一张卡两面各一个），其中 <b>' + OPEN_PIC + '</b> 张有真人影像；'
       + '另有 ' + (OPEN_N - OPEN_PIC) + ' 张影像未齐，先以名帖代替。'
       + '没放出的 ' + (CARDS.length - OPEN_N) + ' 张人物卡锁在图鉴里，等影像补齐再开。</p>';
 
@@ -280,28 +305,30 @@
 
     h += '<button class="rndbtn" id="rndOpen">随便开一个 · 1 杵</button>';
     h += '<div class="sec"><h2>' + GROUP[view.g] + '台口</h2>'
-      + '<span>全服 ' + total + '/' + openAll.length + '　本组 ' + opened + '/' + arr.length + '</span></div>';
+      + '<span>全服 ' + total + '/' + allSides.length + '　本组 ' + opened + '/' + arr.length + '</span></div>';
 
     var pages = Math.max(1, Math.ceil(arr.length / POOL_SIZE));
     if (view.pg >= pages) view.pg = pages - 1;
     var slice = arr.slice(view.pg * POOL_SIZE, (view.pg + 1) * POOL_SIZE);
 
     h += '<div class="pools">';
-    slice.forEach(function (c) {
-      var sd = openedSide(c.i);
-      if (sd && sd !== '?') {
-        var nm = (sd === 'a' ? c.a : c.b).n;
-        h += '<button class="pool closed" data-id="' + c.i + '">'
+    slice.forEach(function (x) {
+      var c = x.c, side = x.side, pid = pidOf(c.i, side);
+      var face = side === 'a' ? '左' : '右';
+      if (c.s === 'tb') face = side === 'b' ? '上' : '下';
+      if (S.pools[pid]) {
+        h += '<button class="pool closed mine" data-id="' + pid + '">'
           + '<span class="dot"></span>'
-          + '<span class="no">' + nm + '</span>'
-          + '<span class="st">已开·' + sideLabel(c, sd) + '</span></button>';
-      } else if (sd === '?') {
-        h += '<button class="pool closed" data-id="' + c.i + '">'
-          + '<span class="dot"></span><span class="no">' + c.i.slice(1) + '</span>'
+          + '<span class="no">' + c.i.slice(1) + '<i>' + face + '</i></span>'
+          + '<span class="st">你开了</span></button>';
+      } else if (OPENED[pid]) {
+        h += '<button class="pool closed" data-id="' + pid + '">'
+          + '<span class="dot"></span>'
+          + '<span class="no">' + c.i.slice(1) + '<i>' + face + '</i></span>'
           + '<span class="st">已被开</span></button>';
       } else {
-        h += '<button class="pool new" data-id="' + c.i + '">'
-          + '<span class="no">' + c.i.slice(1) + '</span>'
+        h += '<button class="pool new" data-id="' + pid + '">'
+          + '<span class="no">' + c.i.slice(1) + '<i>' + face + '</i></span>'
           + '<span class="st">未开</span></button>';
       }
     });
@@ -318,10 +345,12 @@
 
     var rb = $('#rndOpen');
     if (rb) rb.addEventListener('click', function () {
-      var left = GROUPS[view.g].filter(function (c) { return isOpen(c) && !isOpened(c.i); });
+      var left = expandSides(GROUPS[view.g].filter(isOpen)).filter(function (x) {
+        return !isOpenedPid(pidOf(x.c.i, x.side)) && mySideOf(x.c.i) !== x.side;
+      });
       if (!left.length) { toast('这一组台口全开完了'); return; }
       var pick = left[Math.floor(Math.random() * left.length)];
-      onDraw(pick.i);
+      onDraw(pidOf(pick.c.i, pick.side));
     });
     main.querySelectorAll('#gsw button').forEach(function (b) {
       b.addEventListener('click', function () { view.g = b.dataset.g; view.pg = 0; render(); });
@@ -330,6 +359,7 @@
       b.addEventListener('click', function () { onDraw(b.dataset.id); });
     });
     bindPager();
+    if (!OPEN_SYNCED && DANG_CLOUD.isOn()) { OPEN_SYNCED = 1; refreshOpened(); }
     $('#expSave').addEventListener('click', exportSave);
     $('#impSave').addEventListener('click', importSave);
   }
@@ -372,9 +402,11 @@
     S.rr[cid] = n + 1;
     delete S.halfs[cid + '_a'];
     delete S.halfs[cid + '_b'];
+    delete S.pools[pidOf(cid, 'a')];
+    delete S.pools[pidOf(cid, 'b')];
     var side = Math.random() < 0.5 ? 'a' : 'b';
     S.halfs[cid + '_' + side] = 1;
-    S.pools[cid] = side;
+    S.pools[pidOf(cid, side)] = 1;
     save(); render();
 
     if (side === cur) toast('还是' + sideLabel(c, side) + '，白撕一次');
@@ -382,30 +414,34 @@
   }
 
   /* ---------- 开台口 ---------- */
-  function onDraw(cid) {
-    if (isOpened(cid)) { toast('这个台口已经开过了'); return; }
-    if (S.cu < 1) { toast('杵不够了，明天签到再来'); return; }
+  function onDraw(pid) {
+    var side = pid.slice(-1), cid = pid.slice(0, -1);
     var c = BYID[cid];
     if (!c) { toast('没有这个台口'); return; }
+    if (isOpenedPid(pid)) {
+      toast(S.pools[pid] ? '这面你已经开过了' : '这面被人抢先开了');
+      return;
+    }
+    if (mySideOf(cid)) { toast('这张卡你已经拿着一面了，另一面留给别人来换'); return; }
+    if (S.cu < 1) { toast('杵不够了，明天签到再来'); return; }
 
     if (DANG_CLOUD.isOn()) {
-      DANG_CLOUD.draw(cid).then(function (r) {
-        if (r.ok) settleDraw(cid, r.side);
-        else if (r.code === 'taken') { OPENED[cid] = '?'; toast('被人抢先开了'); render(); }
-        else if (r.code === 'off') { DANG_CLOUD.ping(); localDraw(cid); }
-        else localDraw(cid);
+      DANG_CLOUD.draw(cid, side).then(function (r) {
+        if (r.ok) settleDraw(cid, r.side || side);
+        else if (r.code === 'taken') { OPENED[pid] = 1; toast('被人抢先开了'); render(); }
+        else if (r.code === 'own_other') { toast('这张卡的另一面在你手上，留给别人'); }
+        else if (r.code === 'off') { DANG_CLOUD.ping(); settleDraw(cid, side); }
+        else toast('开台口失败，再试一次');
       });
     } else {
-      localDraw(cid);
+      settleDraw(cid, side);
     }
   }
-  function localDraw(cid) {
-    settleDraw(cid, Math.random() < 0.5 ? 'a' : 'b');
-  }
   function settleDraw(cid, side) {
-    if (S.pools[cid]) return;
+    var pid = pidOf(cid, side);
+    if (S.pools[pid]) return;
     S.cu -= 1;
-    S.pools[cid] = side;
+    S.pools[pid] = 1;
     S.halfs[cid + '_' + side] = 1;
     save(); render();
     var c = BYID[cid];
@@ -680,6 +716,7 @@
         if (bl) bl.innerHTML = (b2 && b2.ok) ? listHtml(b2.open || [], false) : '<p class="hint">读不到台上。</p>';
         bindSwapActions();
       });
+      refreshOpened();
       bindSwapActions();
       $('#cuNum').textContent = S.cu;
     });

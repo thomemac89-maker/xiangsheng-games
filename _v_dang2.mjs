@@ -49,9 +49,9 @@ const meta = await pA.evaluate(() => {
 ok('卡池 1045 张', meta.cards === 1045, meta.cards);
 ok('分组 69/880/96', meta.g.pair === 69 && meta.g.actor === 880 && meta.g.work === 96, JSON.stringify(meta.g));
 ok('照片池 288 张', meta.photos === 288, meta.photos);
-ok('首屏搭档组 69 格', meta.pools === 69, meta.pools);
+ok('首屏搭档 120 格（138 面分 2 页）', meta.pools === 120, meta.pools);
 ok('初始杵 40（30 基准 + 10 签到）', meta.cu === 40, meta.cu);
-ok('无 key 时判定离线', meta.cloudKey === '' && meta.cloudOn === false);
+ok('file:// 下即便填了 key 也判离线', meta.cloudKey.startsWith('wbpk_') && meta.cloudOn === false, meta.cloudKey.slice(0, 12) + '/' + meta.cloudOn);
 await pA.screenshot({ path: ROOT + 'dang2_1_pool.png' });
 
 /* ========== 2. 抽卡 ========== */
@@ -108,14 +108,14 @@ const pB = B.p;
 // A 手上 p005 左半（甲），B 手上 p005 右半（乙）
 await pA.evaluate(() => {
   localStorage.setItem('DANG_HJ_V2', JSON.stringify({
-    v: 2, cu: 40, pools: { p005: 'a' }, halfs: { p005_a: 1 }, fulls: {}, offers: {},
+    v: 2, cu: 40, pools: { p005a: 1 }, halfs: { p005_a: 1 }, fulls: {}, offers: {},
     day: (() => { const t = new Date(); return t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate(); })()
   }));
 });
 await pA.reload({ waitUntil: 'load' }); await pA.waitForTimeout(300);
 await pB.evaluate(() => {
   localStorage.setItem('DANG_HJ_V2', JSON.stringify({
-    v: 2, cu: 40, pools: { p005: 'b' }, halfs: { p005_b: 1 }, fulls: {}, offers: {},
+    v: 2, cu: 40, pools: { p005b: 1 }, halfs: { p005_b: 1 }, fulls: {}, offers: {},
     day: (() => { const t = new Date(); return t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate(); })()
   }));
 });
@@ -192,7 +192,7 @@ console.log('\n【7】分页与随机开');
 await pB.evaluate(() => document.querySelector('#tabs button[data-t="pool"]').click());
 await pB.waitForTimeout(250);
 const pgPair = await pB.evaluate(() => document.querySelector('.pager')?.textContent || '无分页');
-ok('搭档 69 张不分页', pgPair === '无分页', pgPair);
+ok('搭档 138 面分 2 页', /1 \/ 2/.test(pgPair), pgPair);
 
 await pB.evaluate(() => document.querySelector('#gsw button[data-g="actor"]').click());
 await pB.waitForTimeout(300);
@@ -200,10 +200,10 @@ const pgActor = await pB.evaluate(() => ({
   pg: document.querySelector('.pager .pg')?.textContent || '',
   cells: document.querySelectorAll('.pool').length
 }));
-ok('人物 265 张分 3 页', /1 \/ 3/.test(pgActor.pg), pgActor.pg);
+ok('人物 530 面分 5 页', /1 \/ 5/.test(pgActor.pg), pgActor.pg);
 ok('单页 120 格', pgActor.cells === 120, pgActor.cells);
 
-for (let i = 0; i < 2; i++) {
+for (let i = 0; i < 4; i++) {
   await pB.evaluate(() => {
     const btns = [...document.querySelectorAll('.pager button')];
     const nx = btns.find(b => b.textContent === '下一页' && !b.disabled);
@@ -215,7 +215,7 @@ const lastPg = await pB.evaluate(() => ({
   pg: document.querySelector('.pager .pg')?.textContent || '',
   cells: document.querySelectorAll('.pool').length
 }));
-ok('末页 25 格（265-240）', lastPg.cells === 25, lastPg.cells);
+ok('末页 50 格（530-480）', lastPg.cells === 50, lastPg.cells);
 
 // 随机开：应自动选中本组未开的一格并弹层
 await pB.evaluate(() => document.querySelector('#tabs button[data-t="pool"]').click());
@@ -237,7 +237,7 @@ const scope = await pB.evaluate(() => {
   const btns = [...document.querySelectorAll('#gsw button')].map(x => x.textContent.trim());
   return { open: g, btns, total: CARDS.length };
 });
-ok('开放 69/265/96（合计 430）', scope.open.pair === 69 && scope.open.actor === 265 && scope.open.work === 96, JSON.stringify(scope.open));
+ok('开放 69/265/96（合计 430 张 / 860 面）', scope.open.pair === 69 && scope.open.actor === 265 && scope.open.work === 96, JSON.stringify(scope.open));
 ok('分组按钮写开放数', scope.btns.join('|') === '搭档 69|人物 265|作品 96', scope.btns.join('|'));
 ok('图鉴仍是全量 1045', scope.total === 1045, scope.total);
 
@@ -262,7 +262,29 @@ const rr = await pB.evaluate(() => {
 ok('重撕扣杵（3 次各扣 1）', rr.before - 3 === rr.seen[2].cu, JSON.stringify(rr.seen.map(x => x.cu)));
 ok('重撕后只剩一面', rr.seen.every(x => x.sides === 1), JSON.stringify(rr.seen.map(x => x.sides)));
 ok('重撕第 4 次被拦（不扣杵）', rr.seen[3].cu === rr.seen[2].cu && rr.seen[3].n === 3, JSON.stringify(rr.seen[3]));
-await pB.evaluate(() => window.__close());
+
+/* 一卡两面：自己开了一面，另一面不许自己开 */
+const own = await pB.evaluate(() => {
+  const st = window.__qa.state();
+  const held = Object.keys(st.halfs).map(k => k.split('_')[0]);
+  document.querySelector('#tabs button[data-t="pool"]').click();
+  const btn = [...document.querySelectorAll('.pool.new')].find(b => {
+    const cid = b.dataset.id.slice(0, -1);
+    return /^[paw]\d{3}[ab]$/.test(b.dataset.id) && !held.includes(cid);
+  });
+  if (!btn) return { err: '当前页找不到可开的搭档台口' };
+  const pid = btn.dataset.id, cid = pid.slice(0, -1);
+  const other = pid.slice(-1) === 'a' ? 'b' : 'a';
+  const cu0 = window.__qa.state().cu;
+  btn.click();
+  const after = document.querySelector('.pool.new[data-id="' + cid + other + '"]');
+  if (!after) return { err: '兄弟台口不在当前页 ' + cid + other };
+  after.click();
+  const t = document.querySelector('#toast')?.textContent || '';
+  const st2 = window.__qa.state();
+  return { t, cu0, cu1: st2.cu, hasPid: !!st2.pools[cid + other], cuAfterFirst: cu0 - 1 };
+});
+ok('另一面不许自己开', /另一面/.test(own.t) && own.cu1 === own.cuAfterFirst && !own.hasPid, JSON.stringify(own));await pB.evaluate(() => window.__close());
 await pB.screenshot({ path: ROOT + 'dang2_7_pool120.png' });
 
 /* ========== 9. 报错 ========== */
