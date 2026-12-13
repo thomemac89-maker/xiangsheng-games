@@ -103,6 +103,57 @@ var DANG_CLOUD = (function () {
       });
   }
 
+  /* ---------- 半边登记：只同步「谁持有什么面」，供大厅配对校验 ---------- */
+  function sync(halfs) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_sync_v1', { p_uid: uid, p_nick: nick, p_halfs: halfs || {} })
+      .then(function (d) { return d || { ok: false, code: 'fail' }; })
+      .catch(function (e) {
+        if (e && e.status === 402) mode = 'off';
+        return { ok: false, code: 'off' };
+      });
+  }
+
+  /* ---------- 云存档：上传了才算「有存档」，才有资格抽全服唯一那张 ---------- */
+  function saveCloud(data) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_save_v1', { p_uid: uid, p_nick: nick, p_data: data || {} })
+      .then(function (d) { return d || { ok: false, code: 'fail' }; })
+      .catch(function (e) {
+        if (e && e.status === 402) mode = 'off';
+        return { ok: false, code: 'off' };
+      });
+  }
+  function loadCloud() {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return req('/xs_dp_saves?select=uid,nick,data,ts&uid=eq.' + encodeURIComponent(uid) + '&limit=1')
+      .then(function (d) {
+        var row = Array.isArray(d) && d[0];
+        return row ? { ok: true, row: row } : { ok: false, code: 'none' };
+      })
+      .catch(function (e) {
+        if (e && e.status === 402) mode = 'off';
+        return { ok: false, code: 'off' };
+      });
+  }
+
+  /* ---------- 全服唯一卡 ---------- */
+  function legend() {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_legend_v1', { p_uid: uid, p_nick: nick })
+      .then(function (d) { return d || { ok: false, code: 'fail' }; })
+      .catch(function (e) {
+        if (e && e.status === 402) mode = 'off';
+        return { ok: false, code: 'off' };
+      });
+  }
+  function legendGet() {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_legend_get_v1', {})
+      .then(function (d) { return d || { ok: false }; })
+      .catch(function () { return { ok: false }; });
+  }
+
   /* ---------- 榜单：只数搭档整卡 ---------- */
   function rank() {
     if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
@@ -188,6 +239,8 @@ var DANG_CLOUD = (function () {
     setKey: function (k) { CONF.key = k || ''; mode = k ? 'probing' : 'off'; probed = null; },
     ping: ping, isOn: isOn,
     draw: draw, offer: offer, cancel: cancel, mine: mine, board: board,
-    openPack: openPack, take: take, rank: rank
+    take: take, rank: rank,
+    sync: sync, saveCloud: saveCloud, loadCloud: loadCloud,
+    legend: legend, legendGet: legendGet
   };
 })();

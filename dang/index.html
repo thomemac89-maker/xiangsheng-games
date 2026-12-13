@@ -163,40 +163,64 @@ textarea{
 }
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .empty{text-align:center;padding:44px 16px;color:#8a7a62;font:14px/1.9 var(--kai);letter-spacing:1px}
-/* ---------- 本版卡面：一律普通卡（无评级徽章、无闪卡标） ---------- */
-.set-P{--rc:#b98e4c;--rd:#8a6a3a;--edge:#cbb894;
-  --chip:linear-gradient(120deg,#8a6a3a,#c9a468 55%,#8a6a3a);--chip-ink:#2b1c08;--slab:#f6edd6}
+/* ---------- 本版卡面：一律普通卡（旧站 set-N 调色板，无评级徽章） ---------- */
 .card-art .rareChip,.card-art .shinyTag{display:none}
-/* ---------- 大卡：居中 + 可翻面 ---------- */
+/* ---------- 大卡：旧站 .card3d，可翻转 + 可拖动旋转 ---------- */
 .card-stage{position:relative;display:flex;align-items:center;justify-content:center;margin:0 auto;flex:none}
-.card3d{transition:transform .62s var(--ease);cursor:pointer}
+.card3d{transition:transform .62s var(--ease);cursor:grab;touch-action:none}
+.card3d:active{cursor:grabbing}
 .card-back .cback-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:14px}
 .card-back .bkTag{position:relative;z-index:2;align-self:end;margin-bottom:12px;
   font:700 10px/1 var(--kai);color:#d9b97a;letter-spacing:2px;text-align:center;width:100%}
 .card3d.flip{--ry:0deg}
+/* 半卡的缺口：满版卡面上盖一块「被撕走」的区域
+   注意：.card-face 有 translateZ(3px)，preserve-3d 下 z-index 压不住它，缺口必须也往前提 */
+.card3d>.hole{position:absolute;z-index:38;display:flex;align-items:center;justify-content:center;
+  backface-visibility:hidden;transform:translateZ(8px);
+  background:
+    repeating-linear-gradient(45deg,rgba(255,255,255,.07) 0 7px,transparent 7px 14px),
+    linear-gradient(160deg,rgba(24,20,14,.74),rgba(10,8,6,.84));
+  border:1.5px dashed rgba(232,222,196,.72);border-radius:10px;
+  box-shadow:inset 0 0 42px rgba(0,0,0,.65)}
+.card3d>.hole span{font:700 12px/2 var(--kai);color:#f4e8ca;letter-spacing:4px;
+  writing-mode:vertical-rl;text-orientation:upright;text-shadow:0 2px 6px #000}
+.card3d>.hole.h{top:10px;bottom:auto;height:calc(62% - 10px);width:calc(50% - 12px)}
+.card3d>.hole.h.s2{right:8px}
+.card3d>.hole.h.s1{left:8px}
+.card3d>.hole.v{left:10px;right:10px;height:calc(40% - 12px)}
+.card3d>.hole.v.s2{bottom:8px}
+.card3d>.hole.v.s1{top:8px}
 /* pack.css 里的开包层固定在视口上 */
 .openMask{position:fixed!important;inset:0!important;z-index:220!important}
 .opResult{position:fixed!important;inset:0!important;z-index:230!important;
   padding:calc(44px + var(--safe-t)) 12px calc(16px + var(--safe-b))!important}
 .opResult .tenGrid{margin:6px 0 4px}
-.opActions{display:flex;gap:9px;width:100%;max-width:360px;margin-top:8px;flex:none}
+.opActions{display:flex;gap:9px;width:100%;max-width:340px;margin-top:8px;flex:none}
 /* 结果页：大卡自适应居中，按钮常驻底部，25 张网格按需展开 */
 .opResult{display:flex!important;flex-direction:column;overflow:hidden}
 .opResult .card-stage{flex:1;min-height:0;margin:2px auto}
-.opResult .bigCardWrap{width:182px;height:258px}
+.opResult .bigCardWrap{width:236px;height:336px}
+@media (max-height:730px){
+  .opResult .card-stage{transform:scale(.86);transform-origin:center}
+}
 .opResult .opResultTitle{flex:none;margin-bottom:4px}
 .opHalfTip{flex:none;max-width:340px}
 .gridWrap{flex:0 1 auto;overflow-y:auto;width:100%;display:none;
   -webkit-overflow-scrolling:touch;padding:2px 0 4px}
 .gridWrap.on{display:block;flex:1;min-height:0}
-.tenGrid .mini .mt-ch{position:absolute;inset:0;display:grid;place-items:center;
-  font:800 16px/1 var(--kai);color:#c9a468;background:linear-gradient(160deg,#33414f,#1a242e)}
 .opActions button{flex:1;height:40px;border:0;border-radius:20px;cursor:pointer;
   font:800 13px/1 var(--kai);letter-spacing:2px}
 .btnGold{background:linear-gradient(180deg,#f6d67a,#c9963c);color:#3a2500;
   box-shadow:inset 0 1px 0 #fff8,0 6px 14px -8px #c9963c}
 .btnGray{background:#ffffff14;color:#e9dcc0;border:1px solid #ffffff2e!important}
 .opActions button:active{transform:scale(.97)}
+/* 25 张网格里的「新」「半」角标 + 无图名帖 */
+.tenCell .tnew{position:absolute;top:3px;right:3px;z-index:6;font:800 8px/1.4 var(--kai);
+  padding:1px 4px;border-radius:4px;color:#3a2500;background:linear-gradient(120deg,#a86c0d,#f3cf68 50%,#a86c0d)}
+.tenCell .art-none{border-radius:0}
+.tenCell .art-none.sm .seal{width:30px;height:30px;font-size:20px;border-width:1px}
+.tenCell .art-none.sm .vname,.tenCell .art-none.sm .none-tip{display:none}
+.tenCell .art-none.sm{background:linear-gradient(160deg,#efe9da,#ddd3bd)}
 /* 资料区收边：简介/水印不越出卡片 */
 .card-face>.card-info{overflow:hidden}
 .card-face>.card-info>.watermark{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:6px;line-height:1.2}
@@ -207,9 +231,113 @@ textarea{
 .cell.locked .nm{color:#e6dcc2;text-shadow:0 1px 2px #000a}
 /* 半卡页两列按钮小一点 */
 .hcell .row .btn{font-size:11px;letter-spacing:0}
+/* 杵的余额卡 */
+.cuBox{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:12px;border-radius:14px;
+  background:linear-gradient(150deg,#22303d,#131c26);border:1px solid #3d4a56}
+.cuBox .cuBig{display:flex;align-items:baseline;gap:4px;flex:none}
+.cuBox .cuBig b{font:800 26px/1 var(--kai);color:#ffd76a}
+.cuBox .cuBig span{font:700 11px/1 var(--kai);color:#9fb0be}
+.cuBox .cuTip{font:11px/1.7 var(--kai);color:#8fa0ae}
+/* 公告 */
+.dlg.ann{padding-top:20px}
+.annBody{text-align:left;margin:6px 2px 2px}
+.annBody p{font:13px/1.9 var(--song);color:#d3dbe3;margin:8px 0}
+.annBody p b{color:#ffd76a}
+
+/* ---------- 今日任务 / 杵的流水 ---------- */
+.taskBox{border-radius:14px;border:1px solid #ddd0b2;background:#fbf6e8;padding:10px 12px;margin-bottom:10px}
+.taskBox .tk{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px dashed #e4d8bd}
+.taskBox .tk:last-child{border-bottom:0}
+.taskBox .tk .td{flex:none;width:17px;height:17px;border-radius:5px;border:1.5px solid #c2ad86;display:grid;place-items:center;
+  font:800 11px/1 var(--kai);color:#fff;background:#fff}
+.taskBox .tk.done .td{background:#3f8a6e;border-color:#3f8a6e}
+.taskBox .tk .tt{flex:1;font:12.5px/1.35 var(--kai);color:#4a3e2c}
+.taskBox .tk .tg{flex:none;font:800 11.5px/1 var(--kai);color:#8a5a1a}
+.taskBox .tk.done .tt{color:#8a8272;text-decoration:line-through}
+.taskBox .tk.done .tg{color:#3f8a6e}
+.ledger{display:flex;flex-direction:column;gap:5px;margin:2px 0 4px}
+.ledger .lrow{display:flex;justify-content:space-between;font:11.5px/1.6 var(--kai);color:#6a5a42}
+.ledger .lrow b{color:#8a3a2a}
+.ledger .lrow.plus b{color:#2f7a5e}
+
+/* ---------- 全服唯一卡横幅 ---------- */
+.legendBar{display:flex;align-items:center;gap:9px;margin:0 0 10px;padding:9px 12px;border-radius:12px;
+  background:linear-gradient(120deg,#2a1c10,#4a2f14 45%,#2a1c10);border:1px solid #c9963c;
+  box-shadow:0 0 14px #c9963c33,inset 0 0 20px #0006}
+.legendBar .li{flex:none;font:800 15px/1 var(--kai);color:#ffd76a;width:22px;text-align:center}
+.legendBar .lf{flex:1;min-width:0}
+.legendBar .lf b{display:block;font:800 12.5px/1.4 var(--kai);color:#ffe4a2;letter-spacing:.5px}
+.legendBar .lf span{font:10.5px/1.5 var(--kai);color:#c8a86a}
+.legendBar .lb{flex:none;font:800 10px/1 var(--kai);color:#3a2500;padding:5px 8px;border-radius:9px;
+  background:linear-gradient(180deg,#f6d67a,#c9963c)}
+
+/* ---------- 打赏 ---------- */
+.payCard{position:relative;width:100%;max-width:370px;max-height:92vh;overflow-y:auto;border-radius:18px;
+  padding:18px 14px 14px;background:linear-gradient(168deg,#fffdf5,#f4e7cb);
+  border:1px solid #e0cfa8;box-shadow:0 24px 60px -18px #000c,inset 0 0 0 1px #fff8}
+.payCard .x{position:absolute;right:8px;top:8px;width:28px;height:28px;border-radius:50%;
+  border:1px solid #d8c7a8;background:#fffdf8cc;color:#7a6240;font:400 16px/1 var(--song);cursor:pointer}
+.payCard h3{font:800 17px/1.3 var(--kai);color:#7a2b20;letter-spacing:3px;margin:0 0 8px;text-align:center}
+.payWords{font:12px/1.85 var(--kai);color:#5a4a32;text-align:left;background:#fbf3df;
+  border:1px solid #e6d8b8;border-radius:10px;padding:9px 11px;margin-bottom:10px}
+.payWords b{color:#9e2b20}
+.payWords .sign{display:block;text-align:right;color:#8a6a3a;margin-top:3px}
+.payAmts{display:flex;gap:6px;margin-bottom:7px}
+.payAmt{flex:1;min-width:0;height:36px;border-radius:18px;border:1px solid #e0d5be;background:#fffdf8;
+  color:#5a3a08;font:800 13px/1 var(--kai);cursor:pointer;padding:0}
+.payAmt.on{border-color:#a8331f;background:linear-gradient(180deg,#ffd9c8,#f0b39a);color:#6a1d10}
+.payHint{font:10.5px/1.6 var(--kai);color:#a09078;text-align:center;margin-bottom:8px}
+.payHint b{color:#9e2b20}
+.payGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px}
+.payBox{position:relative;aspect-ratio:1/1;border-radius:14px;background:#fffdf8;border:1px solid #e0d5be;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}
+.payBox:active{transform:scale(.97)}
+.payBox img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fffdf8}
+.payBox b{position:relative;z-index:2;font:700 11px/1 var(--kai);color:#5a3a08}
+.payNote{font:10.5px/1.75 var(--kai);color:#8a7a62;text-align:center}
+.payZoom{position:fixed;inset:0;z-index:260;display:none;flex-direction:column;align-items:center;
+  background:#0f1722;padding:calc(14px + var(--safe-t)) 16px calc(16px + var(--safe-b))}
+.payZoom.on{display:flex}
+.pzTop{width:100%;max-width:430px;display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+.pzTitle{font:14px/1 var(--kai);color:#f2e6c8;letter-spacing:2px}
+.pzClose{width:31px;height:31px;border-radius:50%;border:1px solid #ffffff3d;background:#ffffff14;color:#fff;
+  font:400 16px/1 var(--song);display:grid;place-items:center;cursor:pointer}
+.pzImg{flex:1;width:100%;max-width:430px;display:flex;align-items:center;justify-content:center;background:#fff}
+.pzImg img{max-width:100%;max-height:100%;display:block}
+.pzSteps{width:100%;max-width:430px;background:#ffffff12;border:1px solid #ffffff26;border-radius:12px;
+  padding:10px 12px;margin:10px 0 0;color:#f0e2c2;font:12px/1.65 var(--kai)}
+.pzSteps .st{display:flex;gap:8px;margin:5px 0}
+.pzSteps .n{flex:none;width:19px;height:19px;border-radius:50%;background:linear-gradient(180deg,#ffe6a0,#d99a36);
+  color:#3a2405;font:800 11px/1 var(--kai);display:grid;place-items:center}
+.pzSteps b{color:#ffe6a0}
+.pzAct{width:100%;max-width:430px;height:44px;margin-top:10px;border:0;border-radius:22px;
+  font:800 14px/1 var(--kai);letter-spacing:2px;color:#3a2405;
+  background:linear-gradient(180deg,#ffe6a0,#e0a544);cursor:pointer;display:none}
+.pzAct.on{display:block}
+.pzTip{margin-top:8px;font:11.5px/1.7 var(--kai);color:#c8b88f;text-align:center}
+.pzRaw{display:block;width:100%;max-width:430px;margin-top:8px;padding:9px;text-align:center;
+  color:#ffe6a0;font:11.5px/1.4 var(--kai);text-decoration:underline;border:1px solid #ffffff2e;border-radius:18px}
+
 </style>
 <link rel="stylesheet" href="pack.css">
 <link rel="stylesheet" href="skin.css">
+<style>
+/* ===== 覆盖层：必须写在两张旧站样式表之后，否则同权重的规则会被旧站盖回去 ===== */
+/* 半卡缺口：一块明显被撕走的暗区（左右撕也露出来，skin.css 原本把它藏了） */
+.dcard.half .hole,.dcard.lr.half .hole{display:flex;z-index:36;
+  background:
+    repeating-linear-gradient(45deg,rgba(255,255,255,.07) 0 7px,transparent 7px 14px),
+    linear-gradient(160deg,rgba(24,20,14,.72),rgba(10,8,6,.84));
+  border:1px dashed rgba(232,222,196,.72);box-shadow:inset 0 0 26px rgba(0,0,0,.6)}
+.dcard.half .hole span,.dcard.lr.half .hole span{color:#f4e8ca;text-shadow:0 2px 6px #000}
+.dcard.lr.half .hole{top:6px;bottom:auto;height:calc(60% - 10px);width:calc(50% - 8px)}
+.dcard.half .hole span{font-size:9px;letter-spacing:2px}
+/* 半卡页里卡片别铺满整屏宽 */
+.hcell .dcard{max-width:210px;margin:0 auto}
+/* 卡包状态小标（放在 qchips 里，不再压住名字） */
+.qchip.qHold{background:#fbe4e1;color:#a32b20}
+.qchip.qDone{background:#dff4ee;color:#1f7a6a}
+</style>
 </head>
 <body>
 <header class="hd">
@@ -240,6 +368,16 @@ textarea{
   <div class="codexBody" id="codexBody"></div>
 </div>
 
+<div class="mask" id="payMask"></div>
+<div class="payZoom" id="payZoom">
+  <div class="pzTop"><div class="pzTitle" id="pzTitle">收款码</div><div class="pzClose" id="pzClose">×</div></div>
+  <div class="pzImg" id="pzImg"></div>
+  <div class="pzSteps" id="pzSteps"></div>
+  <button class="pzAct" id="pzAct">一键打开</button>
+  <a class="pzRaw" id="pzRaw" target="_blank">存不下来？点此打开原图再长按</a>
+  <div class="pzTip" id="pzTip"></div>
+</div>
+<div class="flash" id="flash"></div>
 <div class="toast" id="toast"></div>
 <script src="photos.js"></script>
 <script src="cards.js"></script>

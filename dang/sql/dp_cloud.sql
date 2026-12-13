@@ -1,167 +1,315 @@
--- 搭档江湖 · 云端换卡（台口占用 / 换卡台 / 整卡归档）
--- 在 WorkBuddy 云服务「数据库 → SQL」里整段执行一次即可（幂等，可重复跑）。
--- 执行后前端 cloud.js 里的 key 填上该应用的 publishableKey，云端模式即生效。
+-- 搭档江湖 · 云端（半边登记 / 换卡台 / 云存档 / 全服唯一 / 榜单）
+-- 在 WorkBuddy 云服务「数据库 → SQL」里执行；函数部分幂等，可重复跑。
+-- 本文件与线上实际定义一致（2026-12-13 v8）。
+--
+-- 规则要点：
+--   · 每一对搭档，一个存档只能拿到其中一边。半边不再是全服唯一，
+--     所以服务端不管「台口占用」，只记「谁的档里有哪些面」（xs_dp_holds）。
+--   · 换卡时校验两边真的各持一面，成交后双方各记一条 xs_dp_done（榜单按它计数）。
+--   · 全服唯一一张（xs_dp_legend，主键 cid）：只有上传过云存档（xs_dp_saves）才够格。
 
 /* ---------------- 表 ---------------- */
 
--- 台口：一个台口全服只能开一次，记下开出的是哪一面
-create table if not exists xs_dp_pools (
-  cid   text primary key,
-  side  text not null check (side in ('a','b')),
-  uid   text not null,
-  nick  text,
-  at    timestamptz not null default now()
+create table if not exists xs_dp_holds (
+  uid  text not null,
+  cid  text not null,
+  side text not null,
+  nick text,
+  ts   timestamptz not null default now(),
+  primary key (uid, cid)
+);
+create index if not exists xs_dp_holds_cid on xs_dp_holds (cid, side);
+
+create table if not exists xs_dp_saves (
+  uid  text primary key,
+  nick text,
+  data jsonb not null default '{}'::jsonb,
+  ts   timestamptz not null default now()
 );
 
--- 换卡台：一张挂单 = 我手上的一面的「出让意愿」
+create table if not exists xs_dp_legend (
+  cid  text primary key,
+  uid  text not null,
+  nick text,
+  ts   timestamptz not null default now()
+);
+
 create table if not exists xs_dp_trades (
-  id          bigserial primary key,
-  cid         text not null,
-  side        text not null check (side in ('a','b')),
-  uid         text not null,
-  nick        text,
-  status      text not null default 'open' check (status in ('open','done','void')),
-  paired_id   bigint,
-  created_at  timestamptz not null default now(),
-  updated_at  timestamptz not null default now()
+  id         bigserial primary key,
+  cid        text not null,
+  side       text not null,
+  uid        text not null,
+  nick       text,
+  status     text not null default 'open',
+  paired_id  bigint,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
 );
-create index if not exists ix_dp_tr_lookup on xs_dp_trades (cid, side, status);
--- 同一个人同一张卡的同一面，同时只能有一张未成交挂单
-create unique index if not exists ux_dp_tr_open
-  on xs_dp_trades (cid, side, uid) where status = 'open';
+create index if not exists xs_dp_trades_open on xs_dp_trades (cid, side, status);
 
--- 整卡归档：谁已经合璧了哪张
 create table if not exists xs_dp_done (
   cid   text not null,
   uid   text not null,
+  nick  text,
   other text,
   at    timestamptz not null default now(),
   primary key (cid, uid)
 );
 
-/* ---------------- 探活 ---------------- */
-create or replace function xs_dp_ping_v1()
-returns json language sql security definer as $$
-  select json_build_object('ok', true, 'v', 1)::json;
-$$;
+/* ---------------- 函数 ---------------- */
 
-/* ---------------- 开台口（原子占位） ---------------- */
--- 返回 {ok:true, side:'a'|'b'} / {ok:false, code:'taken'} / 若本人已开过则返回原面
-create or replace function xs_dp_draw_v1(p_uid text, p_nick text, p_cid text)
-returns json language plpgsql security definer as $$
-declare
-  v_side text;
-  v_own  record;
+/* 半边登记：用本地存档的 halfs 覆盖该 uid 的面 */
+create or replace function public.xs_dp_sync_v1(p_uid text, p_nick text, p_halfs jsonb)
+returns json
+language plpgsql security definer
+as $function$
 begin
-  if p_uid is null or p_uid = '' or p_cid is null or p_cid = '' then
+  if p_uid is null or p_uid = '' then
     return json_build_object('ok', false, 'code', 'bad');
   end if;
 
-  insert into xs_dp_pools (cid, side, uid, nick)
-  values (p_cid, case when random() < 0.5 then 'a' else 'b' end, p_uid, p_nick)
-  on conflict (cid) do nothing
-  returning side into v_side;
+  delete from xs_dp_holds h
+   where h.uid = p_uid
+     and not exists (
+       select 1 from jsonb_object_keys(coalesce(p_halfs, '{}'::jsonb)) k
+        where k = h.cid || '_' || h.side
+     );
 
-  if v_side is not null then
-    return json_build_object('ok', true, 'side', v_side);
-  end if;
+  insert into xs_dp_holds (uid, cid, side, nick)
+  select p_uid, split_part(k, '_', 1), split_part(k, '_', 2), nullif(p_nick, '')
+    from jsonb_object_keys(coalesce(p_halfs, '{}'::jsonb)) k
+   where split_part(k, '_', 1) <> ''
+     and split_part(k, '_', 2) in ('a', 'b')
+  on conflict (uid, cid) do update
+    set side = excluded.side, nick = coalesce(excluded.nick, xs_dp_holds.nick), ts = now();
 
-  -- 已被占：若是本人之前开的，视作幂等成功
-  select side, uid into v_own.side, v_own.uid from xs_dp_pools where cid = p_cid;
-  if v_own.uid = p_uid then
-    return json_build_object('ok', true, 'side', v_own.side, 'again', true);
-  end if;
-
-  return json_build_object('ok', false, 'code', 'taken');
+  return json_build_object('ok', true);
 end;
-$$;
+$function$;
 
-/* ---------------- 上台挂单 + 自动配对 ---------------- */
--- 返回 {ok:true, matched:false}
---    / {ok:true, matched:true, other_nick:'xxx'}
---    / {ok:false, code:'no_side'|'done'|'bad'}
-create or replace function xs_dp_offer_v1(p_uid text, p_nick text, p_cid text, p_side text)
-returns json language plpgsql security definer as $$
-declare
-  v_pool   record;
-  v_mine   bigint;
-  v_other  record;
+/* 云存档：上传了才有资格抽全服唯一那张 */
+create or replace function public.xs_dp_save_v1(p_uid text, p_nick text, p_data jsonb)
+returns json
+language plpgsql security definer
+as $function$
 begin
-  if p_uid is null or p_uid = '' or p_cid is null or p_cid = '' or p_side not in ('a','b') then
+  if p_uid is null or p_uid = '' then
     return json_build_object('ok', false, 'code', 'bad');
   end if;
 
-  -- 必须真的开过这个台口、且开出的正是这一面
-  select side, uid into v_pool.side, v_pool.uid from xs_dp_pools where cid = p_cid;
-  if v_pool.uid is null or v_pool.uid <> p_uid or v_pool.side <> p_side then
-    return json_build_object('ok', false, 'code', 'no_side');
+  insert into xs_dp_saves (uid, nick, data, ts)
+  values (p_uid, nullif(p_nick, ''), coalesce(p_data, '{}'::jsonb), now())
+  on conflict (uid) do update
+    set nick = coalesce(nullif(excluded.nick, ''), xs_dp_saves.nick),
+        data = excluded.data, ts = now();
+
+  perform xs_dp_sync_v1(p_uid, p_nick, coalesce(p_data -> 'halfs', '{}'::jsonb));
+
+  return json_build_object('ok', true);
+end;
+$function$;
+
+/* 全服唯一：一张，先到先得；没云存档不给 */
+create or replace function public.xs_dp_legend_v1(p_uid text, p_nick text)
+returns json
+language plpgsql security definer
+as $function$
+declare
+  v_uid  text;
+  v_nick text;
+begin
+  if p_uid is null or p_uid = '' then
+    return json_build_object('ok', false, 'code', 'bad');
+  end if;
+
+  if not exists (select 1 from xs_dp_saves where uid = p_uid) then
+    return json_build_object('ok', false, 'code', 'nosave');
+  end if;
+
+  insert into xs_dp_legend (cid, uid, nick) values ('p070', p_uid, nullif(p_nick, ''))
+    on conflict (cid) do nothing
+    returning uid into v_uid;
+
+  if v_uid is not null then
+    return json_build_object('ok', true, 'taken', true, 'uid', p_uid, 'nick', p_nick);
+  end if;
+
+  select uid, nick into v_uid, v_nick from xs_dp_legend where cid = 'p070';
+  return json_build_object('ok', true, 'taken', false,
+    'holder', json_build_object('uid', v_uid, 'nick', v_nick));
+end;
+$function$;
+
+create or replace function public.xs_dp_legend_get_v1()
+returns json
+language plpgsql security definer
+as $function$
+declare r json;
+begin
+  select json_build_object('uid', uid, 'nick', nick, 'at', ts)
+    into r from xs_dp_legend where cid = 'p070';
+  return json_build_object('ok', true, 'holder', r);
+end;
+$function$;
+
+/* 挂单：有这一半才能挂；自动和持对面的人成交 */
+create or replace function public.xs_dp_offer_v1(p_uid text, p_nick text, p_cid text, p_side text)
+returns json
+language plpgsql security definer
+as $function$
+declare
+  v_mine  bigint;
+  v_oid   bigint;
+  v_ouid  text;
+  v_onick text;
+begin
+  if p_uid is null or p_uid = '' or p_cid is null or p_cid = ''
+     or p_side not in ('a', 'b') then
+    return json_build_object('ok', false, 'code', 'bad');
   end if;
 
   if exists (select 1 from xs_dp_done where cid = p_cid and uid = p_uid) then
     return json_build_object('ok', false, 'code', 'done');
   end if;
 
-  -- 上台（同一面重复挂单视为幂等）
+  /* 本地开的半边可能还没同步上来，这里补登记（已有别的面时不覆盖） */
+  insert into xs_dp_holds (uid, cid, side, nick)
+  values (p_uid, p_cid, p_side, nullif(p_nick, ''))
+  on conflict (uid, cid) do nothing;
+
+  if not exists (select 1 from xs_dp_holds where uid = p_uid and cid = p_cid and side = p_side) then
+    return json_build_object('ok', false, 'code', 'no_side');
+  end if;
+
   insert into xs_dp_trades (cid, side, uid, nick)
-  values (p_cid, p_side, p_uid, p_nick)
+  values (p_cid, p_side, p_uid, nullif(p_nick, ''))
   on conflict do nothing;
 
   select id into v_mine from xs_dp_trades
    where cid = p_cid and side = p_side and uid = p_uid and status = 'open'
-   limit 1;
+   order by id desc limit 1;
 
-  -- 找对面：同卡、反面的 open 单，且不是自己
-  select id, uid, nick into v_other
-    from xs_dp_trades
-   where cid = p_cid
-     and side = case when p_side = 'a' then 'b' else 'a' end
-     and status = 'open'
-     and uid <> p_uid
-   order by created_at
-   limit 1
-   for update;
+  select t.id, t.uid, t.nick into v_oid, v_ouid, v_onick
+    from xs_dp_trades t
+   where t.cid = p_cid
+     and t.side = case when p_side = 'a' then 'b' else 'a' end
+     and t.status = 'open'
+     and t.uid <> p_uid
+     and exists (select 1 from xs_dp_holds h
+                  where h.uid = t.uid and h.cid = p_cid and h.side = t.side)
+   order by t.created_at
+   limit 1 for update;
 
-  if v_other.id is null then
+  if v_oid is null then
     return json_build_object('ok', true, 'matched', false);
   end if;
 
-  -- 成交：两张单一起置 done，双方各记一张整卡
-  update xs_dp_trades
-     set status = 'done', paired_id = v_other.id, updated_at = now()
-   where id = v_mine;
+  update xs_dp_trades set status = 'done', paired_id = v_oid, updated_at = now() where id = v_mine;
+  update xs_dp_trades set status = 'done', paired_id = v_mine, updated_at = now() where id = v_oid;
 
-  update xs_dp_trades
-     set status = 'done', paired_id = v_mine, updated_at = now()
-   where id = v_other.id;
+  insert into xs_dp_done (cid, uid, nick, other)
+  values (p_cid, p_uid, nullif(p_nick, ''), coalesce(v_onick, '某人'))
+  on conflict (cid, uid) do nothing;
+  insert into xs_dp_done (cid, uid, nick, other)
+  values (p_cid, v_ouid, coalesce(v_onick, '某人'), nullif(p_nick, ''))
+  on conflict (cid, uid) do nothing;
 
-  insert into xs_dp_done (cid, uid, other) values (p_cid, p_uid, v_other.nick)
-    on conflict (cid, uid) do nothing;
-  insert into xs_dp_done (cid, uid, other) values (p_cid, v_other.uid, p_nick)
-    on conflict (cid, uid) do nothing;
+  delete from xs_dp_holds where cid = p_cid and uid in (p_uid, v_ouid);
+  update xs_dp_trades set status = 'void', updated_at = now() where cid = p_cid and status = 'open';
 
-  -- 这一对成交后，把该卡其余仍在台上的单全部作废，防止一卡多换
-  update xs_dp_trades
-     set status = 'void', updated_at = now()
-   where cid = p_cid and status = 'open';
-
-  return json_build_object('ok', true, 'matched', true, 'other_nick', coalesce(v_other.nick, '某人'));
+  return json_build_object('ok', true, 'matched', true, 'other_nick', coalesce(v_onick, '某人'));
 end;
-$$;
+$function$;
 
-/* ---------------- 撤回挂单 ---------------- */
-create or replace function xs_dp_cancel_v1(p_uid text, p_cid text, p_side text)
-returns json language plpgsql security definer as $$
+/* 主动接单：对面真有那一半、自己真有这一半，才成交 */
+create or replace function public.xs_dp_take_v1(p_uid text, p_nick text, p_trade_id bigint)
+returns json
+language plpgsql security definer
+as $function$
+declare
+  v_cid text; v_side text; v_ouid text; v_onick text; v_status text;
+  v_mine bigint; v_opp text;
 begin
-  update xs_dp_trades
-     set status = 'void', updated_at = now()
-   where cid = p_cid and side = p_side and uid = p_uid and status = 'open';
-  return json_build_object('ok', true);
-end;
-$$;
+  if p_uid is null or p_uid = '' or p_trade_id is null then
+    return json_build_object('ok', false, 'code', 'bad');
+  end if;
 
-/* ---------------- 我的挂单与已得整卡 ---------------- */
-create or replace function xs_dp_mine_v1(p_uid text)
-returns json language plpgsql security definer as $$
+  select cid, side, uid, nick, status into v_cid, v_side, v_ouid, v_onick, v_status
+    from xs_dp_trades where id = p_trade_id for update;
+
+  if v_cid is null then return json_build_object('ok', false, 'code', 'gone'); end if;
+  if v_status <> 'open' then return json_build_object('ok', false, 'code', 'closed'); end if;
+  if v_ouid = p_uid then return json_build_object('ok', false, 'code', 'own'); end if;
+
+  v_opp := case when v_side = 'a' then 'b' else 'a' end;
+
+  if not exists (select 1 from xs_dp_holds
+                  where uid = v_ouid and cid = v_cid and side = v_side) then
+    return json_build_object('ok', false, 'code', 'gone');
+  end if;
+
+  if not exists (select 1 from xs_dp_holds
+                  where uid = p_uid and cid = v_cid and side = v_opp) then
+    return json_build_object('ok', false, 'code', 'no_side');
+  end if;
+
+  select id into v_mine from xs_dp_trades
+   where cid = v_cid and side = v_opp and uid = p_uid and status = 'open' limit 1;
+
+  if v_mine is null then
+    insert into xs_dp_trades (cid, side, uid, nick)
+    values (v_cid, v_opp, p_uid, nullif(p_nick, '')) returning id into v_mine;
+  end if;
+
+  update xs_dp_trades set status = 'done', paired_id = v_mine, updated_at = now() where id = p_trade_id;
+  update xs_dp_trades set status = 'done', paired_id = p_trade_id, updated_at = now() where id = v_mine;
+
+  insert into xs_dp_done (cid, uid, nick, other)
+  values (v_cid, p_uid, nullif(p_nick, ''), coalesce(v_onick, '某人'))
+  on conflict (cid, uid) do nothing;
+  insert into xs_dp_done (cid, uid, nick, other)
+  values (v_cid, v_ouid, coalesce(v_onick, '某人'), nullif(p_nick, ''))
+  on conflict (cid, uid) do nothing;
+
+  delete from xs_dp_holds where cid = v_cid and uid in (p_uid, v_ouid);
+  update xs_dp_trades set status = 'void', updated_at = now() where cid = v_cid and status = 'open';
+
+  return json_build_object('ok', true, 'matched', true, 'other_nick', coalesce(v_onick, '某人'));
+end;
+$function$;
+
+/* 换卡台：台上挂着的单 */
+create or replace function public.xs_dp_board_v1(p_uid text, p_g text, p_offset integer, p_limit integer)
+returns json
+language plpgsql security definer
+as $function$
+declare
+  v_g   text := coalesce(nullif(p_g, ''), '');
+  v_off int  := greatest(coalesce(p_offset, 0), 0);
+  v_lim int  := least(greatest(coalesce(p_limit, 60), 1), 120);
+  v_open json;
+begin
+  select coalesce(json_agg(t order by t.created_at desc), '[]'::json) into v_open from (
+    select t.id, t.cid, t.side, t.nick, t.created_at
+      from xs_dp_trades t
+     where t.status = 'open'
+       and t.uid <> coalesce(p_uid, '')
+       and (v_g = '' or left(t.cid, 1) = v_g)
+       and exists (select 1 from xs_dp_holds h
+                    where h.uid = t.uid and h.cid = t.cid and h.side = t.side)
+     order by t.created_at desc
+     limit v_lim offset v_off
+  ) t;
+
+  return json_build_object('ok', true, 'open', v_open, 'pools', '[]'::json);
+end;
+$function$;
+
+/* 我的挂单 + 已合璧 */
+create or replace function public.xs_dp_mine_v1(p_uid text)
+returns json
+language plpgsql security definer
+as $function$
 declare r json;
 begin
   select json_build_object(
@@ -177,54 +325,46 @@ begin
   ) into r;
   return r;
 end;
-$$;
+$function$;
 
-/* ---------------- 换卡台上的单 / 全服台口 ---------------- */
--- p_g: '' = 全部，'p' 搭档 / 'a' 人物 / 'w' 作品
-create or replace function xs_dp_board_v1(p_uid text, p_g text, p_offset int, p_limit int)
-returns json language plpgsql security definer as $$
-declare
-  v_g      text := coalesce(nullif(p_g, ''), '');
-  v_off    int  := greatest(coalesce(p_offset, 0), 0);
-  v_lim    int  := least(greatest(coalesce(p_limit, 60), 1), 120);
-  v_open   json;
-  v_pools  json;
+/* 撤单 */
+create or replace function public.xs_dp_cancel_v1(p_uid text, p_cid text, p_side text)
+returns json
+language plpgsql security definer
+as $function$
 begin
-  select coalesce(json_agg(t order by t.created_at), '[]'::json) into v_open from (
-    select id, cid, side, nick, created_at
-      from xs_dp_trades
-     where status = 'open'
-       and uid <> coalesce(p_uid, '')
-       and (v_g = '' or left(cid, 1) = v_g)
-     order by created_at desc
-     limit v_lim offset v_off
-  ) t;
-
-  select coalesce(json_agg(p), '[]'::json) into v_pools from (
-    select cid, side, nick
-      from xs_dp_pools
-     where (v_g = '' or left(cid, 1) = v_g)
-     order by cid
-     limit 400
-  ) p;
-
-  return json_build_object('ok', true, 'open', v_open, 'pools', v_pools);
+  update xs_dp_trades set status = 'void', updated_at = now()
+   where uid = p_uid and cid = p_cid
+     and (p_side is null or side = p_side)
+     and status = 'open';
+  return json_build_object('ok', true);
 end;
-$$;
+$function$;
 
-/* ---------------- 权限（Supabase 风格的匿名角色） ---------------- */
-do $$
+/* 榜单：只数搭档整卡 */
+create or replace function public.xs_dp_rank_v1(p_uid text, p_limit integer)
+returns json
+language plpgsql security definer
+as $function$
+declare
+  v_lim int := least(greatest(coalesce(p_limit, 50), 1), 200);
+  v_list json;
 begin
-  begin
-    execute 'grant select, insert, update on xs_dp_pools, xs_dp_trades, xs_dp_done to anon, authenticated';
-    execute 'grant usage, select on sequence xs_dp_trades_id_seq to anon, authenticated';
-    execute 'grant execute on function xs_dp_ping_v1() to anon, authenticated';
-    execute 'grant execute on function xs_dp_draw_v1(text,text,text) to anon, authenticated';
-    execute 'grant execute on function xs_dp_offer_v1(text,text,text,text) to anon, authenticated';
-    execute 'grant execute on function xs_dp_cancel_v1(text,text,text) to anon, authenticated';
-    execute 'grant execute on function xs_dp_mine_v1(text) to anon, authenticated';
-    execute 'grant execute on function xs_dp_board_v1(text,text,int,int) to anon, authenticated';
-  exception when others then
-    raise notice '权限授予跳过：%', sqlerrm;
-  end;
-end $$;
+  select coalesce(json_agg(x order by x.n desc, x.last_at), '[]'::json) into v_list from (
+    select uid, max(nick) as nick, count(*)::int as n, max(at) as last_at
+      from xs_dp_done
+     group by uid
+     order by count(*) desc, max(at)
+     limit v_lim
+  ) x;
+  return json_build_object('ok', true, 'list', v_list);
+end;
+$function$;
+
+/* 探活 */
+create or replace function public.xs_dp_ping_v1()
+returns json
+language sql security definer
+as $function$
+  select json_build_object('ok', true, 'v', 8);
+$function$;
