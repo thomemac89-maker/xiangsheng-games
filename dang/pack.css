@@ -730,6 +730,8 @@ body.zzz *,body.zzz *::before,body.zzz *::after{animation-play-state:paused!impo
 /* 图鉴页（独立全屏） */
 #codex,#ach{position:fixed;inset:0;z-index:180;display:none;flex-direction:column;
   background:radial-gradient(circle at 20% 6%,#fffdf7,transparent 42%),#f2ecdf}
+/* 成就压在图鉴和全屏遮罩（.mask z-index:200）之上，否则「关上」点不到 */
+#ach{z-index:230}
 #codex.on,#ach.on{display:flex}
 .codexTop{flex:none;display:flex;align-items:center;gap:8px;padding:calc(9px + env(safe-area-inset-top)) 12px 9px;
   background:linear-gradient(180deg,#222c38,#151d26);border-bottom:2px solid var(--gold)}

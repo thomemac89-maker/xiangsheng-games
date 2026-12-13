@@ -1,12 +1,16 @@
-/* 搭档江湖 · 玩法（v12）
+/* 搭档江湖 · 玩法（v13）
    一包 25 张，1 杵。每一对搭档只能开到自己的一半，另一半必须找人换，两面都到手才算整卡。
    开包结果回到旧站的样子：先看这一包的评级，点哪张看哪张。
    全服唯一一张「马三立·张庆森」，藏在任意一个包里，只在档上传过云存档的人里抽。
    新手指引拿「机智·鸡翅」当样例：一半先给你，另一半换回来，合璧后进收藏。
    v12：换卡台可以拉黑（双向）；挂单先清旧单，云端已合璧的自愈成整卡；搜不出的半边自动收干净。
+   v13：修「成就打不开 / 关不上」「改昵称不生效」「云端集体显示不通」——
+        index.html 的面板缺了就现补（旧缓存 HTML 也能跑），启动绑定全加空保护，
+        探活改走轻量 GET 并退避重试，改昵称同步到云端历史记录。
 */
 (function () {
   'use strict';
+  window.__APP_VER = '13';
   var $ = function (s) { return document.querySelector(s); };
   var main = $('#main');
   var LS = 'DANG_HJ_V3';
@@ -222,12 +226,24 @@
   }
   function sheet(html) {
     var m = $('#mask');
+    /* 弹层一开，指引就别再来抢：两层全屏叠一起，玩家只会觉得点不动 */
+    clearTimeout(GUIDE_T);
+    var g = $('#guide'); if (g) g.classList.remove('on');
     m.innerHTML = '<div class="dlg"><button class="x" onclick="__close()">×</button>' + html + '</div>';
     /* 开包结果层比弹层高，从结果页点卡详情时要把弹层再抬一层 */
     m.classList.toggle('over', !!document.querySelector('#openMask.on'));
     m.classList.add('on');
   }
-  function closeSheet() { var m = $('#mask'); m.classList.remove('on'); m.innerHTML = ''; }
+  function closeSheet() {
+    var m = $('#mask'); m.classList.remove('on'); m.innerHTML = '';
+    /* 公告、弹层关掉之后，还没走过指引的补一次（别让它跟别的面板抢同一时刻） */
+    if (!S.gd && !guideBusy()) {
+      clearTimeout(GUIDE_T);
+      GUIDE_T = setTimeout(function () {
+        if (!S.gd && !guideBusy()) startGuide();
+      }, 1200);
+    }
+  }
   window.__close = closeSheet;
   $('#mask').addEventListener('click', function (e) { if (e.target.id === 'mask') closeSheet(); });
 
@@ -1573,13 +1589,18 @@
     });
   }
   function openAch() {
+    ensureDom();
     var el = $('#ach'); if (!el) return;
+    /* 成就面板压在全屏遮罩（公告 / 弹层）上面才点得到；顺手把挡路的遮罩收掉 */
+    guideDrop();
+    var m = $('#mask');
+    if (m && m.classList.contains('on')) closeSheet();
     el.classList.add('on');
     renderAch();
   }
   function closeAch() {
     var el = $('#ach'); if (el) el.classList.remove('on');
-    renderMore();
+    if (view.tab === 'more') renderMore();
   }
 
   function renderMore() {
@@ -1661,7 +1682,22 @@
     $('#nickOk').addEventListener('click', function () {
       var v = ($('#nickIn').value || '').trim();
       if (!v) { toast('名字不能空着'); return; }
-      DANG_CLOUD.setNick(v); closeSheet(); toast('改好了：' + DANG_CLOUD.nick);
+      if (v === cur) { closeSheet(); return; }
+      var p = DANG_CLOUD.setNick(v);
+      closeSheet();
+      render();
+      toast('改好了：' + DANG_CLOUD.nick);
+      if (p && p.then) {
+        p.then(function (r) {
+          if (r && r.ok) {
+            if (view.tab === 'rank') renderRank();
+            if (view.tab === 'swap') loadBoard();
+            toast('改好了，榜单和台上都换成新名字了');
+          } else {
+            toast('本机改好了，云端还没同步上，下次进站会自己补');
+          }
+        });
+      }
     });
   }
   function showHow() {
@@ -1695,10 +1731,22 @@
   }
 
   /* ---------- 新手指引：用「机智·鸡翅」走一遍 ---------- */
-  var G_STEP = 0;
+  var G_STEP = 0, GUIDE_T = 0;
+  /* 有人正开着面板就别把指引压上去——成就 / 图鉴 / 公告弹层的上面再来一层，
+     玩家看到的就是「点不动、关不上」 */
+  function guideBusy() {
+    return !!($('#mask.on') || $('#ach.on') || $('#codex.on'));
+  }
+  function guideDrop() {
+    clearTimeout(GUIDE_T);
+    var g = $('#guide');
+    if (g) g.classList.remove('on');
+  }
   function startGuide(force) {
     var el = $('#guide');
     if (!el) return;
+    if (!force && guideBusy()) return;
+    GUIDE_T = 0;
     G_STEP = 0;
     el.classList.add('on');
     guideRender();
@@ -2124,11 +2172,18 @@
 
   /* ---------- 图鉴 ---------- */
   function openCodex() {
-    var el = $('#codex');
+    ensureDom();
+    var el = $('#codex'); if (!el) return;
+    guideDrop();
+    var m = $('#mask');
+    if (m && m.classList.contains('on')) closeSheet();
     el.classList.add('on');
     renderCodex();
   }
-  function closeCodex() { $('#codex').classList.remove('on'); }
+  function closeCodex() {
+    var el = $('#codex'); if (el) el.classList.remove('on');
+    if (view.tab === 'more') renderMore();
+  }
 
   function renderCodex() {
     var q = (view.q || '').trim();
@@ -2225,20 +2280,37 @@
     b.addEventListener('click', function () { view.tab = b.dataset.t; render(); });
   });
 
-  $('#codexClose').addEventListener('click', closeCodex);
-  $('#codexSearch').addEventListener('input', function (e) { view.q = e.target.value; renderCodex(); });
-  $('#pzClose').addEventListener('click', function () { $('#payZoom').classList.remove('on'); });
+  bind('#pzClose', 'click', function () { $('#payZoom').classList.remove('on'); });
 
   /* 云状态 */
   function paintCloud() {
-    var b = $('#cloudBtn');
+    var b = $('#cloudBtn'); if (!b) return;
     if (DANG_CLOUD.isOn()) { b.textContent = '云·通'; b.className = 'cnl on'; }
     else if (DANG_CLOUD.mode === 'probing') { b.textContent = '云…'; b.className = 'cnl'; }
     else { b.textContent = '云·断'; b.className = 'cnl off'; }
   }
-  $('#cloudBtn').addEventListener('click', function () {
-    toast(DANG_CLOUD.isOn() ? '云端已连上：换卡走大厅' : '云端不通：换卡用交换码');
+  bind('#cloudBtn', 'click', function () {
+    if (DANG_CLOUD.isOn()) { toast('云端已连上：换卡走大厅'); return; }
+    toast('正在重连云…');
+    DANG_CLOUD.ping(true).then(function (ok) {
+      paintCloud();
+      toast(ok ? '连上了' : '还是不通，过会儿再点一次');
+      if (ok) kickCloud();
+    });
   });
+
+  /* 连上之后要做的几件事，启动和手动重连共用 */
+  function kickCloud() {
+    /* 上次改名如果只落到本机，这里补推一次，顺手把历史记录里的旧名也改掉 */
+    if (DANG_CLOUD.nick && DANG_CLOUD.rename) DANG_CLOUD.rename(DANG_CLOUD.nick);
+    loadPairs();
+    syncCloud();
+    syncDone();
+    syncBlock();
+    DANG_CLOUD.legendGet().then(function (r) {
+      if (r && r.ok && r.holder) { LEGEND = r.holder; if (view.tab === 'pack') renderPacks(); }
+    });
+  }
 
   /* ---------- 启动 ---------- */
   window.__qa = {
@@ -2257,35 +2329,74 @@
     offer: onOffer, board: loadBoard
   };
 
-  $('#achClose').addEventListener('click', closeAch);
-  $('#achClaimAll').addEventListener('click', claimAllAch);
+  /* ---------- 启动兜底 ----------
+     index.html 里 #codex / #ach 这两个面板是静态 DOM，但玩家浏览器可能缓存着旧版
+     HTML（旧版没有 #ach）。旧 HTML 配新 JS 时 $('#achClose') 是 null，直接在启动阶段
+     抛错，把后面的 render / paintCloud / ping 全部带停——表现就是「成就打不开、
+     云端一直显示不通」。所以缺什么就地补一个，绑定一律走 bind()。 */
+  function ensureDom() {
+    if (!$('#codex')) {
+      var c = document.createElement('div');
+      c.id = 'codex';
+      c.innerHTML = '<div class="codexTop"><b>图鉴</b>'
+        + '<input id="codexSearch" placeholder="搜名字 / 团体" style="flex:1;height:30px;'
+        + 'border-radius:15px;border:1px solid #3d4a56;background:#0d141b;color:#dfe7ee;'
+        + 'font:12px var(--kai);padding:0 12px;min-width:0">'
+        + '<button id="codexClose">关上</button></div>'
+        + '<div class="codexStat" id="codexStat"></div>'
+        + '<div class="codexBody" id="codexBody"></div>';
+      document.body.appendChild(c);
+    }
+    if (!$('#ach')) {
+      var a = document.createElement('div');
+      a.id = 'ach';
+      a.innerHTML = '<div class="codexTop"><b>成就</b>'
+        + '<button id="achClaimAll">一键领</button>'
+        + '<button id="achClose">关上</button></div>'
+        + '<div class="codexStat" id="achStat"></div>'
+        + '<div class="codexBody" id="achBody"></div>';
+      document.body.appendChild(a);
+    }
+  }
+  function bind(sel, ev, fn, root) {
+    var e = (root || document).querySelector(sel);
+    if (e) e.addEventListener(ev, fn);
+    return e;
+  }
 
-  render();
+  ensureDom();
+  bind('#achClose', 'click', closeAch);
+  bind('#achClaimAll', 'click', claimAllAch);
+  /* 点成就面板的空白处也能关，省得只认那一个小按钮 */
+  bind('#ach', 'click', function (e) { if (e.target && e.target.id === 'ach') closeAch(); });
+  bind('#codexClose', 'click', closeCodex);
+  bind('#codexSearch', 'input', function (e) { view.q = e.target.value; renderCodex(); });
+
+  /* 启动每一步都单独兜住：任何一处 DOM/接口对不上，也不能把后面全带停 */
+  function safe(fn) { try { fn(); } catch (e) { if (window.console) console.warn('[boot]', e && e.message); } }
+
+  safe(render);
   /* load() 里可能刚补过 30 杵，立刻落盘，别让下一次刷新再补一遍 */
-  save();
+  safe(save);
   if (JUST_BF) setTimeout(function () { toast('已经在玩的，补 ' + JUST_BF + ' 杵，到手了'); }, 1000);
   paintCloud();
   if (DANG_CLOUD.ping) {
-    DANG_CLOUD.ping().then(function (ok) {
-      paintCloud();
-      if (!ok) return;
-      loadPairs();
-      syncCloud();
-      syncDone();
-      syncBlock();
-      DANG_CLOUD.legendGet().then(function (r) {
-        if (r && r.ok && r.holder) { LEGEND = r.holder; if (view.tab === 'pack') renderPacks(); }
-      });
-    });
+    /* 首次放通、以及断线后后台重试探通，都走同一个入口，免得重试成功了界面还挂着「断」 */
+    DANG_CLOUD.onUp(function () { safe(paintCloud); safe(kickCloud); });
+    DANG_CLOUD.ping().then(function () { safe(paintCloud); })
+      .catch(function () { safe(paintCloud); });
   }
-  if (S.ann !== ANN_KEY) setTimeout(function () { showAnn(false); }, 400);
-  /* 第一次来：公告关掉之后再上指引，别两层压一起 */
+  if (S.ann !== ANN_KEY) setTimeout(function () { safe(function () { showAnn(false); }); }, 400);
+  /* 第一次来：公告关掉之后再上指引，别两层压一起；公告一直不关就干脆不弹，
+     免得上线当天两头夹击，人只看到一坨东西点不动 */
   (function guideAuto(n) {
     if (S.gd) return;
-    setTimeout(function () {
-      var mask = $('#mask');
-      if (mask && mask.classList.contains('on')) { if (n > 0) guideAuto(n - 1); return; }
+    GUIDE_T = setTimeout(function () {
+      if (guideBusy()) {
+        if (n > 0) { guideAuto(n - 1); return; }
+        return;
+      }
       startGuide();
-    }, n === 3 ? 1500 : 1200);
-  })(3);
+    }, n === 4 ? 3000 : 1500);
+  })(4);
 })();

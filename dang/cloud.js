@@ -64,14 +64,35 @@ var DANG_CLOUD = (function () {
   function rpc(fn, body) { return req('/rpc/' + fn, { method: 'POST', body: body }); }
 
   /* ---------- 可用性 ---------- */
-  var probed = null;
-  function ping() {
+  var probed = null, pingTry = 0, upT = 0, upFns = [];
+  /* 「刚连上」的通知：启动首次探通、断线后重试探通，都从这里出去 */
+  function onUp(fn) { upFns.push(fn); }
+  function notifyUp() {
+    var now = Date.now();
+    if (now - upT < 1500) return;
+    upT = now;
+    for (var i = 0; i < upFns.length; i++) { try { upFns[i](); } catch (e) { } }
+  }
+  function ping(force) {
     if (!CONF.key || FILE_LOCAL) { mode = 'off'; return Promise.resolve(false); }
-    if (probed) return probed;
-    probed = rpc('xs_dp_ping_v1', {}).then(function (d) {
-      mode = 'cloud'; return true;
+    if (probed && !force) return probed;
+    if (force) probed = null;
+    mode = 'probing';
+    /* 探活不走 rpc：RPC 一旦撞上服务端的 schema 缓存没刷新，会整片 404，
+       全站就都显示「云·断」。直接打一张表最轻，也不依赖任何函数。 */
+    probed = req('/xs_dp_saves?select=uid&limit=1').then(function () {
+      mode = 'cloud'; pingTry = 0; notifyUp(); return true;
     }).catch(function () {
-      mode = 'off'; probed = null; return false;
+      probed = null;
+      /* 站点冷启动会先吃 502，只探一次就判「断」太武断：退避重试三次再下结论 */
+      if (pingTry < 3) {
+        var wait = [1200, 2500, 4000][pingTry] || 4000;
+        pingTry++;
+        setTimeout(function () { ping(); }, wait);
+      } else {
+        mode = 'off';
+      }
+      return false;
     });
     return probed;
   }
@@ -277,11 +298,20 @@ var DANG_CLOUD = (function () {
   }
 
   /* ---------- 昵称 ---------- */
+  function rename(n) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_rename_v1', { p_uid: uid, p_nick: n })
+      .then(function (d) { return d || { ok: false }; })
+      .catch(function () { return { ok: false, code: 'net' }; });
+  }
   function setNick(n) {
     n = String(n || '').trim().slice(0, 12);
-    if (!n) return;
+    if (!n) return null;
     nick = n;
     try { localStorage.setItem(LS_NICK, n); } catch (e) { }
+    /* 光写本机没用：榜单读 xs_dp_done.nick、换卡台读 xs_dp_trades.nick，
+       都是云端存的旧名，必须一起改，否则「改了昵称不生效」 */
+    return rename(n);
   }
 
   return {
@@ -291,7 +321,8 @@ var DANG_CLOUD = (function () {
     setNick: setNick,
     get mode() { return mode; },
     setKey: function (k) { CONF.key = k || ''; mode = k ? 'probing' : 'off'; probed = null; },
-    ping: ping, isOn: isOn,
+    ping: ping, isOn: isOn, onUp: onUp,
+    rename: rename,
     draw: draw, offer: offer, cancel: cancel, mine: mine, board: board,
     take: take, rank: rank,
     sync: sync, saveCloud: saveCloud, loadCloud: loadCloud,
