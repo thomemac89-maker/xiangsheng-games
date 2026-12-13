@@ -131,6 +131,10 @@ begin
     returning uid into v_uid;
 
   if v_uid is not null then
+    /* 这一张也算一张搭档整卡，榜单要认 */
+    insert into xs_dp_done (cid, uid, nick, other)
+    values ('p070', p_uid, nullif(p_nick, ''), '全服唯一')
+    on conflict (cid, uid) do nothing;
     return json_build_object('ok', true, 'taken', true, 'uid', p_uid, 'nick', p_nick);
   end if;
 
