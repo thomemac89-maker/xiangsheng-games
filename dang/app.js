@@ -1541,7 +1541,9 @@
         };
         CARDS.push(card);
         BYID[id] = card;
-        GROUPS.pair.push(card);
+        /* PAIRS 就是 GROUPS.pair（第 42 行同一引用），只 push 一次。
+           以前这里 GROUPS.pair.push + PAIRS.push 各来一遍，
+           同一对在数组里存了两份，卡包页就一变成二。 */
         PAIRS.push(card);
         PAIR_IDX[id] = PAIRS.length - 1;
         added++;
