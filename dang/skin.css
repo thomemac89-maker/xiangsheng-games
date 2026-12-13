@@ -419,3 +419,6 @@
 .bcell .thumb .duo-cut{position:absolute;top:0;left:0;width:200%;max-width:none;height:100%;
   object-fit:cover;object-position:center 16%}
 .bcell .thumb .duo-cut.r{left:-100%}
+
+/* 台口页第二行提示：小一号、弱一点 */
+.hint.sub2{margin-top:-4px;font-size:11px;opacity:.85}

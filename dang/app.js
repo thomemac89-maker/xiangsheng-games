@@ -18,6 +18,19 @@
   var BYID = {}, GROUPS = { pair: [], actor: [], work: [] };
   CARDS.forEach(function (c) { BYID[c.i] = c; GROUPS[c.g].push(c); });
 
+  /* ---------- 首版开放范围 ----------
+     有真人影像的卡才放出台口；没照片的（名帖态）先锁着，免得开出来一片斜纹印章。
+     搭档与段子全开：搭档有合影或单人照的都算，段子本来就靠名帖撑。 */
+  function cardPhoto(c) {
+    if (c.u && PHOTOS[c.u]) return true;
+    var pa = c.a && ((c.a.p && PHOTOS[c.a.p]) || PHOTOS[c.a.n]);
+    var pb = c.b && ((c.b.p && PHOTOS[c.b.p]) || PHOTOS[c.b.n]);
+    return !!(pa || pb);
+  }
+  function isOpen(c) { return c.g !== 'actor' || cardPhoto(c); }
+  var OPEN_N = CARDS.filter(isOpen).length;
+  var OPEN_PIC = CARDS.filter(function (c) { return isOpen(c) && cardPhoto(c); }).length;
+
   /* ---------- 状态 ---------- */
   var S = load();
   function load() {
@@ -25,13 +38,13 @@
       var d = JSON.parse(localStorage.getItem(LS) || 'null');
       if (d && d.v === 2) {
         d.pools = d.pools || {}; d.halfs = d.halfs || {};
-        d.fulls = d.fulls || {}; d.offers = d.offers || {};
+        d.fulls = d.fulls || {}; d.offers = d.offers || {}; d.rr = d.rr || {};
         d.cu = typeof d.cu === 'number' ? d.cu : 30;
         d.day = d.day || '';
         return d;
       }
     } catch (e) { }
-    return { v: 2, cu: 30, pools: {}, halfs: {}, fulls: {}, offers: {}, day: '' };
+    return { v: 2, cu: 30, pools: {}, halfs: {}, fulls: {}, offers: {}, rr: {}, day: '' };
   }
   function save() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) { } }
 
@@ -246,24 +259,28 @@
   var POOL_SIZE = 120;
 
   function renderPool() {
-    var arr = GROUPS[view.g];
+    var arr = GROUPS[view.g].filter(isOpen);
     var opened = arr.filter(function (c) { return isOpened(c.i); }).length;
-    var total = CARDS.filter(function (c) { return isOpened(c.i); }).length;
+    var openAll = CARDS.filter(isOpen);
+    var total = openAll.filter(function (c) { return isOpened(c.i); }).length;
 
     var h = '<p class="hint">一个台口只封着<b>某张卡的一面</b>，开一次就闭上，全服共享。'
-      + '想要整张，得找到手里拿着<b>另一面</b>的人，把两面换过来。</p>';
+      + '想要整张，得找到手里拿着<b>另一面</b>的人，把两面换过来。</p>'
+      + '<p class="hint sub2">本版放出 <b>' + OPEN_N + '</b> 个台口，其中 <b>' + OPEN_PIC + '</b> 张有真人影像；'
+      + '另有 ' + (OPEN_N - OPEN_PIC) + ' 张影像未齐，先以名帖代替。'
+      + '没放出的 ' + (CARDS.length - OPEN_N) + ' 张人物卡锁在图鉴里，等影像补齐再开。</p>';
 
     /* 分组 */
     h += '<div class="gsw" id="gsw">';
     GORDER.forEach(function (g) {
       h += '<button data-g="' + g + '" class="' + (view.g === g ? 'on' : '') + '">'
-        + GROUP[g] + ' ' + GROUPS[g].length + '</button>';
+        + GROUP[g] + ' ' + GROUPS[g].filter(isOpen).length + '</button>';
     });
     h += '</div>';
 
     h += '<button class="rndbtn" id="rndOpen">随便开一个 · 1 杵</button>';
     h += '<div class="sec"><h2>' + GROUP[view.g] + '台口</h2>'
-      + '<span>全服 ' + total + '/' + CARDS.length + '　本组 ' + opened + '/' + arr.length + '</span></div>';
+      + '<span>全服 ' + total + '/' + openAll.length + '　本组 ' + opened + '/' + arr.length + '</span></div>';
 
     var pages = Math.max(1, Math.ceil(arr.length / POOL_SIZE));
     if (view.pg >= pages) view.pg = pages - 1;
@@ -301,7 +318,7 @@
 
     var rb = $('#rndOpen');
     if (rb) rb.addEventListener('click', function () {
-      var left = GROUPS[view.g].filter(function (c) { return !isOpened(c.i); });
+      var left = GROUPS[view.g].filter(function (c) { return isOpen(c) && !isOpened(c.i); });
       if (!left.length) { toast('这一组台口全开完了'); return; }
       var pick = left[Math.floor(Math.random() * left.length)];
       onDraw(pick.i);
@@ -334,6 +351,34 @@
         else { view.pg = n; renderPool(); }
       });
     });
+  }
+
+  /* ---------- 重撕一面（兜底） ----------
+     手里这半张凑不到对面的人时，花 1 杵重撕一次：同一张卡重新出随机一面。
+     重撕不保证换面（掷硬币），且每张卡最多 3 次，避免「一个人自己凑齐」把换卡玩死。 */
+  var RR_MAX = 3;
+  function rerollHalf(cid) {
+    var c = BYID[cid];
+    if (!c) return;
+    if (S.fulls[cid]) { toast('这张已经合璧了'); return; }
+    var cur = S.halfs[cid + '_a'] ? 'a' : (S.halfs[cid + '_b'] ? 'b' : null);
+    if (!cur) { toast('你手上没有这一张'); return; }
+    if (S.offers[cid + '_a'] || S.offers[cid + '_b']) { toast('这一面还在换卡台上，先撤单'); return; }
+    if (S.cu < 1) { toast('杵不够了，明天签到再来'); return; }
+    var n = S.rr[cid] || 0;
+    if (n >= RR_MAX) { toast('这张重撕过 ' + RR_MAX + ' 次了，去换卡台或等明天'); return; }
+
+    S.cu -= 1;
+    S.rr[cid] = n + 1;
+    delete S.halfs[cid + '_a'];
+    delete S.halfs[cid + '_b'];
+    var side = Math.random() < 0.5 ? 'a' : 'b';
+    S.halfs[cid + '_' + side] = 1;
+    S.pools[cid] = side;
+    save(); render();
+
+    if (side === cur) toast('还是' + sideLabel(c, side) + '，白撕一次');
+    else toast('重撕成' + sideLabel(c, side) + '，去换卡台');
   }
 
   /* ---------- 开台口 ---------- */
@@ -406,6 +451,7 @@
           + '<div class="hlook" data-look="' + c.i + '|' + side + '">' + halfWrap(c, side) + '</div>'
           + '<div class="hlead">' + cardLabel(c) + ' · ' + sideLabel(c, side) + '</div>'
           + '<button class="btn ghost" data-offer="' + c.i + '|' + side + '">挂到换卡台</button>'
+          + '<button class="btn ghost" data-rr="' + c.i + '">重撕一面 · 1 杵</button>'
           + '</div>';
       });
       h += '</div>';
@@ -423,12 +469,20 @@
           + '<p>还差<b>' + sideLabel(cc, otherSide) + '</b>。'
           + '找到拿着那一面的人，两面一对，整卡就是你的。</p>'
           + '<button class="btn" data-offer="' + cc.i + '|' + p[1] + '">挂到换卡台</button>'
+          + '<button class="btn ghost" data-rrsheet="' + cc.i + '">重撕一面 · 1 杵</button>'
           + '<button class="btn ghost" onclick="__close()">关闭</button>');
-        main.querySelectorAll('[data-offer]').forEach(function (b) {
+        /* 弹层在 #mask 里，不在 #main 里，必须按 #mask 绑 */
+        document.querySelectorAll('#mask [data-offer]').forEach(function (b) {
           b.addEventListener('click', function () {
             var q = b.dataset.offer.split('|');
-            __close();
+            closeSheet();
             onOffer(q[0], q[1]);
+          });
+        });
+        document.querySelectorAll('#mask [data-rrsheet]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            closeSheet();
+            rerollHalf(b.dataset.rrsheet);
           });
         });
       });
@@ -438,6 +492,9 @@
         var p = b.dataset.offer.split('|');
         onOffer(p[0], p[1]);
       });
+    });
+    main.querySelectorAll('[data-rr]').forEach(function (b) {
+      b.addEventListener('click', function () { rerollHalf(b.dataset.rr); });
     });
   }
 
@@ -695,7 +752,7 @@
   window.__qa = { half: halfWrap, full: fullWrap, byId: function (i) {
     for (var k = 0; k < CARDS.length; k++) if (CARDS[k].i === i) return CARDS[k];
     return null;
-  } };
+  }, reroll: rerollHalf, state: function () { return S; }, isOpen: isOpen };
 
   /* 离线合璧 */
   function doJoin(txt) {
@@ -815,7 +872,7 @@
         var d = JSON.parse(raw);
         if (!d || d.v !== 2) throw 0;
         d.pools = d.pools || {}; d.halfs = d.halfs || {};
-        d.fulls = d.fulls || {}; d.offers = d.offers || {};
+        d.fulls = d.fulls || {}; d.offers = d.offers || {}; d.rr = d.rr || {};
         S = d; save(); closeSheet(); render(); toast('存档已导入');
       } catch (e) { toast('存档码无效'); }
     });

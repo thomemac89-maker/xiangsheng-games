@@ -200,10 +200,10 @@ const pgActor = await pB.evaluate(() => ({
   pg: document.querySelector('.pager .pg')?.textContent || '',
   cells: document.querySelectorAll('.pool').length
 }));
-ok('人物 880 分 8 页', /1 \/ 8/.test(pgActor.pg), pgActor.pg);
+ok('人物 265 张分 3 页', /1 \/ 3/.test(pgActor.pg), pgActor.pg);
 ok('单页 120 格', pgActor.cells === 120, pgActor.cells);
 
-for (let i = 0; i < 7; i++) {
+for (let i = 0; i < 2; i++) {
   await pB.evaluate(() => {
     const btns = [...document.querySelectorAll('.pager button')];
     const nx = btns.find(b => b.textContent === '下一页' && !b.disabled);
@@ -215,7 +215,7 @@ const lastPg = await pB.evaluate(() => ({
   pg: document.querySelector('.pager .pg')?.textContent || '',
   cells: document.querySelectorAll('.pool').length
 }));
-ok('末页 40 格（880-840）', lastPg.cells === 40, lastPg.cells);
+ok('末页 25 格（265-240）', lastPg.cells === 25, lastPg.cells);
 
 // 随机开：应自动选中本组未开的一格并弹层
 await pB.evaluate(() => document.querySelector('#tabs button[data-t="pool"]').click());
@@ -229,6 +229,39 @@ const rnd = await pB.evaluate(() => ({
   title: document.querySelector('.sheet h3')?.textContent || ''
 }));
 ok('随机开能开出卡', rnd.hasSheet && rnd.title.length > 0, rnd.title);
+
+/* 开放范围：台口只列有影像的卡，没照片的锁在图鉴里 */
+const scope = await pB.evaluate(() => {
+  const g = { pair: 0, actor: 0, work: 0 };
+  CARDS.forEach(c => { if (c.g !== 'actor' || (c.u && PHOTOS[c.u]) || (c.a && ((c.a.p && PHOTOS[c.a.p]) || PHOTOS[c.a.n])) || (c.b && ((c.b.p && PHOTOS[c.b.p]) || PHOTOS[c.b.n]))) g[c.g]++; });
+  const btns = [...document.querySelectorAll('#gsw button')].map(x => x.textContent.trim());
+  return { open: g, btns, total: CARDS.length };
+});
+ok('开放 69/265/96（合计 430）', scope.open.pair === 69 && scope.open.actor === 265 && scope.open.work === 96, JSON.stringify(scope.open));
+ok('分组按钮写开放数', scope.btns.join('|') === '搭档 69|人物 265|作品 96', scope.btns.join('|'));
+ok('图鉴仍是全量 1045', scope.total === 1045, scope.total);
+
+/* 重撕一面：扣 1 杵、换不必成、最多 3 次、失败不扣 */
+const rr = await pB.evaluate(() => {
+  const st = window.__qa.state();
+  const keys = Object.keys(st.halfs);
+  if (!keys.length) return { err: '手上没有半卡' };
+  const cid = keys[0].split('_')[0];
+  const before = st.cu, seen = [];
+  for (let i = 0; i < 4; i++) {
+    window.__qa.reroll(cid);
+    const s2 = window.__qa.state();
+    seen.push({
+      cu: s2.cu,
+      n: s2.rr[cid] || 0,
+      sides: Object.keys(s2.halfs).filter(k => k.split('_')[0] === cid).length
+    });
+  }
+  return { cid, before, seen };
+});
+ok('重撕扣杵（3 次各扣 1）', rr.before - 3 === rr.seen[2].cu, JSON.stringify(rr.seen.map(x => x.cu)));
+ok('重撕后只剩一面', rr.seen.every(x => x.sides === 1), JSON.stringify(rr.seen.map(x => x.sides)));
+ok('重撕第 4 次被拦（不扣杵）', rr.seen[3].cu === rr.seen[2].cu && rr.seen[3].n === 3, JSON.stringify(rr.seen[3]));
 await pB.evaluate(() => window.__close());
 await pB.screenshot({ path: ROOT + 'dang2_7_pool120.png' });
 
