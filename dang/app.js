@@ -1,8 +1,9 @@
-/* 搭档江湖 · 玩法（v9）
+/* 搭档江湖 · 玩法（v12）
    一包 25 张，1 杵。每一对搭档只能开到自己的一半，另一半必须找人换，两面都到手才算整卡。
    开包结果回到旧站的样子：先看这一包的评级，点哪张看哪张。
    全服唯一一张「马三立·张庆森」，藏在任意一个包里，只在档上传过云存档的人里抽。
    新手指引拿「机智·鸡翅」当样例：一半先给你，另一半换回来，合璧后进收藏。
+   v12：换卡台可以拉黑（双向）；挂单先清旧单，云端已合璧的自愈成整卡；搜不出的半边自动收干净。
 */
 (function () {
   'use strict';
@@ -134,6 +135,81 @@
     if (hasFull(cid)) return 'full';
     if (halfSideOf(cid)) return 'half';
     return 'none';
+  }
+
+  /* ---------- 黑名单 ----------
+     拉黑一个人：换卡台上不再显示他的挂单，也不再和他配对成交。
+     这个标记同时记到云端（xs_dp_blocks），两个方向都看不见对方的单。
+     本机存一份方便离线也能过滤；每次进站从云端拉回来对齐。 */
+  var LS_BLOCK = 'DANG_BLOCK_V1';
+  var BLOCK = {};
+  (function () {
+    try {
+      (JSON.parse(localStorage.getItem(LS_BLOCK) || '[]') || []).forEach(function (x) {
+        if (x && x.u) BLOCK[x.u] = { n: x.n || '', at: x.t || 0 };
+      });
+    } catch (e) { }
+  })();
+  function saveBlock() {
+    try {
+      localStorage.setItem(LS_BLOCK, JSON.stringify(Object.keys(BLOCK).map(function (u) {
+        return { u: u, n: BLOCK[u].n, t: BLOCK[u].at };
+      })));
+    } catch (e) { }
+  }
+  function blockN() { return Object.keys(BLOCK).length; }
+  function isBlocked(u) { return !!(u && BLOCK[u]); }
+  function blockUid(u, nick) {
+    if (!u) return;
+    if (u === DANG_CLOUD.uid) { toast('这是你自己挂的单'); return; }
+    BLOCK[u] = { n: nick || '某人', at: Date.now() }; saveBlock();
+    if (DANG_CLOUD.isOn()) DANG_CLOUD.block(u, true);
+    render();
+    toast('不再看 ' + (nick || '他') + ' 挂的单');
+  }
+  function unblockUid(u) {
+    if (!BLOCK[u]) return;
+    delete BLOCK[u]; saveBlock();
+    if (DANG_CLOUD.isOn()) DANG_CLOUD.block(u, false);
+    toast('放回来了');
+    if (view.tab !== 'swap') { render(); return; }
+    render();
+  }
+  /* 云端那份是权威：换了设备、清了缓存，拉回来接着用 */
+  function syncBlock() {
+    if (!DANG_CLOUD.isOn() || !DANG_CLOUD.blocks) return;
+    DANG_CLOUD.blocks().then(function (r) {
+      var arr = (r && r.list) || [];
+      var add = 0;
+      arr.forEach(function (x) {
+        if (!x || !x.uid || BLOCK[x.uid]) return;
+        BLOCK[x.uid] = { n: x.nick || '', at: x.at ? Date.parse(x.at) || 0 : 0 }; add++;
+      });
+      if (add) { saveBlock(); if (view.tab === 'swap') loadBoard(); }
+    });
+  }
+  function showBlock() {
+    var keys = Object.keys(BLOCK);
+    var h = '<h3>黑名单</h3><div class="sub">拉黑之后，换卡台上不显示他的单，他也看不到你的单</div>';
+    if (!keys.length) {
+      h += '<div class="empty" style="padding:22px 0">还没有拉黑谁<br>换卡台上每单右边有个「拉黑」</div>';
+    } else {
+      h += '<div class="taskBox"><div class="ledger">'
+        + keys.map(function (u) {
+          return '<div class="lrow"><span>' + esc(BLOCK[u].n || ('玩家 ' + String(u).slice(-4).toUpperCase())) + '</span>'
+            + '<button class="btn ghost" data-unblk="' + esc(u) + '" style="width:auto;height:28px;padding:0 12px;font-size:11px">解除</button></div>';
+        }).join('')
+        + '</div></div>';
+      h += '<p class="achTip">拉黑只挡换卡台，不影响已经成交的记录；换了设备也会跟过来。</p>';
+    }
+    h += '<button class="btn ghost" onclick="__close()">关上</button>';
+    sheet(h);
+    document.querySelectorAll('#mask [data-unblk]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        unblockUid(b.dataset.unblk);
+        showBlock();
+      });
+    });
   }
 
   /* ---------- 提示 / 弹层 ---------- */
@@ -458,17 +534,22 @@
     DANG_CLOUD.sync(halfs);
   }
   /* 服务端已合璧、但本地没有的（多半是别人换走了你的挂单）：补记整卡 + 合璧奖励 */
-  function syncDone() {
+  function dropHalf(cid) {
+    delete S.halfs[cid + '_a']; delete S.halfs[cid + '_b']; delete S.offers[cid];
+  }
+  function syncDone(retried) {
     if (!DANG_CLOUD.isOn()) return;
     DANG_CLOUD.mine().then(function (r) {
       if (!r || !r.ok || !r.done) return;
-      var gain = 0;
+      var gain = 0, unknown = 0;
       r.done.forEach(function (x) {
-        if (!x || !x.cid || !BYID[x.cid]) return;
+        if (!x || !x.cid) return;
+        /* 观众申请的搭档是另一支请求带回来的，到得比这一单晚也算正常：
+           这一轮认不出的 cid 先记下，等它到齐再补一次，别把半边永久卡死 */
+        if (!BYID[x.cid]) { unknown++; return; }
         if (S.fulls[x.cid]) return;
         S.fulls[x.cid] = 1;
-        delete S.halfs[x.cid + '_a']; delete S.halfs[x.cid + '_b'];
-        delete S.offers[x.cid];
+        dropHalf(x.cid);
         gain++;
       });
       if (gain) {
@@ -479,6 +560,7 @@
         save(); render();
         toast('有 ' + gain + ' 对成交了　+' + (CU_FULL * gain) + ' 杵');
       }
+      if (unknown && !retried) setTimeout(function () { syncDone(true); }, 900);
     });
   }
 
@@ -1046,7 +1128,15 @@
 
   /* ---------- 半卡页 ---------- */
   function renderHalf() {
-    var keys = Object.keys(S.halfs);
+    /* 已经合璧的、以及卡池里已经没有的，都不该再算作「我的半边」：
+       把残留的那条清掉，不然页面上留着一张挂不出去的死卡 */
+    var dirty = 0;
+    var keys = Object.keys(S.halfs).filter(function (k) {
+      var cid = k.split('_')[0];
+      if (!BYID[cid] || hasFull(cid)) { delete S.halfs[k]; dirty++; return false; }
+      return true;
+    });
+    if (dirty) save();
     var h = '<p class="hint">手上的半边。挂到换卡台等人来换，或者生成<b>交换码</b>直接发给朋友；'
       + '也可以花 1 杵<b>重撕</b>，重新随机这一对的一边（每对最多 3 次，不保证换到另一边）。</p>';
     if (!keys.length) {
@@ -1114,16 +1204,30 @@
   }
 
   /* ---------- 挂单 / 换卡台 ---------- */
+  var OFF_ERR = {
+    done: '这一对你在别处已经合璧过了',
+    no_side: '云端没记到这张半边，重开一下页面再挂',
+    nohold: '云端没记到这张半边，重开一下页面再挂',
+    bad: '这一单参数不对',
+    blocked: '这一单挂了，对面不接',
+    fail: '云端没接住，稍后再试'
+  };
   function onOffer(cid, side) {
     var c = BYID[cid];
+    if (!c) return;
+    /* 本地已经合璧，还留着一张半边：先收干净，别去云端碰一鼻子灰 */
+    if (hasFull(cid)) {
+      dropHalf(cid); save(); render();
+      toast('这一对已经合璧了');
+      return;
+    }
     function accepted(matched, nick) {
       S.offers[cid] = side;
       S.st.of = (S.st.of || 0) + 1;
       save();
       taskStep('offer', 1);
       if (matched) {
-        delete S.halfs[cid + '_a']; delete S.halfs[cid + '_b'];
-        delete S.offers[cid];
+        dropHalf(cid);
         S.fulls[cid] = 1;
         noteMerge(1, true);
         addCu(CU_FULL, '合璧');
@@ -1138,14 +1242,29 @@
         toast('挂上了，等人来换');
       }
     }
+    /* 服务端说这一对早成交过：本地漏记了，补成整卡，别让这张半边一直挂在页面上 */
+    function alreadyDone() {
+      dropHalf(cid);
+      S.fulls[cid] = 1;
+      noteMerge(1, true);
+      addCu(CU_FULL, '合璧');
+      taskStep('swap', 1);
+      save(); syncCloud(); render();
+      sheet('<h3>已经合璧过</h3><div class="sub">这一对在别处成交过，本地没记上</div>'
+        + '<div class="stage">' + fullWrap(c) + '</div>'
+        + '<p>整卡已经补进收藏，<b>+' + CU_FULL + ' 杵</b>。这张半边收掉了。</p>'
+        + '<button class="btn" onclick="__close()">收好</button>');
+    }
     if (DANG_CLOUD.isOn()) {
       DANG_CLOUD.offer(cid, side).then(function (r) {
-        if (r && r.ok) accepted(r.matched, r.other_nick);
-        else if (r && r.code === 'off') {
+        if (r && r.ok) { accepted(r.matched, r.other_nick); return; }
+        if (r && r.code === 'off') {
           S.offers[cid] = side; S.st.of = (S.st.of || 0) + 1;
           save(); render(); toast('云端不可用，先本地挂单');
+          return;
         }
-        else toast('挂单失败：' + ((r && r.code) || '网络'));
+        if (r && r.code === 'done') { alreadyDone(); return; }
+        toast(OFF_ERR[(r && r.code)] || ('挂单没成：' + ((r && r.code) || '网络')));
       });
     } else {
       S.offers[cid] = side; S.st.of = (S.st.of || 0) + 1;
@@ -1156,7 +1275,7 @@
 
   function renderSwap() {
     var h = '<p class="hint">换卡台是全服的：<b>你握着这一边，他握着那一边</b>，谁点一下「换」，两人同时合璧。'
-      + '找不到人，就用下面的<b>交换码</b>手抄互换。</p>';
+      + '找不到人，就用下面的<b>交换码</b>手抄互换。谁的单不想看，点那单的<b>拉黑</b>，以后就不再显示了。</p>';
     h += '<div class="sec"><h2>台上挂着的</h2><span id="swapCnt">—</span></div>'
       + '<div class="plist" id="boardList"><div class="empty">读取中…</div></div>'
       + '<div class="row" style="margin:12px 0"><button class="btn ghost" id="refreshBoard">刷新</button></div>';
@@ -1185,9 +1304,14 @@
     }
     DANG_CLOUD.board().then(function (r) {
       if (!r || !r.ok) { el.innerHTML = '<div class="empty">读不到台上</div>'; return; }
-      var arr = r.open || [];
-      $('#swapCnt').textContent = arr.length + ' 单';
-      if (!arr.length) { el.innerHTML = '<div class="empty">台上没人<br>你先挂一单</div>'; return; }
+      var all = r.open || [];
+      var arr = all.filter(function (x) { return !isBlocked(x.uid); });
+      var hid = all.length - arr.length;
+      $('#swapCnt').textContent = arr.length + ' 单' + (hid > 0 ? ' · 隐藏 ' + hid : '');
+      if (!arr.length) {
+        el.innerHTML = '<div class="empty">台上没人<br>你先挂一单</div>';
+        return;
+      }
       el.innerHTML = arr.map(function (x) {
         var c = BYID[x.cid]; if (!c) return '';
         var mine = halfSideOf(x.cid);
@@ -1196,14 +1320,31 @@
           + '<div class="mini">' + (PHOTOS[c.a.p || c.a.n] ? '<img src="' + PHOTOS[c.a.p || c.a.n] + '" alt="">' : '<div class="mt-ch">' + esc(c.a.n.slice(0, 1)) + '</div>') + '</div>'
           + '<div class="pf"><b>' + esc(cardLabel(c)) + '</b>'
           + '<span>' + esc(x.nick || '某人') + ' 挂着 ' + sideLabel(c, x.side) + '</span></div>'
+          + '<div class="pbtns">'
           + '<button class="btn" data-take="' + x.id + '|' + x.cid + '|' + x.side + '"' + (can ? '' : ' disabled') + '>'
           + (can ? '换' : '缺另一面') + '</button>'
+          + '<button class="btn ghost pblk" data-blk="' + esc(x.uid || '') + '" data-bn="' + esc(x.nick || '') + '">拉黑</button>'
+          + '</div>'
           + '</div>';
       }).join('');
       el.querySelectorAll('[data-take]').forEach(function (b) {
         b.addEventListener('click', function () {
           var p = b.dataset.take.split('|');
           takeTrade(p[0], p[1], p[2]);
+        });
+      });
+      el.querySelectorAll('[data-blk]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var u = b.dataset.blk;
+          if (!u) { toast('这一单没有留下身份，拉黑不了'); return; }
+          sheet('<h3>拉黑</h3><div class="sub">' + esc(b.dataset.bn || '这个人') + '</div>'
+            + '<p>拉黑之后，换卡台上不再显示他的单，他也看不到你的单；两个方向都不配对。'
+            + '随时可以在「更多 → 黑名单」里放回来。</p>'
+            + '<button class="btn" id="blkOk">拉黑</button>'
+            + '<button class="btn ghost" onclick="__close()">算了</button>');
+          $('#blkOk').addEventListener('click', function () {
+            closeSheet(); blockUid(u, b.dataset.bn);
+          });
         });
       });
     });
@@ -1229,11 +1370,20 @@
       });
     });
   }
+  var TAK_ERR = {
+    gone: '这一单已经被换走了', closed: '这一单已经成交了', own: '自己的单不能接',
+    no_side: '你手上没有这一对的另一边', blocked: '这一单接不了',
+    bad: '这一单参数不对', fail: '云端没接住，稍后再试'
+  };
   function takeTrade(id, cid, side) {
     DANG_CLOUD.take(id).then(function (r) {
-      if (!r || !r.ok) { toast('换不了：' + ((r && r.code) || '网络')); loadBoard(); return; }
+      if (!r || !r.ok) {
+        toast(TAK_ERR[(r && r.code)] || ('换不了：' + ((r && r.code) || '网络')));
+        loadBoard(); syncDone();
+        return;
+      }
       var c = BYID[cid];
-      delete S.halfs[cid + '_a']; delete S.halfs[cid + '_b']; delete S.offers[cid];
+      dropHalf(cid);
       S.fulls[cid] = 1;
       noteMerge(1, true);
       addCu(CU_FULL, '合璧');
@@ -1447,6 +1597,8 @@
       + '</span><span class="mgo">›</span></div>'
       + '<div class="menuRow" id="mGuide"><span class="mi">🧭</span><span class="mt">新手指引 · 用「机智·鸡翅」走一遍</span><span class="mgo">›</span></div>'
       + '<div class="menuRow" id="mApply"><span class="mi">✉️</span><span class="mt">申请一对搭档 · 可以传照片</span><span class="mgo">›</span></div>'
+      + '<div class="menuRow" id="mBlk"><span class="mi miBlk">黑</span><span class="mt">黑名单 · '
+      + (blockN() ? '已拉黑 ' + blockN() + ' 人，点这里解除' : '拉黑的人在这解除') + '</span><span class="mgo">›</span></div>'
       + '<div class="menuRow" id="mSign"><span class="mi">🪙</span><span class="mt">每日签到 +' + CU_SIGN + ' 杵' + (signed ? '（今天已签）' : '') + '</span><span class="mgo">›</span></div>'
       + '<div class="menuRow" id="mNick"><span class="mi">✏️</span><span class="mt">改昵称 · 榜单与换卡台上显示</span><span class="mgo">›</span></div>'
       + '<div class="menuRow" id="mHow"><span class="mi">📜</span><span class="mt">玩法说明 · 规则全文</span><span class="mgo">›</span></div>'
@@ -1460,6 +1612,7 @@
     $('#mAch').addEventListener('click', openAch);
     $('#mGuide').addEventListener('click', function () { startGuide(true); });
     $('#mApply').addEventListener('click', showApply);
+    $('#mBlk').addEventListener('click', showBlock);
     $('#mSign').addEventListener('click', doSign);
     $('#mNick').addEventListener('click', showNick);
     $('#mHow').addEventListener('click', showHow);
@@ -1509,6 +1662,8 @@
       + '<p><b>七、榜。</b>榜上只数搭档整卡，普通卡不算；交换码互换来的整卡进图鉴，不上榜。</p>'
       + '<p><b>八、可以自己申请搭档。</b>更多 → 申请一对搭档，填两边的名字、简介、传两张照片，'
       + '过了审查就会进卡池，大家都能开到。</p>'
+      + '<p><b>九、可以拉黑。</b>换卡台上每单右边有「拉黑」。拉黑之后，你不再看到他的单，'
+      + '他也看不到你挂的，两个方向都不再配对；在「更多 → 黑名单」里随时能放回来。</p>'
       + '<p><b>杵从哪来。</b>开局 ' + CU_START + ' 杵；每日签到 +' + CU_SIGN
       + '；今日任务三项共 +' + (TASK_CU.open + TASK_CU.offer + TASK_CU.swap)
       + '；合璧一对 +' + CU_FULL + '；图鉴每满 ' + MILE_STEP + ' 张 +' + CU_MILE
@@ -1920,24 +2075,25 @@
   setTimeout(payMaybe, 3 * 60 * 1000);
 
   /* ---------- 公告 ---------- */
-  var ANN_KEY = 'ann-v11';
+  var ANN_KEY = 'ann-v12';
   function showAnn(manual) {
     var m = $('#mask');
     var allCu = ACHS.reduce(function (s, a) { return s + a.cu; }, 0);
     m.innerHTML = '<div class="dlg ann">'
       + '<button class="x" onclick="__close()">×</button>'
-      + '<h3>杵 来 了</h3>'
-      + '<div class="sub">2026-12-13 · v11</div>'
+      + '<h3>这 一 版 改 了 什 么</h3>'
+      + '<div class="sub">2026-12-13 · v12</div>'
       + '<div class="annBody">'
-      + '<p><b>领杵的口子多开了几个。</b>签到、今日任务、合璧、图鉴满 ' + MILE_STEP
-      + ' 张这些都还在，另加两样：</p>'
-      + '<p><b>一、合璧里程碑。</b>累计凑满 <b>' + MERGE_MILE.join(' / ') + ' 对</b>，'
-      + '每档各 <b>+' + CU_MERGE + ' 杵</b>，在「更多 → 成就」里领。</p>'
-      + '<p><b>二、成就开张。</b>' + ACHS.length + ' 条，合计 <b>' + allCu + ' 杵</b>：'
-      + '头一包、头一回合璧、十张五十张一百张、挂单成交、读过规矩、走完指引、'
-      + '上传云存档、抽到全服唯一那张……够条件就能领，也可以一键全领。</p>'
-      + '<p><b>已经在玩的，账上补了 ' + BP_CU + ' 杵。</b>不用做什么，进站就在了。</p>'
-      + '<p><b>杵不够的提示换了说法</b>，现在叫「念杵啦」。</p>'
+      + '<p><b>一、换卡台能拉黑了。</b>台上的每一单右边多了一个「拉黑」：点过之后，'
+      + '你不再看到这个人的单，他也看不到你挂的，两个方向都不再配对。'
+      + '想放回来，去「更多 → 黑名单」，随时能解除。这个标记存在云端，换设备也跟得过来。</p>'
+      + '<p><b>二、挂单更靠得住。</b>以前同一对反复挂会留下好几张旧单，现在挂一次就顶上新的；'
+      + '云端已经成交过的，本机会自己把整卡补进收藏，不会再弹一句看不懂的报错。</p>'
+      + '<p><b>三、半边页自己收干净。</b>已经合璧的那一对，残留的半边不再占着位置，'
+      + '省得点上去挂不掉。</p>'
+      + '<p><b>四、卡池下架了一张人物卡</b>，图鉴总数相应少一格。</p>'
+      + '<p>杵还是那几处来路：签到、今日任务、合璧、图鉴满 ' + MILE_STEP + ' 张、合璧里程碑，'
+      + '外加 ' + ACHS.length + ' 条成就（合计 ' + allCu + ' 杵）。杵不卖。</p>'
       + '<p>存档还在本机，换设备记得在「更多 → 存档备份」里带走一份。</p>'
       + '</div>'
       + '<button class="btn" onclick="__close()">知道了</button>'
@@ -2076,7 +2232,9 @@
     pairs: function () { return PAIRS.map(function (c) { return c.i; }); },
     halfs: function () { return Object.keys(S.halfs); },
     ach: openAch, claim: claimAch, claimAll: claimAllAch,
-    achs: function () { return ACHS; }, achCur: achCur
+    achs: function () { return ACHS; }, achCur: achCur,
+    blk: showBlock, block: blockUid, unblock: unblockUid, blocks: function () { return BLOCK; },
+    offer: onOffer, board: loadBoard
   };
 
   $('#achClose').addEventListener('click', closeAch);
@@ -2094,6 +2252,7 @@
       loadPairs();
       syncCloud();
       syncDone();
+      syncBlock();
       DANG_CLOUD.legendGet().then(function (r) {
         if (r && r.ok && r.holder) { LEGEND = r.holder; if (view.tab === 'pack') renderPacks(); }
       });

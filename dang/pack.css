@@ -764,6 +764,7 @@ body.zzz *,body.zzz *::before,body.zzz *::after{animation-play-state:paused!impo
 .achTip{font:11px/1.8 var(--kai);color:#8a7c62;margin:14px 3px 0}
 #achClaimAll:disabled{opacity:.45}
 .menuRow .miAch{color:#b8892f;font-weight:800;font-size:15px}
+.menuRow .miBlk{color:#8a3a2a;font-weight:800;font-size:14px}
 .grpTitle{font:800 12px/1 var(--kai);color:#8a6a3a;letter-spacing:3px;margin:14px 0 8px;
   display:flex;align-items:center;gap:8px}
 .grpTitle:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#c9bba0,transparent)}

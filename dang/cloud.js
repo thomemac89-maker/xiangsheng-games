@@ -262,6 +262,20 @@ var DANG_CLOUD = (function () {
       .catch(function (e) { return { ok: false, code: (e && e.status === 403) ? 'key' : 'off' }; });
   }
 
+  /* ---------- 黑名单：拉黑谁，两边互相看不到对方的挂单 ---------- */
+  function block(buid, on) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_block_v1', { p_uid: uid, p_buid: buid, p_on: !!on })
+      .then(function (d) { return d || { ok: false, code: 'fail' }; })
+      .catch(function () { return { ok: false, code: 'off' }; });
+  }
+  function blocks() {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_blocks_v1', { p_uid: uid })
+      .then(function (d) { return d || { ok: false }; })
+      .catch(function () { return { ok: false }; });
+  }
+
   /* ---------- 昵称 ---------- */
   function setNick(n) {
     n = String(n || '').trim().slice(0, 12);
@@ -283,6 +297,7 @@ var DANG_CLOUD = (function () {
     sync: sync, saveCloud: saveCloud, loadCloud: loadCloud,
     legend: legend, legendGet: legendGet,
     apply: apply, applyMine: applyMine, pairs: pairs,
+    block: block, blocks: blocks,
     reviewList: reviewList, review: review
   };
 })();
