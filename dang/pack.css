@@ -728,9 +728,9 @@ body.zzz *,body.zzz *::before,body.zzz *::after{animation-play-state:paused!impo
 .opHalfTip{margin:6px 0 2px;font:700 11px/1.7 var(--kai);color:#ffd76a;text-align:center;
   background:#ffffff0d;border:1px solid #d9b97a44;border-radius:10px;padding:7px 10px}
 /* 图鉴页（独立全屏） */
-#codex{position:fixed;inset:0;z-index:180;display:none;flex-direction:column;
+#codex,#ach{position:fixed;inset:0;z-index:180;display:none;flex-direction:column;
   background:radial-gradient(circle at 20% 6%,#fffdf7,transparent 42%),#f2ecdf}
-#codex.on{display:flex}
+#codex.on,#ach.on{display:flex}
 .codexTop{flex:none;display:flex;align-items:center;gap:8px;padding:calc(9px + env(safe-area-inset-top)) 12px 9px;
   background:linear-gradient(180deg,#222c38,#151d26);border-bottom:2px solid var(--gold)}
 .codexTop b{font:800 15px/1 var(--kai);color:#f0dfb4;letter-spacing:2px;flex:1}
@@ -739,6 +739,31 @@ body.zzz *,body.zzz *::before,body.zzz *::after{animation-play-state:paused!impo
 .codexStat{flex:none;padding:8px 12px 0;font:11px/1.7 var(--kai);color:#6a5a42;letter-spacing:.5px}
 .codexStat b{color:#8a3a2a}
 .codexBody{flex:1;overflow-y:auto;padding:8px 12px calc(20px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+/* ---------- 成就 ---------- */
+.arow{display:flex;align-items:center;gap:10px;border-radius:12px;border:1px solid #ddd0b2;
+  background:#fbf6e8;padding:9px 11px;margin-bottom:7px}
+.arow.ready{border-color:#c9a24a;box-shadow:0 0 0 1.5px #d9b97a66,0 2px 8px -3px #a8833a55}
+.arow.done{background:#f2eee2;border-color:#e3d9c3;opacity:.84}
+.arow .ai{flex:none;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;
+  font:800 13px/1 var(--kai);color:#7a5316;
+  background:linear-gradient(160deg,#f8e9c2,#e6cd92);border:1px solid #d3bb85}
+.arow.mile .ai{background:linear-gradient(160deg,#ffd98a,#dfa838);border-color:#c1902e;color:#5c3d05}
+.arow.done .ai{background:#e9e3d4;border-color:#d8cfba;color:#9c9078}
+.arow .at{flex:1;min-width:0}
+.arow .at b{display:block;font:800 13px/1.3 var(--kai);color:#3f3527;letter-spacing:.5px}
+.arow .at span{display:block;font:11px/1.5 var(--kai);color:#8a7c62;margin-top:2px}
+.arow .at i{display:block;font:700 10.5px/1.4 var(--kai);color:#a8863c;margin-top:3px;font-style:normal}
+.arow .ab{flex:none;text-align:right}
+.arow .ab button{min-width:58px;height:28px;padding:0 10px;border-radius:14px;border:0;cursor:pointer;
+  font:800 11.5px/1 var(--kai);letter-spacing:1px;
+  background:linear-gradient(180deg,#d8a94f,#b8892f);color:#241a06;
+  box-shadow:0 2px 0 #8a6520,0 3px 8px -3px #0006}
+.arow .ab button:active{transform:translateY(1px);box-shadow:0 1px 0 #8a6520}
+.arow .ab .ok{font:800 11px/1 var(--kai);color:#3f8a6e;letter-spacing:1px}
+.arow .ab .pr{font:800 11.5px/1 var(--kai);color:#9a7d3e;letter-spacing:.5px}
+.achTip{font:11px/1.8 var(--kai);color:#8a7c62;margin:14px 3px 0}
+#achClaimAll:disabled{opacity:.45}
+.menuRow .miAch{color:#b8892f;font-weight:800;font-size:15px}
 .grpTitle{font:800 12px/1 var(--kai);color:#8a6a3a;letter-spacing:3px;margin:14px 0 8px;
   display:flex;align-items:center;gap:8px}
 .grpTitle:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#c9bba0,transparent)}

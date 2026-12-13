@@ -25,6 +25,10 @@
   var MILE_STEP = 50;
   var TASK = { open: 5, offer: 1, swap: 1 };
   var TASK_CU = { open: 2, offer: 2, swap: 4 };
+  var MERGE_MILE = [5, 10, 20];  /* 合璧里程碑：凑到 5 / 10 / 20 对 */
+  var CU_MERGE = 30;             /* 每档都是 30 杵 */
+  var BP_MARK = 'v11';           /* 补发标记：认过就不认第二次 */
+  var BP_CU = 30;                /* 给已经在玩的人补的 30 杵 */
   var RETIRED = {};        /* 下架的卡（真删会挪号，所以只在这里挡） */
 
   /* 评级：旧站那套 UR / SSR / SR / R / N，配色沿用旧站 set-* */
@@ -33,6 +37,30 @@
     UR: ['#ff9fd4', '#fff2d8'], SSR: ['#ffb53a', '#fff2b8'], SR: ['#a96cff', '#efe2ff'],
     R: ['#5aa2ff', '#dfeeff'], N: ['#7fe0b0', '#e6fbf1']
   };
+
+  /* ---------- 成就 ----------
+     k 是进度来源（见 achCur），goal 是达标线，cu 是这一条能领多少杵。
+     前三条是合璧里程碑：5 / 10 / 20 对，各 30 杵。 */
+  var ACHS = [
+    { id: 'm5', k: 'hb', goal: 5, cu: CU_MERGE, n: '合璧五对', d: '凑成 5 对搭档整卡' },
+    { id: 'm10', k: 'hb', goal: 10, cu: CU_MERGE, n: '合璧十对', d: '凑成 10 对搭档整卡' },
+    { id: 'm20', k: 'hb', goal: 20, cu: CU_MERGE, n: '合璧二十对', d: '凑成 20 对搭档整卡' },
+    { id: 'a1', k: 'op', goal: 1, cu: 5, n: '头一包', d: '开出第一包' },
+    { id: 'a2', k: 'half', goal: 1, cu: 5, n: '起手半边', d: '拿到第一张半边' },
+    { id: 'a3', k: 'hb', goal: 1, cu: 10, n: '头一回合璧', d: '第一次把一对凑齐' },
+    { id: 'a4', k: 'how', goal: 1, cu: 5, n: '读过规矩', d: '把玩法说明翻一遍' },
+    { id: 'a5', k: 'gd', goal: 1, cu: 8, n: '走过一遍', d: '跟新手指引走完四步' },
+    { id: 'b1', k: 'gt', goal: 10, cu: 8, n: '十张在手', d: '收齐 10 张卡' },
+    { id: 'b2', k: 'gt', goal: 50, cu: 15, n: '半柜子', d: '收齐 50 张卡' },
+    { id: 'b3', k: 'gt', goal: 100, cu: 20, n: '一整柜', d: '收齐 100 张卡' },
+    { id: 'b4', k: 'ur', goal: 3, cu: 30, n: '三位泰斗', d: '集齐 3 张 UR 整卡' },
+    { id: 'c1', k: 'of', goal: 5, cu: 8, n: '摆摊的', d: '挂单 5 次到换卡台' },
+    { id: 'c2', k: 'sw', goal: 5, cu: 15, n: '老主顾', d: '在换卡台成交 5 单' },
+    { id: 'd1', k: 'op', goal: 20, cu: 10, n: '手气稳', d: '累计开满 20 包' },
+    { id: 'd2', k: 'sd', goal: 7, cu: 15, n: '常来', d: '累计签到 7 天' },
+    { id: 'd3', k: 'sv', goal: 1, cu: 8, n: '云上有人', d: '上传一次云存档' },
+    { id: 'd4', k: 'lg', goal: 1, cu: 100, n: '缘分到了', d: '抽到全服唯一的马三立·张庆森' }
+  ];
 
   /* ---------- 索引 ---------- */
   for (var ri = CARDS.length - 1; ri >= 0; ri--) if (RETIRED[CARDS[ri].i]) CARDS.splice(ri, 1);
@@ -69,15 +97,31 @@
         d.ms = typeof d.ms === 'number' ? d.ms : 0;
         d.ann = d.ann || '';
         d.gd = d.gd || 0;
+        /* v11：累计统计 + 成就进度 + 补发标记 */
+        d.st = d.st || {};
+        ['op', 'of', 'sw', 'hb', 'how', 'gd', 'sd'].forEach(function (k) {
+          d.st[k] = typeof d.st[k] === 'number' ? d.st[k] : 0;
+        });
+        d.ach = d.ach || {};
+        /* 已经在玩的人：认过这一版就补一次 30 杵，之后再进不再补 */
+        if (d.bp !== BP_MARK) {
+          d.cu += BP_CU;
+          d.bp = BP_MARK;
+          d._bf = BP_CU;
+        }
         return d;
       }
     } catch (e) { }
     return {
       v: 3, cu: CU_START, fulls: {}, halfs: {}, offers: {}, rr: {}, pk: {},
-      dry: {}, dt: {}, log: [], nf: 0, ms: 0, day: '', ann: '', gd: 0
+      dry: {}, dt: {}, log: [], nf: 0, ms: 0, day: '', ann: '', gd: 0,
+      st: { op: 0, of: 0, sw: 0, hb: 0, how: 0, gd: 0, sd: 0 }, ach: {}, bp: BP_MARK
     };
   }
   function save() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) { } }
+  /* 补发只提示一次，标记立刻从存档里去掉，别带进下一次保存 */
+  var JUST_BF = S._bf || 0;
+  delete S._bf;
 
   /* ---------- 拥有判定 ---------- */
   function hasFull(cid) { return !!S.fulls[cid]; }
@@ -387,6 +431,12 @@
     var el = $('#cuNum'); if (el) el.textContent = S.cu;
     return true;
   }
+  /* 合璧计数（只有换卡台成交才算「老主顾」）；
+     合璧对数本身不单独记——直接数手里的搭档整卡，整卡不会失去，
+     所以老玩家一进来里程碑进度就是对的，不用从 0 重新熬。 */
+  function noteMerge(n, arcade) {
+    if (arcade) S.st.sw = (S.st.sw || 0) + n;
+  }
   /* 每日任务：开包 / 挂单 / 换成一单，各给一点杵 */
   function taskStep(k, n) {
     var d = ensureDay();
@@ -424,6 +474,7 @@
       if (gain) {
         S.cu += CU_FULL * gain;
         logCu(CU_FULL * gain, '合璧 ×' + gain);
+        noteMerge(gain, true);
         taskStep('swap', gain);
         save(); render();
         toast('有 ' + gain + ' 对成交了　+' + (CU_FULL * gain) + ' 杵');
@@ -717,7 +768,7 @@
     if (!c) return;
     if (pairState(cid) === 'full') { toast('这一对已经合璧了'); return; }
     if (pairState(cid) === 'half') { toast('你已经有一边，另一边只能找人换'); return; }
-    if (S.cu < PACK_COST) { toast('杵不够了，去「更多」看看今天的任务'); return; }
+    if (S.cu < PACK_COST) { toast('念杵啦，去「更多」看看任务和成就'); return; }
 
     var mask = $('#openMask');
     mask.innerHTML = stageHtml(c);
@@ -754,7 +805,7 @@
     /* 扣杵：撕开才算数 */
     if (!spendCu(PACK_COST, '开包 · ' + cardLabel(c))) {
       mask.classList.remove('on'); mask.innerHTML = ''; opening = false; render();
-      toast('杵不够了'); return;
+      toast('念杵啦'); return;
     }
     S.pk[cid] = (S.pk[cid] || 0) + 1;
     taskStep('open', 1);
@@ -1053,7 +1104,7 @@
     if (S.offers[cid]) { toast('这一对还挂在换卡台上，先撤单'); return; }
     var n = S.rr[cid] || 0;
     if (n >= 3) { toast('这一对重撕过 3 次了，去换卡台找人换'); return; }
-    if (!spendCu(1, '重撕')) { toast('杵不够了'); return; }
+    if (!spendCu(1, '重撕')) { toast('念杵啦'); return; }
     S.rr[cid] = n + 1;
     delete S.halfs[cid + '_a']; delete S.halfs[cid + '_b'];
     var side = Math.random() < 0.5 ? 'a' : 'b';
@@ -1066,12 +1117,15 @@
   function onOffer(cid, side) {
     var c = BYID[cid];
     function accepted(matched, nick) {
-      S.offers[cid] = side; save();
+      S.offers[cid] = side;
+      S.st.of = (S.st.of || 0) + 1;
+      save();
       taskStep('offer', 1);
       if (matched) {
         delete S.halfs[cid + '_a']; delete S.halfs[cid + '_b'];
         delete S.offers[cid];
         S.fulls[cid] = 1;
+        noteMerge(1, true);
         addCu(CU_FULL, '合璧');
         taskStep('swap', 1);
         save(); syncCloud(); render();
@@ -1087,11 +1141,15 @@
     if (DANG_CLOUD.isOn()) {
       DANG_CLOUD.offer(cid, side).then(function (r) {
         if (r && r.ok) accepted(r.matched, r.other_nick);
-        else if (r && r.code === 'off') { S.offers[cid] = side; save(); render(); toast('云端不可用，先本地挂单'); }
+        else if (r && r.code === 'off') {
+          S.offers[cid] = side; S.st.of = (S.st.of || 0) + 1;
+          save(); render(); toast('云端不可用，先本地挂单');
+        }
         else toast('挂单失败：' + ((r && r.code) || '网络'));
       });
     } else {
-      S.offers[cid] = side; save(); taskStep('offer', 1); render();
+      S.offers[cid] = side; S.st.of = (S.st.of || 0) + 1;
+      save(); taskStep('offer', 1); render();
       toast('已本地挂单（云端不通时只能靠交换码）');
     }
   }
@@ -1177,6 +1235,7 @@
       var c = BYID[cid];
       delete S.halfs[cid + '_a']; delete S.halfs[cid + '_b']; delete S.offers[cid];
       S.fulls[cid] = 1;
+      noteMerge(1, true);
       addCu(CU_FULL, '合璧');
       taskStep('swap', 1);
       save(); syncCloud(); render();
@@ -1194,6 +1253,7 @@
     if (mine === p.side) { toast('这是你自己那一面'); return; }
     S.fulls[p.cid] = 1;
     delete S.halfs[p.cid + '_a']; delete S.halfs[p.cid + '_b']; delete S.offers[p.cid];
+    noteMerge(1, false);
     addCu(CU_FULL, '合璧');
     taskStep('swap', 1);
     save(); syncCloud(); render();
@@ -1233,6 +1293,125 @@
   }
 
   /* ---------- 更多 ---------- */
+  /* ---------- 成就 ---------- */
+  function gotCount() {
+    var n = 0;
+    CARDS.forEach(function (c) { if (S.fulls[c.i] || halfSideOf(c.i)) n++; });
+    return n;
+  }
+  function urCount() {
+    var n = 0;
+    Object.keys(S.fulls).forEach(function (k) {
+      var c = BYID[k]; if (c && c.t === 'UR') n++;
+    });
+    return n;
+  }
+  /* 里程碑用「手里有几对搭档整卡」当进度，整卡不会失去，等于累计合璧对数 */
+  function pairFullN() {
+    var n = 0;
+    Object.keys(S.fulls).forEach(function (k) {
+      var c = BYID[k]; if (c && c.g === 'pair') n++;
+    });
+    return n;
+  }
+  /* 开包总数直接由「每对开过几包」求和，老账也认 */
+  function openTimes() {
+    var n = 0;
+    Object.keys(S.pk || {}).forEach(function (k) { n += (S.pk[k] || 0); });
+    return n;
+  }
+  function achCur(a) {
+    switch (a.k) {
+      case 'hb': return pairFullN();
+      case 'op': return openTimes();
+      case 'of': return S.st.of || 0;
+      case 'sw': return S.st.sw || 0;
+      case 'sd': return S.st.sd || 0;
+      case 'half': return Object.keys(S.halfs).length;
+      case 'gt': return gotCount();
+      case 'ur': return urCount();
+      case 'sv': return S.sv ? 1 : 0;
+      case 'lg': return S.fulls[LEGEND_ID] ? 1 : 0;
+      case 'how': return S.st.how ? 1 : 0;
+      case 'gd': return S.st.gd ? 1 : 0;
+    }
+    return 0;
+  }
+  function achGot(a) { return !!S.ach[a.id]; }
+  function achOk(a) { return achCur(a) >= a.goal; }
+  function achDoneN() { var n = 0; ACHS.forEach(function (a) { if (achGot(a)) n++; }); return n; }
+  function achReadyN() {
+    var n = 0;
+    ACHS.forEach(function (a) { if (!achGot(a) && achOk(a)) n++; });
+    return n;
+  }
+  function achById(id) {
+    for (var i = 0; i < ACHS.length; i++) if (ACHS[i].id === id) return ACHS[i];
+    return null;
+  }
+  function claimAch(id) {
+    var a = achById(id); if (!a || achGot(a)) return;
+    if (!achOk(a)) { toast('还差一点'); return; }
+    S.ach[a.id] = 1;
+    addCu(a.cu, '成就 · ' + a.n);
+    save(); renderAch();
+  }
+  function claimAllAch() {
+    var n = 0, sum = 0;
+    ACHS.forEach(function (a) {
+      if (!achGot(a) && achOk(a)) { S.ach[a.id] = 1; n++; sum += a.cu; }
+    });
+    if (!n) { toast('还没有能领的'); return; }
+    S.cu += sum; logCu(sum, '成就 ×' + n);
+    save();
+    var el = $('#cuNum'); if (el) el.textContent = S.cu;
+    renderAch();
+    toast('领了 ' + n + ' 条　+' + sum + ' 杵');
+  }
+  function achRowHtml(a) {
+    var cur = achCur(a), got = achGot(a), ok = cur >= a.goal;
+    var flag = (a.k === 'how' || a.k === 'gd' || a.k === 'sv' || a.k === 'lg');
+    var prog = flag ? (ok ? '已达成' : '未达成') : (Math.min(cur, a.goal) + ' / ' + a.goal);
+    var right = got ? '<span class="ok">已领</span>'
+      : ok ? '<button data-claim="' + a.id + '">领 ' + a.cu + '</button>'
+        : '<span class="pr">' + prog + '</span>';
+    return '<div class="arow' + (a.id.charAt(0) === 'm' ? ' mile' : '')
+      + (got ? ' done' : (ok ? ' ready' : '')) + '">'
+      + '<div class="ai">' + (got ? '已' : (a.id.charAt(0) === 'm' ? '奖' : '成')) + '</div>'
+      + '<div class="at"><b>' + esc(a.n) + '</b><span>' + esc(a.d) + '</span>'
+      + '<i>+' + a.cu + ' 杵</i></div>'
+      + '<div class="ab">' + right + '</div></div>';
+  }
+  function renderAch() {
+    var box = $('#achBody'); if (!box) return;
+    var ready = achReadyN(), done = achDoneN();
+    var all = ACHS.reduce(function (s, a) { return s + a.cu; }, 0);
+    $('#achStat').innerHTML = '已领 <b>' + done + '</b> / ' + ACHS.length
+      + '　能领 <b>' + ready + '</b> 条　全部领完共 ' + all + ' 杵';
+    var btn = $('#achClaimAll');
+    btn.textContent = ready ? '一键领 ' + ready + ' 条' : '一键领';
+    btn.disabled = !ready;
+    var h = '<div class="grpTitle">合璧里程碑 · 每档 ' + CU_MERGE + ' 杵</div>';
+    ACHS.forEach(function (a) { if (a.id.charAt(0) === 'm') h += achRowHtml(a); });
+    h += '<div class="grpTitle">成就</div>';
+    ACHS.forEach(function (a) { if (a.id.charAt(0) !== 'm') h += achRowHtml(a); });
+    h += '<p class="achTip">成就是一次性的，领过就没了。合璧里程碑按<b>累计合璧对数</b>算，'
+      + '交换码互换的也算。进度存在本机，换设备要先把存档备份搬过去。</p>';
+    box.innerHTML = h;
+    box.querySelectorAll('[data-claim]').forEach(function (b) {
+      b.addEventListener('click', function () { claimAch(b.dataset.claim); });
+    });
+  }
+  function openAch() {
+    var el = $('#ach'); if (!el) return;
+    el.classList.add('on');
+    renderAch();
+  }
+  function closeAch() {
+    var el = $('#ach'); if (el) el.classList.remove('on');
+    renderMore();
+  }
+
   function renderMore() {
     var todayS = today();
     var signed = S.day === todayS;
@@ -1241,6 +1420,7 @@
     var d = ensureDay();    var h = '<div class="sec"><h2>我的收藏</h2><span>' + gotN + '/' + CARDS.length + '</span></div>'
       + '<div class="cuBox"><div class="cuBig"><b>' + S.cu + '</b><span>杵</span></div>'
       + '<div class="cuTip">一包 1 杵 · 25 张<br>今日任务回 ' + (TASK_CU.open + TASK_CU.offer + TASK_CU.swap) + ' 杵</div></div>';
+    var aReady = achReadyN();
 
     h += '<div class="sec"><h2>今日任务</h2><span>' + todayS + '</span></div>'
       + '<div class="taskBox">'
@@ -1262,6 +1442,9 @@
     h += '<div class="menuList">'
       + '<div class="menuRow" id="mAnn"><span class="mi">📣</span><span class="mt">更新公告 · 这一版改了什么</span><span class="mgo">›</span></div>'
       + '<div class="menuRow" id="mCodex"><span class="mi">📖</span><span class="mt">图鉴 · 全部 ' + CARDS.length + ' 张</span><span class="mgo">›</span></div>'
+      + '<div class="menuRow" id="mAch"><span class="mi miAch">奖</span><span class="mt">成就 · '
+      + (aReady ? '有 ' + aReady + ' 条能领' : '已领 ' + achDoneN() + ' / ' + ACHS.length)
+      + '</span><span class="mgo">›</span></div>'
       + '<div class="menuRow" id="mGuide"><span class="mi">🧭</span><span class="mt">新手指引 · 用「机智·鸡翅」走一遍</span><span class="mgo">›</span></div>'
       + '<div class="menuRow" id="mApply"><span class="mi">✉️</span><span class="mt">申请一对搭档 · 可以传照片</span><span class="mgo">›</span></div>'
       + '<div class="menuRow" id="mSign"><span class="mi">🪙</span><span class="mt">每日签到 +' + CU_SIGN + ' 杵' + (signed ? '（今天已签）' : '') + '</span><span class="mgo">›</span></div>'
@@ -1274,6 +1457,7 @@
     main.innerHTML = h;
     $('#mAnn').addEventListener('click', function () { showAnn(true); });
     $('#mCodex').addEventListener('click', openCodex);
+    $('#mAch').addEventListener('click', openAch);
     $('#mGuide').addEventListener('click', function () { startGuide(true); });
     $('#mApply').addEventListener('click', showApply);
     $('#mSign').addEventListener('click', doSign);
@@ -1287,7 +1471,9 @@
   function doSign() {
     var todayS = today();
     if (S.day === todayS) { toast('今天签过了，明天再来'); return; }
-    S.day = todayS; save();
+    S.day = todayS;
+    S.st.sd = (S.st.sd || 0) + 1;
+    save();
     addCu(CU_SIGN, '签到');
     render();
   }
@@ -1306,6 +1492,7 @@
     });
   }
   function showHow() {
+    S.st.how = 1; save();
     sheet('<h3>规则全文</h3>'
       + '<p><b>一、一行 25 张，1 杵。</b>师傅手里那一沓，一次摊 25 张；抽到的普通卡直接进图鉴，重复的也算收藏进度。</p>'
       + '<p><b>二、评级。</b>每张卡带一档：<b>UR 泰斗 / SSR 台柱 / SR 名角 / R 熟脸 / N 科班</b>。'
@@ -1324,8 +1511,9 @@
       + '过了审查就会进卡池，大家都能开到。</p>'
       + '<p><b>杵从哪来。</b>开局 ' + CU_START + ' 杵；每日签到 +' + CU_SIGN
       + '；今日任务三项共 +' + (TASK_CU.open + TASK_CU.offer + TASK_CU.swap)
-      + '；合璧一对 +' + CU_FULL + '；图鉴每满 ' + MILE_STEP + ' 张 +' + CU_MILE + '。'
-      + '杵不卖。</p>'
+      + '；合璧一对 +' + CU_FULL + '；图鉴每满 ' + MILE_STEP + ' 张 +' + CU_MILE
+      + '；<b>合璧满 ' + MERGE_MILE.join(' / ') + ' 对，每档再 +' + CU_MERGE + '</b>；'
+      + '另有<b>成就</b>一批，够条件就领（更多 → 成就）。杵不卖。</p>'
       + '<button class="btn" id="howGuide">看一遍新手指引</button>'
       + '<button class="btn ghost" onclick="__close()">知道了</button>');
     $('#howGuide').addEventListener('click', function () { closeSheet(); startGuide(true); });
@@ -1343,7 +1531,10 @@
   function guideClose() {
     var el = $('#guide');
     el.classList.remove('on');
-    if (!S.gd) { S.gd = 1; save(); }
+    /* 走到合璧那一步（第 4 步）才认「走过一遍」，中途点先不看的不算 */
+    if (G_STEP >= 3) S.st.gd = 1;
+    S.gd = 1;
+    save();
     render();
   }
   function guideRender() {
@@ -1729,28 +1920,24 @@
   setTimeout(payMaybe, 3 * 60 * 1000);
 
   /* ---------- 公告 ---------- */
-  var ANN_KEY = 'ann-v9';
+  var ANN_KEY = 'ann-v11';
   function showAnn(manual) {
     var m = $('#mask');
+    var allCu = ACHS.reduce(function (s, a) { return s + a.cu; }, 0);
     m.innerHTML = '<div class="dlg ann">'
       + '<button class="x" onclick="__close()">×</button>'
-      + '<h3>评 级 回 来 了</h3>'
-      + '<div class="sub">2026-12-13 · v9</div>'
+      + '<h3>杵 来 了</h3>'
+      + '<div class="sub">2026-12-13 · v11</div>'
       + '<div class="annBody">'
-      + '<p>开完一包不再只显示第一张：这一包的<b>评级分布</b>先摆出来，'
-      + '二十几张整整齐齐铺开，<b>点哪张看哪张</b>，卡能翻、能转。</p>'
-      + '<p><b>半边卡重做了。</b>以前是拿一块暗色盖住一半，丑。现在是真撕开的一半：'
-      + '锯齿的撕口、纸纤维的白边，角上标着<b>左半 / 右半</b>，是谁的那一边一眼就认得出。</p>'
-      + '<p><b>多了一条自己申请的通道。</b>更多 → 申请一对搭档，填两边的名字、写一句话、'
-      + '各传一张照片。过了审查就进卡池，所有人都能开到。</p>'
-      + '<p><b>卡池这批改动：</b>朱明鑫·王琨、卢鑫·房鹤迪 下架；'
-      + '新增 <b>马三立·王凤山</b>、<b>马志明·谢天顺</b>；'
-      + '马三立·张庆森 不再是单独的包，藏进任意一个包里当那张全服唯一的票。</p>'
-      + '<p><b>旧站的照片补齐了。</b>以前按名字找不到的图（好些老先生的照片用了外文文件名），'
-      + '现在都认回来了，卡面上有人脸的地方多了不少。</p>'
-      + '<p><b>加了一份指引。</b>第一次进站会请你用「机智·鸡翅」走一遍：'
-      + '机智是逗哏、鸡翅是捧哏，一半先给你，另一半换回来，合璧后进收藏。'
-      + '随时可以在「更多 → 新手指引」再看。</p>'
+      + '<p><b>领杵的口子多开了几个。</b>签到、今日任务、合璧、图鉴满 ' + MILE_STEP
+      + ' 张这些都还在，另加两样：</p>'
+      + '<p><b>一、合璧里程碑。</b>累计凑满 <b>' + MERGE_MILE.join(' / ') + ' 对</b>，'
+      + '每档各 <b>+' + CU_MERGE + ' 杵</b>，在「更多 → 成就」里领。</p>'
+      + '<p><b>二、成就开张。</b>' + ACHS.length + ' 条，合计 <b>' + allCu + ' 杵</b>：'
+      + '头一包、头一回合璧、十张五十张一百张、挂单成交、读过规矩、走完指引、'
+      + '上传云存档、抽到全服唯一那张……够条件就能领，也可以一键全领。</p>'
+      + '<p><b>已经在玩的，账上补了 ' + BP_CU + ' 杵。</b>不用做什么，进站就在了。</p>'
+      + '<p><b>杵不够的提示换了说法</b>，现在叫「念杵啦」。</p>'
       + '<p>存档还在本机，换设备记得在「更多 → 存档备份」里带走一份。</p>'
       + '</div>'
       + '<button class="btn" onclick="__close()">知道了</button>'
@@ -1887,10 +2074,18 @@
     win: legendWin, pay: payShow, pop: payMaybe,
     guide: startGuide, detail: cardDetail, apply: showApply,
     pairs: function () { return PAIRS.map(function (c) { return c.i; }); },
-    halfs: function () { return Object.keys(S.halfs); }
+    halfs: function () { return Object.keys(S.halfs); },
+    ach: openAch, claim: claimAch, claimAll: claimAllAch,
+    achs: function () { return ACHS; }, achCur: achCur
   };
 
+  $('#achClose').addEventListener('click', closeAch);
+  $('#achClaimAll').addEventListener('click', claimAllAch);
+
   render();
+  /* load() 里可能刚补过 30 杵，立刻落盘，别让下一次刷新再补一遍 */
+  save();
+  if (JUST_BF) setTimeout(function () { toast('已经在玩的，补 ' + JUST_BF + ' 杵，到手了'); }, 1000);
   paintCloud();
   if (DANG_CLOUD.ping) {
     DANG_CLOUD.ping().then(function (ok) {
