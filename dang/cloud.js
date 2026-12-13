@@ -77,6 +77,43 @@ var DANG_CLOUD = (function () {
   }
   function isOn() { return mode === 'cloud'; }
 
+  /* ---------- 开包：由服务端决定这一包给不给半边 ----------
+     返回 {ok:true, half:{cid,side}|null, code?} */
+  function openPack(cid) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_pack_v1', { p_uid: uid, p_nick: nick, p_cid: cid })
+      .then(function (d) {
+        if (d && d.ok) return { ok: true, half: d.half || null, code: d.code || '' };
+        return { ok: false, code: (d && d.code) || 'fail' };
+      })
+      .catch(function (e) {
+        if (e && e.status === 402) mode = 'off';
+        return { ok: false, code: 'off' };
+      });
+  }
+
+  /* ---------- 主动吃某一单 ---------- */
+  function take(tradeId) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_take_v1', { p_uid: uid, p_nick: nick, p_trade_id: Number(tradeId) })
+      .then(function (d) { return d || { ok: false, code: 'fail' }; })
+      .catch(function (e) {
+        if (e && e.status === 402) mode = 'off';
+        return { ok: false, code: 'off' };
+      });
+  }
+
+  /* ---------- 榜单：只数搭档整卡 ---------- */
+  function rank() {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_rank_v1', { p_uid: uid, p_limit: 50 })
+      .then(function (d) { return d || { ok: false }; })
+      .catch(function (e) {
+        if (e && e.status === 402) mode = 'off';
+        return { ok: false, code: 'off' };
+      });
+  }
+
   /* ---------- 台口：占一口，得到一面 ---------- */
   // 返回 {ok:true, side:'a'|'b'} | {ok:false, code:'taken'|'off'|'nocus'}
   function draw(cid, side) {
@@ -150,6 +187,7 @@ var DANG_CLOUD = (function () {
     get mode() { return mode; },
     setKey: function (k) { CONF.key = k || ''; mode = k ? 'probing' : 'off'; probed = null; },
     ping: ping, isOn: isOn,
-    draw: draw, offer: offer, cancel: cancel, mine: mine, board: board
+    draw: draw, offer: offer, cancel: cancel, mine: mine, board: board,
+    openPack: openPack, take: take, rank: rank
   };
 })();

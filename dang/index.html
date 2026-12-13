@@ -57,12 +57,12 @@ body{
 .cnl.off{color:#e8b39a;border-color:#7a4030;background:#241210}
 /* ---------- 页签 ---------- */
 .tab{
-  flex:none;display:flex;gap:2px;padding:8px 10px 0;
+  flex:none;display:flex;gap:2px;padding:8px 8px 0;
   background:linear-gradient(180deg,#151d26,#1a222c);
 }
 .tab button{
   flex:1;height:38px;border:0;border-radius:9px 9px 0 0;cursor:pointer;
-  background:transparent;color:#8b97a3;font:800 13px/1 var(--kai);letter-spacing:2px;
+  background:transparent;color:#8b97a3;font:800 12px/1 var(--kai);letter-spacing:1px;
   position:relative;transition:color .2s var(--ease),background .2s var(--ease);
 }
 .tab button.on{color:#1a222c;background:linear-gradient(180deg,#efe4cb,#ddcfae);box-shadow:inset 0 2px 0 var(--gold)}
@@ -78,40 +78,9 @@ main{
 .sec h2{font:800 15px/1 var(--kai);color:#3a2a16;letter-spacing:2px;margin:0;position:relative;padding-left:11px}
 .sec h2:before{content:"";position:absolute;left:0;top:1px;bottom:1px;width:3px;border-radius:2px;background:linear-gradient(180deg,#c8a05e,#8a5a1a)}
 .sec span{font:11px/1 var(--kai);color:#8a7a62;letter-spacing:1px}
-.gsw{display:flex;gap:7px;margin:0 0 12px;overflow-x:auto;padding:2px 0 4px}
-.gsw button{
-  flex:none;height:31px;padding:0 13px;border-radius:16px;cursor:pointer;
-  border:1px solid #cbb894;background:#f6edd6;color:#6a5a42;
-  font:800 12px/1 var(--kai);letter-spacing:1px;
-}
-.gsw button.on{color:#ffe4a2;background:linear-gradient(145deg,#2b3a48,#16202a);border-color:#b98e4c;box-shadow:0 2px 8px #0003}
-/* ---------- 台口网格 ---------- */
-.pools{display:grid;grid-template-columns:repeat(auto-fill,minmax(57px,1fr));gap:7px}
-.pool{
-  position:relative;aspect-ratio:5/7;border-radius:9px;cursor:pointer;overflow:hidden;padding:0;
-  border:1px solid #cbb894;background:linear-gradient(170deg,#f6edd6,#e2d2b0);
-  box-shadow:0 2px 6px #0002,inset 0 1px 0 #fff8;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-  font-family:var(--kai);transition:transform .12s var(--ease);
-}
-.pool:active{transform:scale(.96)}
-.pool .no{font:800 16px/1 var(--kai);color:#8a6a3a;letter-spacing:.5px;text-shadow:0 1px 0 #fff8}
-.pool .st{font:9px/1 var(--kai);color:#a08e72;letter-spacing:.5px}
-.pool.new{border-color:#b98e4c}
-.pool.new:before{
-  content:"";position:absolute;inset:0;pointer-events:none;
-  background:repeating-linear-gradient(45deg,#00000003 0 5px,transparent 5px 12px);
-}
-.pool.closed{background:linear-gradient(170deg,#e7e2d6,#d3ccba);border-color:#b5ac96}
-.pool.closed .no{font-size:11px;color:#7a7264;line-height:1.25;padding:0 3px;word-break:break-all}
-.pool.closed .st{color:#9a927f}
-.pool .dot{position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:#c8a05e}
-.pool.closed .dot{background:#9a927f}
 /* ---------- 半卡 / 整卡：卡面全部走 skin.css（旧站原样），这里只做列表适配 ---------- */
 .hgrid .dcard{width:100%}
 .hcell .dcard{box-shadow:0 2px 8px -4px #0006}
-/* 稀有度角标由旧站 .card-art .rareChip 提供，这里不再自造 */
-/* ---------- 半卡网格 ---------- */
 .hgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:11px}
 .hcell{display:flex;flex-direction:column;gap:6px}
 .hcell .btn{height:31px;font-size:12px;letter-spacing:1px}
@@ -141,47 +110,44 @@ textarea{
   background:#fbf6e8;border:1px solid #ddd0b2;box-shadow:0 2px 6px #0000000d;
 }
 .pitem .mini{width:44px;height:62px;flex:none;border-radius:5px;overflow:hidden;border:1px solid #cbb894;position:relative;background:#e2d2b0}
-.pitem .mini img{width:100%;height:100%;object-fit:cover;filter:grayscale(1)}
+.pitem .mini img{width:100%;height:100%;object-fit:cover}
 .pitem .mini .mt-ch{position:absolute;inset:0;display:grid;place-items:center;font:800 15px/1 var(--kai);color:#8a3a2a;background:#ede1c6}
 .pitem .pf{flex:1;min-width:0}
 .pitem .pf b{display:block;font:800 13px/1.35 var(--kai);color:#3a2a16;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pitem .pf span{font:11px/1.4 var(--kai);color:#8a7a62}
 .pitem .btn{width:auto;flex:none;height:33px;padding:0 14px;font-size:12px;letter-spacing:1px}
-/* 图鉴 */
-.book{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:7px}
-/* 图鉴格：直接用旧站 .cell（皮肤里定义），这里只留格间距 */
-/* 分页 */
-.rndbtn{width:100%;height:38px;margin:0 0 11px;border-radius:10px;cursor:pointer;
-  border:1px solid #8a5a1a;background:linear-gradient(180deg,#2f3d4b,#1a242e);
-  color:#e9d49a;font:800 13px/1 var(--kai);letter-spacing:2px;
-  box-shadow:0 2px 8px #0003,inset 0 1px 0 #ffffff14}
-.rndbtn:active{transform:scale(.985)}
-.pager{display:flex;align-items:center;justify-content:center;gap:10px;margin:16px 0 4px}
-.pager button{
-  height:33px;min-width:64px;padding:0 12px;border-radius:9px;cursor:pointer;
-  border:1px solid #cbb894;background:#f6edd6;color:#6a5a42;font:800 12px/1 var(--kai);
-}
-.pager button:disabled{opacity:.42;cursor:not-allowed}
-.pager .pg{font:800 12px/1 var(--kai);color:#6a5a42;letter-spacing:1px}
+.pitem .rk{width:26px;height:26px;flex:none;border-radius:50%;display:grid;place-items:center;
+  font:800 12px/1 var(--kai);color:#6a5a42;background:#e8ddc4;border:1px solid #cbb894}
+.pitem .rk.g{color:#3a2500;background:linear-gradient(180deg,#f6d67a,#c9963c);border-color:#b98e4c}
+.pitem .rk.s{color:#2a2a2a;background:linear-gradient(180deg,#e8e8e8,#b8b8b8);border-color:#9a9a9a}
+.pitem .rk.b{color:#3a2008;background:linear-gradient(180deg,#e0b184,#a87240);border-color:#8a5a30}
+/* 更多菜单 */
+.menuList{display:grid;gap:8px}
+.menuRow{display:flex;align-items:center;gap:11px;padding:13px 14px;border-radius:14px;
+  background:linear-gradient(160deg,#fffdf8,#f6f0e2);border:1px solid #e2d6bf;cursor:pointer;transition:transform .12s}
+.menuRow:active{transform:scale(.985);background:#fdf7e8}
+.menuRow .mi{font-size:17px;flex:none;width:24px;text-align:center}
+.menuRow .mt{flex:1;font-size:13.5px;font-weight:700;color:var(--ink);font-family:var(--kai);letter-spacing:.5px}
+.menuRow .mgo{color:#b8ab90;font-size:15px;font-weight:800;flex:none}
 /* ---------- 弹层 ---------- */
 .mask{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;padding:10px;
   background:#0a0f14f2}
 .mask.on{display:flex}
-.sheet{
+.dlg{
   position:relative;width:100%;max-width:368px;max-height:92vh;overflow-y:auto;
   border-radius:16px;padding:16px 12px 13px;text-align:center;
   background:linear-gradient(170deg,#22303d,#111a23);
   border:1px solid #b98e4c;box-shadow:0 0 0 4px #0a1016,0 20px 50px -12px #000;
 }
-.sheet .x{position:absolute;right:9px;top:9px;z-index:8;width:28px;height:28px;border-radius:50%;
+.dlg .x{position:absolute;right:9px;top:9px;z-index:8;width:28px;height:28px;border-radius:50%;
   border:1px solid #4a5a68;background:#0d141b;color:#9fb0be;font:400 17px/1 var(--song);cursor:pointer}
-.sheet h3{margin:0 0 4px;font:800 16px/1.35 var(--kai);color:#f0dfb4;letter-spacing:2px;padding:0 26px}
-.sheet .sub{font:11px/1.6 var(--kai);color:#8fa0ae;margin-bottom:10px;letter-spacing:1px}
-.sheet p{font:12.5px/1.8 var(--song);color:#d3dbe3;margin:9px 0}
-.sheet p b{color:#ffd76a}
-.sheet .btn{margin-top:8px}
-.sheet .btn.ghost{background:linear-gradient(180deg,#2c3a48,#1a242e);color:#c5d0da;border-color:#42525f}
-.sheet .stage{margin:8px auto 12px;max-width:100%}
+.dlg h3{margin:0 0 4px;font:800 16px/1.35 var(--kai);color:#f0dfb4;letter-spacing:2px;padding:0 26px}
+.dlg .sub{font:11px/1.6 var(--kai);color:#8fa0ae;margin-bottom:10px;letter-spacing:1px}
+.dlg p{font:12.5px/1.8 var(--song);color:#d3dbe3;margin:9px 0}
+.dlg p b{color:#ffd76a}
+.dlg .btn{margin-top:8px}
+.dlg .btn.ghost{background:linear-gradient(180deg,#2c3a48,#1a242e);color:#c5d0da;border-color:#42525f}
+.dlg .stage{margin:8px auto 12px;max-width:100%}
 .code{
   font:800 15px/1.8 ui-monospace,Menlo,Consolas,monospace;letter-spacing:2px;
   color:#ffe4a2;background:#0a1118;border:1px dashed #8a6a3a;border-radius:10px;
@@ -197,7 +163,52 @@ textarea{
 }
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .empty{text-align:center;padding:44px 16px;color:#8a7a62;font:14px/1.9 var(--kai);letter-spacing:1px}
+/* ---------- 本版卡面：一律普通卡（无评级徽章、无闪卡标） ---------- */
+.set-P{--rc:#b98e4c;--rd:#8a6a3a;--edge:#cbb894;
+  --chip:linear-gradient(120deg,#8a6a3a,#c9a468 55%,#8a6a3a);--chip-ink:#2b1c08;--slab:#f6edd6}
+.card-art .rareChip,.card-art .shinyTag{display:none}
+/* ---------- 大卡：居中 + 可翻面 ---------- */
+.card-stage{position:relative;display:flex;align-items:center;justify-content:center;margin:0 auto;flex:none}
+.card3d{transition:transform .62s var(--ease);cursor:pointer}
+.card-back .cback-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:14px}
+.card-back .bkTag{position:relative;z-index:2;align-self:end;margin-bottom:12px;
+  font:700 10px/1 var(--kai);color:#d9b97a;letter-spacing:2px;text-align:center;width:100%}
+.card3d.flip{--ry:0deg}
+/* pack.css 里的开包层固定在视口上 */
+.openMask{position:fixed!important;inset:0!important;z-index:220!important}
+.opResult{position:fixed!important;inset:0!important;z-index:230!important;
+  padding:calc(44px + var(--safe-t)) 12px calc(16px + var(--safe-b))!important}
+.opResult .tenGrid{margin:6px 0 4px}
+.opActions{display:flex;gap:9px;width:100%;max-width:360px;margin-top:8px;flex:none}
+/* 结果页：大卡自适应居中，按钮常驻底部，25 张网格按需展开 */
+.opResult{display:flex!important;flex-direction:column;overflow:hidden}
+.opResult .card-stage{flex:1;min-height:0;margin:2px auto}
+.opResult .bigCardWrap{width:182px;height:258px}
+.opResult .opResultTitle{flex:none;margin-bottom:4px}
+.opHalfTip{flex:none;max-width:340px}
+.gridWrap{flex:0 1 auto;overflow-y:auto;width:100%;display:none;
+  -webkit-overflow-scrolling:touch;padding:2px 0 4px}
+.gridWrap.on{display:block;flex:1;min-height:0}
+.tenGrid .mini .mt-ch{position:absolute;inset:0;display:grid;place-items:center;
+  font:800 16px/1 var(--kai);color:#c9a468;background:linear-gradient(160deg,#33414f,#1a242e)}
+.opActions button{flex:1;height:40px;border:0;border-radius:20px;cursor:pointer;
+  font:800 13px/1 var(--kai);letter-spacing:2px}
+.btnGold{background:linear-gradient(180deg,#f6d67a,#c9963c);color:#3a2500;
+  box-shadow:inset 0 1px 0 #fff8,0 6px 14px -8px #c9963c}
+.btnGray{background:#ffffff14;color:#e9dcc0;border:1px solid #ffffff2e!important}
+.opActions button:active{transform:scale(.97)}
+/* 资料区收边：简介/水印不越出卡片 */
+.card-face>.card-info{overflow:hidden}
+.card-face>.card-info>.watermark{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:6px;line-height:1.2}
+/* 半卡不做黑白：去掉灰度与斜纹，只留缺口表示缺了另一半 */
+.dcard.half .card-face .card-art{filter:none!important}
+.dcard.half .card-art:after{display:none!important}
+/* 图鉴未得格：编号要看得清 */
+.cell.locked .nm{color:#e6dcc2;text-shadow:0 1px 2px #000a}
+/* 半卡页两列按钮小一点 */
+.hcell .row .btn{font-size:11px;letter-spacing:0}
 </style>
+<link rel="stylesheet" href="pack.css">
 <link rel="stylesheet" href="skin.css">
 </head>
 <body>
@@ -209,13 +220,26 @@ textarea{
   </div>
 </header>
 <nav class="tab" id="tabs">
-  <button data-t="pool" class="on">台口</button>
-  <button data-t="half">半卡</button>
+  <button data-t="pack" class="on">卡包</button>
+  <button data-t="half">半边</button>
   <button data-t="swap">换卡台</button>
-  <button data-t="book">图鉴</button>
+  <button data-t="rank">榜单</button>
+  <button data-t="more">更多</button>
 </nav>
 <main id="main"></main>
 <div class="mask" id="mask"></div>
+<div class="openMask" id="openMask"></div>
+
+<div id="codex">
+  <div class="codexTop">
+    <b>图鉴</b>
+    <input id="codexSearch" placeholder="搜名字 / 团体" style="flex:1;height:30px;border-radius:15px;border:1px solid #3d4a56;background:#0d141b;color:#dfe7ee;font:12px var(--kai);padding:0 12px;min-width:0">
+    <button id="codexClose">关上</button>
+  </div>
+  <div class="codexStat" id="codexStat"></div>
+  <div class="codexBody" id="codexBody"></div>
+</div>
+
 <div class="toast" id="toast"></div>
 <script src="photos.js"></script>
 <script src="cards.js"></script>
