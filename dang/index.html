@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1a222c">
+<title>搭档江湖</title>
+<style>
+:root{
+  --kai:"STKaiti","KaiTi","Kaiti SC","楷体",serif;
+  --song:"STSong","Songti SC","SimSun","宋体",serif;
+  --ink:#262b33; --gold:#b98e4c; --sha:#9e2b20;
+  --paper:#efe4cb; --paper2:#ddcfae; --edge:#cbb894;
+  --dark:#1a222c; --dark2:#0f1722;
+  --ease:cubic-bezier(.22,.8,.28,1);
+  --safe-t:env(safe-area-inset-top);
+  --safe-b:env(safe-area-inset-bottom);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{
+  background:radial-gradient(circle at 18% 8%,#fffdf7 0%,transparent 42%),
+    radial-gradient(circle at 82% 78%,#e8dfc9 0%,transparent 52%),
+    repeating-linear-gradient(0deg,transparent 0 3px,rgba(110,100,75,.018) 3px 4px),
+    repeating-linear-gradient(90deg,transparent 0 3px,rgba(110,100,75,.018) 3px 4px),#f2ecdf;
+  font-family:var(--song);color:var(--ink);
+  display:flex;flex-direction:column;
+}
+/* ---------- 顶栏 ---------- */
+.hd{
+  flex:none;display:flex;align-items:center;gap:10px;
+  padding:calc(10px + var(--safe-t)) 14px 10px;
+  background:linear-gradient(180deg,#222c38,#151d26);
+  border-bottom:2px solid var(--gold);box-shadow:0 2px 10px #0003;
+}
+.brand{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.brand .seal{
+  width:26px;height:26px;flex:none;border-radius:4px;display:grid;place-items:center;
+  font:800 15px/1 var(--kai);color:#ffe4a2;
+  background:linear-gradient(145deg,#9c2f24,#5b100d);border:1px solid #f4d78a;
+  box-shadow:0 2px 6px #0006,inset 0 0 0 2px #6d1d16;
+}
+.brand b{font:800 16px/1 var(--kai);color:#f0dfb4;letter-spacing:3px;white-space:nowrap}
+.hd-r{display:flex;align-items:center;gap:8px;flex:none}
+.cu{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;
+  background:#0d141b;border:1px solid #4a5a68;font:700 12px/1 var(--kai);color:#e9d49a;
+}
+.cu i{font-style:normal;font:800 15px/1 var(--kai);color:#ffd76a;letter-spacing:.5px}
+.cnl{
+  height:26px;padding:0 9px;border-radius:13px;border:1px solid #3d4a56;
+  background:#0d141b;color:#8fa0ae;font:700 11px/1 var(--kai);letter-spacing:1px;cursor:pointer;
+}
+.cnl.on{color:#8fe8cf;border-color:#2f7a70;background:#0b2422;box-shadow:0 0 8px #2fd6b433}
+.cnl.off{color:#e8b39a;border-color:#7a4030;background:#241210}
+/* ---------- 页签 ---------- */
+.tab{
+  flex:none;display:flex;gap:2px;padding:8px 10px 0;
+  background:linear-gradient(180deg,#151d26,#1a222c);
+}
+.tab button{
+  flex:1;height:38px;border:0;border-radius:9px 9px 0 0;cursor:pointer;
+  background:transparent;color:#8b97a3;font:800 13px/1 var(--kai);letter-spacing:2px;
+  position:relative;transition:color .2s var(--ease),background .2s var(--ease);
+}
+.tab button.on{color:#1a222c;background:linear-gradient(180deg,#efe4cb,#ddcfae);box-shadow:inset 0 2px 0 var(--gold)}
+/* ---------- 主区 ---------- */
+main{
+  flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:12px 12px calc(24px + var(--safe-b));
+}
+.hint{font:13px/1.85 var(--song);color:#5d5544;margin:0 2px 12px;background:#00000006;
+  border-left:3px solid var(--gold);padding:9px 11px;border-radius:0 7px 7px 0}
+.hint b{color:#8a3a2a}
+.sec{display:flex;align-items:baseline;justify-content:space-between;margin:16px 2px 9px}
+.sec h2{font:800 15px/1 var(--kai);color:#3a2a16;letter-spacing:2px;margin:0;position:relative;padding-left:11px}
+.sec h2:before{content:"";position:absolute;left:0;top:1px;bottom:1px;width:3px;border-radius:2px;background:linear-gradient(180deg,#c8a05e,#8a5a1a)}
+.sec span{font:11px/1 var(--kai);color:#8a7a62;letter-spacing:1px}
+.gsw{display:flex;gap:7px;margin:0 0 12px;overflow-x:auto;padding:2px 0 4px}
+.gsw button{
+  flex:none;height:31px;padding:0 13px;border-radius:16px;cursor:pointer;
+  border:1px solid #cbb894;background:#f6edd6;color:#6a5a42;
+  font:800 12px/1 var(--kai);letter-spacing:1px;
+}
+.gsw button.on{color:#ffe4a2;background:linear-gradient(145deg,#2b3a48,#16202a);border-color:#b98e4c;box-shadow:0 2px 8px #0003}
+/* ---------- 台口网格 ---------- */
+.pools{display:grid;grid-template-columns:repeat(auto-fill,minmax(57px,1fr));gap:7px}
+.pool{
+  position:relative;aspect-ratio:5/7;border-radius:9px;cursor:pointer;overflow:hidden;padding:0;
+  border:1px solid #cbb894;background:linear-gradient(170deg,#f6edd6,#e2d2b0);
+  box-shadow:0 2px 6px #0002,inset 0 1px 0 #fff8;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  font-family:var(--kai);transition:transform .12s var(--ease);
+}
+.pool:active{transform:scale(.96)}
+.pool .no{font:800 16px/1 var(--kai);color:#8a6a3a;letter-spacing:.5px;text-shadow:0 1px 0 #fff8}
+.pool .st{font:9px/1 var(--kai);color:#a08e72;letter-spacing:.5px}
+.pool.new{border-color:#b98e4c}
+.pool.new:before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(45deg,#00000003 0 5px,transparent 5px 12px);
+}
+.pool.closed{background:linear-gradient(170deg,#e7e2d6,#d3ccba);border-color:#b5ac96}
+.pool.closed .no{font-size:11px;color:#7a7264;line-height:1.25;padding:0 3px;word-break:break-all}
+.pool.closed .st{color:#9a927f}
+.pool .dot{position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:#c8a05e}
+.pool.closed .dot{background:#9a927f}
+/* ---------- 半卡 / 整卡：卡面全部走 skin.css（旧站原样），这里只做列表适配 ---------- */
+.hgrid .dcard{width:100%}
+.hcell .dcard{box-shadow:0 2px 8px -4px #0006}
+/* 稀有度角标由旧站 .card-art .rareChip 提供，这里不再自造 */
+/* ---------- 半卡网格 ---------- */
+.hgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:11px}
+.hcell{display:flex;flex-direction:column;gap:6px}
+.hcell .btn{height:31px;font-size:12px;letter-spacing:1px}
+.hcell .hlead{font:11px/1.4 var(--kai);color:#8a7a62;text-align:center}
+/* 按钮 */
+.btn{
+  width:100%;height:42px;border:0;border-radius:11px;cursor:pointer;
+  font:800 14px/1 var(--kai);letter-spacing:2px;color:#3a2500;
+  background:linear-gradient(180deg,#e8c078,#c99a4a);
+  box-shadow:0 3px 10px -3px #8a5a1a88,inset 0 1px 0 #fff8;
+  transition:transform .12s var(--ease),filter .2s;
+}
+.btn:active{transform:scale(.975);filter:brightness(.96)}
+.btn.ghost{background:linear-gradient(180deg,#f6edd6,#e2d2b0);color:#6a5a42;border:1px solid #cbb894;box-shadow:none}
+.btn:disabled{filter:grayscale(.6) brightness(.9);cursor:not-allowed}
+.row{display:flex;gap:9px}
+.row .btn{flex:1}
+textarea{
+  width:100%;min-height:76px;padding:11px;border-radius:10px;resize:vertical;
+  border:1px solid #cbb894;background:#fbf6e8;color:#3e3020;
+  font:13px/1.7 var(--song);
+}
+/* 换卡列表 */
+.plist{display:flex;flex-direction:column;gap:9px}
+.pitem{
+  display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:11px;
+  background:#fbf6e8;border:1px solid #ddd0b2;box-shadow:0 2px 6px #0000000d;
+}
+.pitem .mini{width:44px;height:62px;flex:none;border-radius:5px;overflow:hidden;border:1px solid #cbb894;position:relative;background:#e2d2b0}
+.pitem .mini img{width:100%;height:100%;object-fit:cover;filter:grayscale(1)}
+.pitem .mini .mt-ch{position:absolute;inset:0;display:grid;place-items:center;font:800 15px/1 var(--kai);color:#8a3a2a;background:#ede1c6}
+.pitem .pf{flex:1;min-width:0}
+.pitem .pf b{display:block;font:800 13px/1.35 var(--kai);color:#3a2a16;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pitem .pf span{font:11px/1.4 var(--kai);color:#8a7a62}
+.pitem .btn{width:auto;flex:none;height:33px;padding:0 14px;font-size:12px;letter-spacing:1px}
+/* 图鉴 */
+.book{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:7px}
+/* 图鉴格：直接用旧站 .cell（皮肤里定义），这里只留格间距 */
+/* 分页 */
+.rndbtn{width:100%;height:38px;margin:0 0 11px;border-radius:10px;cursor:pointer;
+  border:1px solid #8a5a1a;background:linear-gradient(180deg,#2f3d4b,#1a242e);
+  color:#e9d49a;font:800 13px/1 var(--kai);letter-spacing:2px;
+  box-shadow:0 2px 8px #0003,inset 0 1px 0 #ffffff14}
+.rndbtn:active{transform:scale(.985)}
+.pager{display:flex;align-items:center;justify-content:center;gap:10px;margin:16px 0 4px}
+.pager button{
+  height:33px;min-width:64px;padding:0 12px;border-radius:9px;cursor:pointer;
+  border:1px solid #cbb894;background:#f6edd6;color:#6a5a42;font:800 12px/1 var(--kai);
+}
+.pager button:disabled{opacity:.42;cursor:not-allowed}
+.pager .pg{font:800 12px/1 var(--kai);color:#6a5a42;letter-spacing:1px}
+/* ---------- 弹层 ---------- */
+.mask{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;padding:10px;
+  background:#0a0f14f2}
+.mask.on{display:flex}
+.sheet{
+  position:relative;width:100%;max-width:368px;max-height:92vh;overflow-y:auto;
+  border-radius:16px;padding:16px 12px 13px;text-align:center;
+  background:linear-gradient(170deg,#22303d,#111a23);
+  border:1px solid #b98e4c;box-shadow:0 0 0 4px #0a1016,0 20px 50px -12px #000;
+}
+.sheet .x{position:absolute;right:9px;top:9px;z-index:8;width:28px;height:28px;border-radius:50%;
+  border:1px solid #4a5a68;background:#0d141b;color:#9fb0be;font:400 17px/1 var(--song);cursor:pointer}
+.sheet h3{margin:0 0 4px;font:800 16px/1.35 var(--kai);color:#f0dfb4;letter-spacing:2px;padding:0 26px}
+.sheet .sub{font:11px/1.6 var(--kai);color:#8fa0ae;margin-bottom:10px;letter-spacing:1px}
+.sheet p{font:12.5px/1.8 var(--song);color:#d3dbe3;margin:9px 0}
+.sheet p b{color:#ffd76a}
+.sheet .btn{margin-top:8px}
+.sheet .btn.ghost{background:linear-gradient(180deg,#2c3a48,#1a242e);color:#c5d0da;border-color:#42525f}
+.sheet .stage{margin:8px auto 12px;max-width:100%}
+.code{
+  font:800 15px/1.8 ui-monospace,Menlo,Consolas,monospace;letter-spacing:2px;
+  color:#ffe4a2;background:#0a1118;border:1px dashed #8a6a3a;border-radius:10px;
+  padding:10px 8px;word-break:break-all;margin:6px 0;
+}
+.toast{
+  position:fixed;left:50%;bottom:calc(78px + var(--safe-b));transform:translate(-50%,14px);
+  z-index:300;padding:9px 17px;border-radius:20px;pointer-events:none;
+  background:#0d141be8;color:#f0dfb4;border:1px solid #b98e4c66;
+  font:13px/1.4 var(--kai);letter-spacing:1px;opacity:0;
+  transition:opacity .22s var(--ease),transform .22s var(--ease);white-space:nowrap;max-width:88vw;
+  overflow:hidden;text-overflow:ellipsis;
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.empty{text-align:center;padding:44px 16px;color:#8a7a62;font:14px/1.9 var(--kai);letter-spacing:1px}
+</style>
+<link rel="stylesheet" href="skin.css">
+</head>
+<body>
+<header class="hd">
+  <div class="brand"><span class="seal">合</span><b>搭档江湖</b></div>
+  <div class="hd-r">
+    <span class="cu"><i id="cuNum">—</i>杵</span>
+    <button class="cnl" id="cloudBtn">云</button>
+  </div>
+</header>
+<nav class="tab" id="tabs">
+  <button data-t="pool" class="on">台口</button>
+  <button data-t="half">半卡</button>
+  <button data-t="swap">换卡台</button>
+  <button data-t="book">图鉴</button>
+</nav>
+<main id="main"></main>
+<div class="mask" id="mask"></div>
+<div class="toast" id="toast"></div>
+<script src="photos.js"></script>
+<script src="cards.js"></script>
+<script src="cloud.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

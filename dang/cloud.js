@@ -1,0 +1,153 @@
+/* 搭档江湖 · 云端中间层
+   台口占用、换卡台、整卡入库都走云端；云端不可用时自动降级为离线交换码。
+   —— 这是唯一需要联网的部分，其他一切（抽哪一面、图鉴、杵）都在本机。
+*/
+var DANG_CLOUD = (function () {
+  'use strict';
+
+  /* ---------- 配置 ----------
+     BASE 用同域相对路径：部署到哪个应用，就用哪个应用的云库。
+     KEY 必须在部署后填入该应用的 publishableKey（wbpk_ 开头）。
+     留空 = 永远离线模式，页面照常能玩。 */
+  var CONF = {
+    base: '.cloud/database/rest',
+    key: '',                 // ← 部署后填入，例如 'wbpk_xxxx_yyyy'
+    timeout: 8000
+  };
+
+  var LS_UID = 'DANG_UID_V1', LS_NICK = 'DANG_NICK_V1';
+  var uid = '';
+  try { uid = localStorage.getItem(LS_UID) || ''; } catch (e) { }
+  if (!uid) {
+    uid = 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    try { localStorage.setItem(LS_UID, uid); } catch (e) { }
+  }
+  var nick = '';
+  try { nick = localStorage.getItem(LS_NICK) || ''; } catch (e) { }
+  if (!nick) { nick = '游侠' + uid.slice(-4).toUpperCase(); }
+
+  var mode = CONF.key ? 'probing' : 'off';
+
+  /* ---------- 底层请求 ---------- */
+  function req(path, opt) {
+    opt = opt || {};
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var t = setTimeout(function () { if (ctrl) try { ctrl.abort(); } catch (e) { } }, CONF.timeout);
+    var url = CONF.base + path;
+    var headers = {
+      'Content-Type': 'application/json',
+      'x-wb-webapp-access-key': CONF.key
+    };
+    return fetch(url, {
+      method: opt.method || 'GET',
+      headers: headers,
+      body: opt.body ? JSON.stringify(opt.body) : undefined,
+      signal: ctrl ? ctrl.signal : undefined,
+      cache: 'no-store'
+    }).then(function (r) {
+      clearTimeout(t);
+      return r.text().then(function (txt) {
+        var data = null;
+        try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = txt; }
+        if (!r.ok) {
+          var err = new Error((data && (data.message || data.code)) || ('HTTP ' + r.status));
+          err.status = r.status; err.data = data;
+          throw err;
+        }
+        return data;
+      });
+    }, function (e) { clearTimeout(t); throw e; });
+  }
+
+  function rpc(fn, body) { return req('/rpc/' + fn, { method: 'POST', body: body }); }
+
+  /* ---------- 可用性 ---------- */
+  var probed = null;
+  function ping() {
+    if (!CONF.key) { mode = 'off'; return Promise.resolve(false); }
+    if (probed) return probed;
+    probed = rpc('xs_dp_ping_v1', {}).then(function (d) {
+      mode = 'cloud'; return true;
+    }).catch(function () {
+      mode = 'off'; probed = null; return false;
+    });
+    return probed;
+  }
+  function isOn() { return mode === 'cloud'; }
+
+  /* ---------- 台口：占一口，得到一面 ---------- */
+  // 返回 {ok:true, side:'a'|'b'} | {ok:false, code:'taken'|'off'|'nocus'}
+  function draw(cid) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_draw_v1', { p_uid: uid, p_nick: nick, p_cid: cid })
+      .then(function (d) {
+        if (d && d.ok) return { ok: true, side: d.side };
+        return { ok: false, code: (d && d.code) || 'fail' };
+      })
+      .catch(function (e) {
+        if (e && e.status === 402) mode = 'off';
+        return { ok: false, code: 'off' };
+      });
+  }
+
+  /* ---------- 换卡台 ---------- */
+  // 挂单：把手里某一面摆上台，自动匹配持另一面的人
+  function offer(cid, side) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_offer_v1', { p_uid: uid, p_nick: nick, p_cid: cid, p_side: side })
+      .then(function (d) { return d || { ok: false, code: 'fail' }; })
+      .catch(function (e) {
+        if (e && e.status === 402) mode = 'off';
+        return { ok: false, code: 'off' };
+      });
+  }
+
+  function cancel(cid, side) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_cancel_v1', { p_uid: uid, p_cid: cid, p_side: side })
+      .then(function (d) { return d || { ok: false }; })
+      .catch(function () { return { ok: false, code: 'off' }; });
+  }
+
+  // 我的挂单 + 已合璧
+  function mine() {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_mine_v1', { p_uid: uid })
+      .then(function (d) { return d || { ok: false }; })
+      .catch(function (e) {
+        if (e && e.status === 402) mode = 'off';
+        return { ok: false, code: 'off' };
+      });
+  }
+
+  // 全服台口已开清单（分页）+ 换卡台可配对的单
+  function board(g, offset, limit) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_board_v1', {
+      p_uid: uid, p_g: g || '', p_offset: offset || 0, p_limit: limit || 60
+    }).then(function (d) { return d || { ok: false }; })
+      .catch(function (e) {
+        if (e && e.status === 402) mode = 'off';
+        return { ok: false, code: 'off' };
+      });
+  }
+
+  /* ---------- 昵称 ---------- */
+  function setNick(n) {
+    n = String(n || '').trim().slice(0, 12);
+    if (!n) return;
+    nick = n;
+    try { localStorage.setItem(LS_NICK, n); } catch (e) { }
+  }
+
+  return {
+    conf: CONF,
+    get uid() { return uid; },
+    get nick() { return nick; },
+    setNick: setNick,
+    get mode() { return mode; },
+    setKey: function (k) { CONF.key = k || ''; mode = k ? 'probing' : 'off'; probed = null; },
+    ping: ping, isOn: isOn,
+    draw: draw, offer: offer, cancel: cancel, mine: mine, board: board
+  };
+})();

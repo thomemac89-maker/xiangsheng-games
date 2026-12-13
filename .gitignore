@@ -34,3 +34,7 @@ shots/ad_video/
 # ===== 系统文件 =====
 .DS_Store
 Thumbs.db
+
+# ===== 搭档江湖：自检截图（每次跑脚本都会重生成）=====
+dang*_*.png
+qa_*.png
