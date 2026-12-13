@@ -7,10 +7,12 @@
    v13：修「成就打不开 / 关不上」「改昵称不生效」「云端集体显示不通」——
         index.html 的面板缺了就现补（旧缓存 HTML 也能跑），启动绑定全加空保护，
         探活改走轻量 GET 并退避重试，改昵称同步到云端历史记录。
+   v14：新增「园子」页（拾笑园）——收藏里的人都进班子，一个人可跟搭过的任何一位重配；
+        卡详情补五维（活/量/底/稳/火）与同门搭档；园子进度随云存档一起走。
 */
 (function () {
   'use strict';
-  window.__APP_VER = '13';
+  window.__APP_VER = '14';
   var $ = function (s) { return document.querySelector(s); };
   var main = $('#main');
   var LS = 'DANG_HJ_V3';
@@ -591,6 +593,7 @@
     else if (view.tab === 'half') renderHalf();
     else if (view.tab === 'swap') renderSwap();
     else if (view.tab === 'rank') renderRank();
+    else if (view.tab === 'park') { if (window.PARK) window.PARK.mount(main); else renderMore(); }
     else renderMore();
     /* 换页时主内容轻轻落一下，别硬切 */
     var mn = $('#main');
@@ -1720,6 +1723,9 @@
       + '过了审查就会进卡池，大家都能开到。</p>'
       + '<p><b>九、可以拉黑。</b>换卡台上每单右边有「拉黑」。拉黑之后，你不再看到他的单，'
       + '他也看不到你挂的，两个方向都不再配对；在「更多 → 黑名单」里随时能放回来。</p>'
+      + '<p><b>十、园子是一层新的玩法。</b>页签「园子」里，你是穴头：把班子排成五场、'
+      + '把座位分给池子 / 雅座 / 单间、想赌就押一把攒底，开演后按八档效果掰把。'
+      + '来的观众不满六个人就回场，那一晚白过。园子里的洋只在园子里花，兑不成杵。</p>'
       + '<p><b>杵从哪来。</b>开局 ' + CU_START + ' 杵；每日签到 +' + CU_SIGN
       + '；今日任务三项共 +' + (TASK_CU.open + TASK_CU.offer + TASK_CU.swap)
       + '；合璧一对 +' + CU_FULL + '；图鉴每满 ' + MILE_STEP + ' 张 +' + CU_MILE
@@ -1967,7 +1973,7 @@
   }
 
   function saveData() {
-    return { fulls: S.fulls, halfs: S.halfs, ms: S.ms, cu: S.cu, pk: S.pk, dt: S.dt };
+    return { fulls: S.fulls, halfs: S.halfs, ms: S.ms, cu: S.cu, pk: S.pk, dt: S.dt, park: S.park };
   }
 
   function showSave() {
@@ -2001,6 +2007,7 @@
         if (d.halfs) S.halfs = d.halfs;
         if (typeof d.ms === 'number') S.ms = d.ms;
         if (typeof d.cu === 'number') S.cu = d.cu;
+        if (d.park) S.park = d.park;
         S.sv = 1; save(); closeSheet(); render(); syncCloud(); toast('从云端接上了');
       });
     });
@@ -2143,26 +2150,34 @@
   setTimeout(payMaybe, 3 * 60 * 1000);
 
   /* ---------- 公告 ---------- */
-  var ANN_KEY = 'ann-v12';
+  var ANN_KEY = 'ann-v14';
   function showAnn(manual) {
     var m = $('#mask');
     var allCu = ACHS.reduce(function (s, a) { return s + a.cu; }, 0);
     m.innerHTML = '<div class="dlg ann">'
       + '<button class="x" onclick="__close()">×</button>'
       + '<h3>这 一 版 改 了 什 么</h3>'
-      + '<div class="sub">2026-12-13 · v12</div>'
+      + '<div class="sub">2026-12-14 · v14</div>'
       + '<div class="annBody">'
-      + '<p><b>一、换卡台能拉黑了。</b>台上的每一单右边多了一个「拉黑」：点过之后，'
-      + '你不再看到这个人的单，他也看不到你挂的，两个方向都不再配对。'
-      + '想放回来，去「更多 → 黑名单」，随时能解除。这个标记存在云端，换设备也跟得过来。</p>'
-      + '<p><b>二、挂单更靠得住。</b>以前同一对反复挂会留下好几张旧单，现在挂一次就顶上新的；'
-      + '云端已经成交过的，本机会自己把整卡补进收藏，不会再弹一句看不懂的报错。</p>'
-      + '<p><b>三、半边页自己收干净。</b>已经合璧的那一对，残留的半边不再占着位置，'
-      + '省得点上去挂不掉。</p>'
-      + '<p><b>四、卡池下架了一张人物卡</b>，图鉴总数相应少一格。</p>'
-      + '<p>杵还是那几处来路：签到、今日任务、合璧、图鉴满 ' + MILE_STEP + ' 张、合璧里程碑，'
+      + '<p><b>一、多了一个页签：园子。</b>从这一版起，收藏不只是图鉴——你手上有人，就能开园子。'
+      + '开园子的人叫穴头：排五场、分座位、押底、掰把，一晚一晚地攒招牌。'
+      + '字号从<b>摆地</b>一路升到<b>老字号</b>，座位从 40 个到 200 个。</p>'
+      + '<p><b>二、班子就是你的收藏。</b>你手上有过谁的卡（整卡算，撕下来的半边也算），'
+      + '谁就能进园子上台。开场一个人（单口 / 快板 / 评书最顺手），后面头场、腰、倒二、攒底都是一对。'
+      + '攒底占整场三分之一的权重，他弱整场就弱。</p>'
+      + '<p><b>三、一个人能换搭档。</b>马三立跟赵佩茹搭过，也跟张庆森、王凤山搭过，'
+      + '三个人你随便挑；高峰与栾云平、裘英俊也都是真事。'
+      + '有史可依的默契 70 起步，硬凑的 20，演一场涨 3，默契直接进发挥。</p>'
+      + '<p><b>四、每张卡加了五维。</b>活（会使的段子）、量（捧得住）、底（压得住场）、'
+      + '稳（出不出错，定发挥下限）、火（炸不炸得起来，定上限）。'
+      + '数字是按行当和成就定的，不是随手给的。卡详情里还标了<b>同门搭档</b>，点一下直接看那一对。</p>'
+      + '<p><b>五、座位是每晚的算术。</b>池子 15 洋、雅座 25 洋、单间 40 洋，三拨客人互不替代。'
+      + '客流一变最优配比就变；押错要亏钱，全留单间必回场。</p>'
+      + '<p><b>六、押底是赌你的眼力。</b>开演前押攒底到第几档，赔率按公开五维算，每局抽水 7%。'
+      + '押中人心 +1、押错 −1；人心为负，盘口就不开了。</p>'
+      + '<p>园子里的<b>洋</b>跟收集层的<b>杵</b>是两个钱袋，互不兑换；园子进度随云存档一起走。'
+      + '杵还是那几处来路：签到、今日任务、合璧、图鉴满 ' + MILE_STEP + ' 张、合璧里程碑，'
       + '外加 ' + ACHS.length + ' 条成就（合计 ' + allCu + ' 杵）。杵不卖。</p>'
-      + '<p>存档还在本机，换设备记得在「更多 → 存档备份」里带走一份。</p>'
       + '</div>'
       + '<button class="btn" onclick="__close()">知道了</button>'
       + '</div>';
@@ -2240,6 +2255,33 @@
   function tierName(t) { return TIER_NOTE[t] || ''; }
 
   /* 卡详情：抽到的卡、图鉴里的卡，都从这里点进去 */
+  /* 五维与同门搭档：数据来自 park-data.js（由 cards.js 按行当与成就生成） */
+  var DIMK = ['活', '量', '底', '稳', '火'];
+  function dimsHTML(c) {
+    var P = window.PARK_DATA;
+    if (!P) return '';
+    var names = c.g === 'pair' ? [c.a.n, c.b.n] : [c.a.n];
+    var h = '<div class="detDv">';
+    names.forEach(function (n) {
+      var d = P[n];
+      if (!d) return;
+      h += '<div class="dvRow"><b>' + esc(n) + '</b>';
+      for (var i = 0; i < 5; i++) h += '<span>' + DIMK[i] + '<b>' + d.v[i] + '</b></span>';
+      h += '</div>';
+    });
+    var me = names[0], others = [];
+    PAIRS.forEach(function (pc) {
+      if (pc.a.n === me && names.indexOf(pc.b.n) < 0) others.push({ n: pc.b.n, cid: pc.i });
+      else if (pc.b.n === me && names.indexOf(pc.a.n) < 0) others.push({ n: pc.a.n, cid: pc.i });
+    });
+    if (others.length) {
+      h += '<div class="dvLink">同门搭档：' + others.map(function (o) {
+        return '<a data-pair="' + o.cid + '">' + esc(o.n) + '</a>';
+      }).join('') + '<i>一个人能跟搭过的任何一位重配</i></div>';
+    }
+    return h + '</div>';
+  }
+
   function cardDetail(cid, side) {
     var c = BYID[cid]; if (!c) return;
     var st = pairState(cid);
@@ -2255,7 +2297,8 @@
         + '<div class="detPeople">'
         + '<div class="dp"><i>逗</i><b>' + esc(c.a.n) + '</b><span>' + esc(c.a.g || '') + '</span></div>'
         + '<div class="dp"><i>捧</i><b>' + esc(c.b.n) + '</b><span>' + esc(c.b.g || '') + '</span></div>'
-        + '</div>';
+        + '</div>'
+        + dimsHTML(c);
       /* 卡面里已经有简介和免责声明，就不在卡下再重复一遍；半边卡卡面只剩名字，才补大字 */
       if (c.d && useSide) html += '<p class="detDesc">' + esc(c.d) + '</p>';
       if (st === 'none' && !isSpecial(c)) {
@@ -2264,7 +2307,8 @@
       }
     } else {
       html += '<div class="sub">' + (c.g === 'work' ? '段子' : '人物') + ' · ' + esc(c.a.m || '') + '</div>'
-        + '<div class="stage">' + fullWrap(c) + '</div>';
+        + '<div class="stage">' + fullWrap(c) + '</div>'
+        + (c.g === 'actor' ? dimsHTML(c) : '');
     }
     html += '<div class="detWm">' + WM + '</div>'
       + '<button class="btn ghost" onclick="__close()">关上</button></div>';
@@ -2274,6 +2318,14 @@
   }
 
   function showCard(cid) { cardDetail(cid, null); }
+
+  /* 同门搭档：点一下看那一对 */
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('[data-pair]') : null;
+    if (!a) return;
+    e.preventDefault();
+    cardDetail(a.getAttribute('data-pair'), null);
+  });
 
   /* ---------- 页签 ---------- */
   document.querySelectorAll('#tabs button').forEach(function (b) {
@@ -2315,7 +2367,7 @@
   /* ---------- 启动 ---------- */
   window.__qa = {
     full: fullWrap, half: halfWrap, byId: function (i) { return BYID[i]; },
-    state: function () { return S; }, code: makeCode, parse: parseCode,
+    state: function () { return S; }, save: save, code: makeCode, parse: parseCode,
     open: openFlow, reroll: rerollHalf, big: bigCard,
     cost: function () { return PACK_COST; },
     legend: function () { return LEGEND; },
