@@ -24,17 +24,40 @@ body{background:#0e151c;color:#dfe7ee;font-family:var(--song);
   border:1px solid #f4d78a;box-shadow:inset 0 0 0 2px #6d1d16}
 .hd b{font:800 15px/1 var(--kai);letter-spacing:2px;color:#f0dfb4}
 .hd span{margin-left:auto;font:11px/1 var(--kai);color:#8fa0ae}
-.lock{max-width:420px;margin:14vh auto;text-align:center;padding:18px 14px;border-radius:16px;
+
+/* 登录区 */
+.lock{max-width:420px;margin:13vh auto 0;text-align:center;padding:22px 16px 18px;border-radius:16px;
   background:linear-gradient(168deg,#1c2733,#121a23);border:1px solid #3d4a56}
-.lock h3{font:800 16px/1.4 var(--kai);color:#f0dfb4;letter-spacing:2px;margin:0 0 6px}
-.lock p{font:12px/1.8 var(--kai);color:#8fa0ae;margin:0 0 12px}
-.lock input{width:100%;height:44px;border-radius:11px;border:1px solid #4a5a68;background:#0b1219;
-  color:#ffe4a2;font:14px/1 ui-monospace,Consolas,monospace;text-align:center;letter-spacing:2px}
-.btn{width:100%;height:42px;margin-top:9px;border:0;border-radius:11px;cursor:pointer;
+.lock .mark{width:52px;height:52px;margin:0 auto 12px;border-radius:14px;display:grid;place-items:center;
+  font:800 24px/1 var(--kai);color:#ffe4a2;background:linear-gradient(145deg,#9c2f24,#5b100d);
+  border:1px solid #f4d78a;box-shadow:inset 0 0 0 3px #6d1d16,0 6px 18px -8px #000}
+.lock h3{font:800 17px/1.4 var(--kai);color:#f0dfb4;letter-spacing:3px;margin:0 0 8px}
+.lock p{font:12px/1.9 var(--kai);color:#8fa0ae;margin:0 0 14px}
+.lock .tip{font:11px/1.7 var(--kai);color:#6d7c88;margin-top:12px}
+.btn{width:100%;height:44px;margin-top:9px;border:0;border-radius:11px;cursor:pointer;
   font:800 13.5px/1 var(--kai);letter-spacing:2px;color:#3a2500;
   background:linear-gradient(180deg,#e8c078,#c99a4a);box-shadow:0 3px 10px -3px #8a5a1a88}
 .btn:active{transform:scale(.98)}
 .btn.ghost{background:#ffffff10;color:#c5d0da;border:1px solid #42525f;box-shadow:none}
+.btn.mini{height:34px;font-size:11.5px;letter-spacing:1px;margin-top:8px}
+.meBox{margin-top:14px;padding:12px 10px;border-radius:12px;background:#0b1219;border:1px dashed #4a5a68}
+.meBox .mk{font:11px/1.6 var(--kai);color:#8fa0ae;letter-spacing:1px}
+.meBox .mk2{font:11px/1.8 var(--kai);color:#6d7c88;margin-top:8px}
+.meBox code{display:block;margin-top:6px;font:13px/1.5 ui-monospace,Consolas,monospace;
+  color:#ffe4a2;word-break:break-all;user-select:all;-webkit-user-select:all}
+
+/* 已登录条 */
+.me{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:12px;margin-bottom:10px;
+  background:linear-gradient(168deg,#1b2632,#121a23);border:1px solid #2e3c49}
+.me .av{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;
+  background:#2b3a48;color:#ffe4a2;font:800 13px/1 var(--kai);overflow:hidden}
+.me .av img{width:100%;height:100%;object-fit:cover}
+.me .nm{font:800 12.5px/1.35 var(--kai);color:#f0dfb4;min-width:0;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.me .nm i{display:block;font:10px/1.4 var(--kai);color:#6d7c88;font-style:normal;letter-spacing:1px}
+.me .out{margin-left:auto;flex:none;height:28px;padding:0 12px;border-radius:8px;border:1px solid #42525f;
+  background:transparent;color:#8fa0ae;font:700 11px/1 var(--kai);letter-spacing:1px;cursor:pointer}
+
 .tabs{display:flex;gap:6px;margin-bottom:12px}
 .tabs button{flex:1;height:34px;border-radius:9px;border:1px solid #33414e;background:#111a23;
   color:#8fa0ae;font:800 11.5px/1 var(--kai);letter-spacing:1px;cursor:pointer}
@@ -60,31 +83,47 @@ body{background:#0e151c;color:#dfe7ee;font-family:var(--song);
   background:#0d141be8;color:#f0dfb4;border:1px solid #b98e4c66;border-radius:20px;
   padding:9px 16px;font:13px/1.4 var(--kai);opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
 .toast.on{opacity:1}
+.spin{width:18px;height:18px;margin:0 auto;border-radius:50%;border:2px solid #3d4a56;
+  border-top-color:#e8c078;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
 </style>
 </head>
 <body>
 <div class="hd"><span class="seal">审</span><b>搭档审查</b><span id="stat">—</span></div>
 
 <div id="lock" class="lock">
-  <h3>进 来 看 队 列</h3>
-  <p>这里是《搭档江湖》观众申请搭档的审查台。<br>填口令，只看待审、通过、驳回三张单子。</p>
-  <input id="keyIn" placeholder="审查口令" autocomplete="off">
-  <button class="btn" id="keyGo">进 去</button>
-  <button class="btn ghost" id="keyOut">清掉口令</button>
+  <div class="mark">审</div>
+  <h3>审 查 台</h3>
+  <p>这里审批《搭档江湖》观众提交的搭档申请。<br>用 WorkBuddy 账号登录，只有登记在册的账号能进来。</p>
+  <button class="btn" id="signIn">使 用 WorkBuddy 登 录</button>
+  <div class="meBox" id="meBox" style="display:none">
+    <div class="mk">你的 WorkBuddy 账号</div>
+    <code id="uidOut">—</code>
+    <button class="btn ghost mini" id="copyUid">复 制 这 串</button>
+    <div class="mk2">这个账号还没登记成审查员。<br>把上面这串发给作者，登记后点刷新就能进来。</div>
+  </div>
+  <div class="tip" id="lockTip">登录后会跳一次授权页，回来就在这一页。</div>
 </div>
 
 <div id="panel" style="display:none">
+  <div class="me">
+    <div class="av" id="av">审</div>
+    <div class="nm" id="nm">—<i>审查员</i></div>
+    <button class="out" id="signOut">退出</button>
+  </div>
   <div class="tabs" id="tabs">
     <button data-s="wait" class="on">待审</button>
     <button data-s="ok">已通过</button>
     <button data-s="no">已驳回</button>
   </div>
-  <div id="list"><div class="empty">读取中…</div></div>
+  <div id="list"><div class="empty"><div class="spin"></div></div></div>
   <button class="btn ghost" id="reload">刷 新</button>
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="cloud.js"></script>
+<script src="cloud-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
 <script src="review.js"></script>
 </body>
 </html>

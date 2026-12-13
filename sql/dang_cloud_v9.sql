@@ -520,3 +520,66 @@ language sql security definer
 as $function$
   select json_build_object('ok', true, 'v', 9);
 $function$;
+
+/* ================= v10：审查站改用 WorkBuddy 账号登录 =================
+   去掉口令，改成平台身份：
+   - xs_dp_admin 登记审查员的 WorkBuddy uid（auth.uid() 的值）
+   - xs_dp_is_admin() 判断当前请求者是否审查员
+   - xs_dp_apply 开 RLS：只有审查员能读/改（anon 直读已 revoke，申请表里的照片不再对外可读）
+   - xs_dp_whoami_v1() 只回答「我是谁、是不是审查员」，不做自动认领
+   - 旧的 xs_dp_apply_list_v1 / xs_dp_apply_review_v1（带口令）已 drop
+   注意：匿名请求下 auth.uid() 返回的是字符串 'anon'，不是空，所有判断都要显式排除。 */
+
+create table if not exists xs_dp_admin (
+  uid  text primary key,
+  name text,
+  at   timestamptz not null default now()
+);
+alter table xs_dp_admin enable row level security;
+grant select on table public.xs_dp_admin to authenticated;
+
+drop policy if exists xs_dp_admin_self on xs_dp_admin;
+create policy xs_dp_admin_self on xs_dp_admin
+  for select to authenticated using (uid = auth.uid());
+
+create or replace function public.xs_dp_is_admin() returns boolean
+language sql stable security definer as $fn$
+  select exists (
+    select 1 from xs_dp_admin
+     where uid = auth.uid()
+       and coalesce(auth.uid(),'') not in ('', 'anon', 'service_role', 'authenticated')
+  );
+$fn$;
+
+alter table xs_dp_apply enable row level security;
+revoke select on table public.xs_dp_apply from anon;
+grant select, update on table public.xs_dp_apply to authenticated;
+
+drop policy if exists xs_dp_apply_admin_read on xs_dp_apply;
+create policy xs_dp_apply_admin_read on xs_dp_apply
+  for select to authenticated using (public.xs_dp_is_admin());
+
+drop policy if exists xs_dp_apply_admin_write on xs_dp_apply;
+create policy xs_dp_apply_admin_write on xs_dp_apply
+  for update to authenticated
+  using (public.xs_dp_is_admin()) with check (public.xs_dp_is_admin());
+
+create or replace function public.xs_dp_whoami_v1() returns json
+language plpgsql security definer as $fn$
+declare
+  v_uid  text := auth.uid();
+  v_role text := coalesce(current_setting('request.jwt.claims', true)::json->>'role', '');
+begin
+  if coalesce(v_uid,'') in ('', 'anon', 'service_role', 'authenticated') or v_role = 'anon' then
+    return json_build_object('ok', false, 'code', 'nologin');
+  end if;
+  return json_build_object('ok', true, 'uid', v_uid, 'admin', public.xs_dp_is_admin());
+end;
+$fn$;
+
+drop function if exists public.xs_dp_apply_list_v1(text, text);
+drop function if exists public.xs_dp_apply_review_v1(text, bigint, text, text);
+
+/* 登记一位审查员（手动执行，uid 从审查站登录后页面上抄）：
+   insert into xs_dp_admin(uid, name) values ('EchhGXFadSANiCSaVim2wQ', '鸡翅')
+     on conflict (uid) do nothing; */
