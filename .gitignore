@@ -42,3 +42,10 @@ qa_*.png
 # 卡包版自检截图
 pk_*.png
 lv_*.png
+
+# ===== 搭档江湖 v9：开发期素材与自检截图 =====
+dev-assets/
+live_*.png
+v7_*.png
+v9_*.png
+rev*.png

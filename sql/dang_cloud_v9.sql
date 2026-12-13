@@ -372,3 +372,151 @@ language sql security definer
 as $function$
   select json_build_object('ok', true, 'v', 8);
 $function$;
+
+/* ================= v9：观众申请搭档 + 审查站 =================
+   口令写在函数里（xs_dp_apply_list_v1 / xs_dp_apply_review_v1 里的 v_key），
+   审查站只要知道这个口令就能看队列、点通过。要换口令，改这两处重新执行即可。 */
+
+create table if not exists xs_dp_apply (
+  id        bigserial primary key,
+  uid       text not null,
+  nick      text,
+  a         text not null,
+  b         text not null,
+  descr     text,
+  img_a     text,
+  img_b     text,
+  status    text not null default 'wait',   /* wait / ok / no */
+  note      text,
+  tier      text not null default 'SR',
+  at        timestamptz not null default now(),
+  rv_at     timestamptz
+);
+create index if not exists xs_dp_apply_status on xs_dp_apply (status, at);
+
+/* 交一对搭档 */
+create or replace function public.xs_dp_apply_v1(
+  p_uid text, p_nick text, p_a text, p_b text, p_desc text, p_img_a text, p_img_b text)
+returns json
+language plpgsql security definer
+as $function$
+declare
+  v_wait int;
+begin
+  if coalesce(p_uid,'') = '' then return json_build_object('ok', false, 'code', 'bad'); end if;
+  if coalesce(btrim(p_a),'') = '' or coalesce(btrim(p_b),'') = '' then
+    return json_build_object('ok', false, 'code', 'noname');
+  end if;
+  if btrim(p_a) = btrim(p_b) then return json_build_object('ok', false, 'code', 'same'); end if;
+  if length(p_a) > 24 or length(p_b) > 24 then return json_build_object('ok', false, 'code', 'long'); end if;
+  if length(coalesce(p_desc,'')) > 120 then return json_build_object('ok', false, 'code', 'long'); end if;
+  if coalesce(length(p_img_a),0) > 500000 or coalesce(length(p_img_b),0) > 500000 then
+    return json_build_object('ok', false, 'code', 'big');
+  end if;
+
+  select count(*) into v_wait from xs_dp_apply
+   where uid = p_uid and status = 'wait';
+  if v_wait >= 6 then return json_build_object('ok', false, 'code', 'many'); end if;
+
+  if exists (select 1 from xs_dp_apply
+              where status in ('wait','ok') and a = btrim(p_a) and b = btrim(p_b)) then
+    return json_build_object('ok', false, 'code', 'dup');
+  end if;
+
+  insert into xs_dp_apply (uid, nick, a, b, descr, img_a, img_b)
+  values (p_uid, nullif(p_nick,''), btrim(p_a), btrim(p_b),
+          nullif(btrim(coalesce(p_desc,'')),''), nullif(p_img_a,''), nullif(p_img_b,''));
+
+  return json_build_object('ok', true, 'id', currval('xs_dp_apply_id_seq'));
+end;
+$function$;
+
+/* 我交过的 */
+create or replace function public.xs_dp_apply_mine_v1(p_uid text)
+returns json
+language plpgsql security definer
+as $function$
+declare v_list json;
+begin
+  if coalesce(p_uid,'') = '' then return json_build_object('ok', false, 'code', 'bad'); end if;
+  select coalesce(json_agg(x order by x.at desc), '[]'::json) into v_list from (
+    select id, a, b, descr as d, status, note, at
+      from xs_dp_apply where uid = p_uid order by at desc limit 20
+  ) x;
+  return json_build_object('ok', true, 'list', v_list);
+end;
+$function$;
+
+/* 审查站：队列（带口令） */
+create or replace function public.xs_dp_apply_list_v1(p_key text, p_status text)
+returns json
+language plpgsql security definer
+as $function$
+declare
+  v_key text := 'DP-REVIEW-2612';
+  v_st  text := coalesce(nullif(p_status,''), 'wait');
+  v_list json;
+begin
+  if p_key is distinct from v_key then
+    return json_build_object('ok', false, 'code', 'key');
+  end if;
+  select coalesce(json_agg(x order by x.at), '[]'::json) into v_list from (
+    select id, uid, nick, a, b, descr as d, img_a, img_b, status, note, at
+      from xs_dp_apply where status = v_st order by at limit 60
+  ) x;
+  return json_build_object('ok', true, 'list', v_list);
+end;
+$function$;
+
+/* 审查站：通过 / 驳回 */
+create or replace function public.xs_dp_apply_review_v1(
+  p_key text, p_id bigint, p_action text, p_note text)
+returns json
+language plpgsql security definer
+as $function$
+declare
+  v_key text := 'DP-REVIEW-2612';
+  v_st  text;
+begin
+  if p_key is distinct from v_key then
+    return json_build_object('ok', false, 'code', 'key');
+  end if;
+  v_st := case lower(coalesce(p_action,''))
+            when 'ok' then 'ok'
+            when 'approve' then 'ok'
+            when 'pass' then 'ok'
+            when 'no' then 'no'
+            when 'reject' then 'no'
+            else null end;
+  if v_st is null then return json_build_object('ok', false, 'code', 'act'); end if;
+
+  update xs_dp_apply
+     set status = v_st, note = nullif(btrim(coalesce(p_note,'')),''), rv_at = now()
+   where id = p_id;
+  if not found then return json_build_object('ok', false, 'code', 'none'); end if;
+  return json_build_object('ok', true, 'status', v_st);
+end;
+$function$;
+
+/* 已过审的搭档：所有人开机时并进卡池 */
+create or replace function public.xs_dp_pairs_v1()
+returns json
+language plpgsql security definer
+as $function$
+declare v_list json;
+begin
+  select coalesce(json_agg(x order by x.id), '[]'::json) into v_list from (
+    select id, a, b, descr as d, img_a, img_b, tier
+      from xs_dp_apply where status = 'ok' order by id limit 300
+  ) x;
+  return json_build_object('ok', true, 'list', v_list);
+end;
+$function$;
+
+/* 探活带上版本号 */
+create or replace function public.xs_dp_ping_v1()
+returns json
+language sql security definer
+as $function$
+  select json_build_object('ok', true, 'v', 9);
+$function$;

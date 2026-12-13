@@ -222,6 +222,46 @@ var DANG_CLOUD = (function () {
       });
   }
 
+  /* ---------- 观众申请搭档 / 审查站 ---------- */
+  function apply(p) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_apply_v1', {
+      p_uid: uid, p_nick: nick,
+      p_a: p.a, p_b: p.b, p_desc: p.d || '',
+      p_img_a: p.img_a || '', p_img_b: p.img_b || ''
+    }).then(function (d) { return d || { ok: false, code: 'fail' }; })
+      .catch(function (e) {
+        if (e && e.status === 402) mode = 'off';
+        return { ok: false, code: 'off' };
+      });
+  }
+  function applyMine() {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_apply_mine_v1', { p_uid: uid })
+      .then(function (d) { return d || { ok: false }; })
+      .catch(function () { return { ok: false }; });
+  }
+  function pairs() {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_pairs_v1', {})
+      .then(function (d) { return d || { ok: false }; })
+      .catch(function () { return { ok: false }; });
+  }
+  /* 审查站用：带 key，服务端比对固定口令 */
+  function reviewList(key, status) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_apply_list_v1', { p_key: key, p_status: status || 'wait' })
+      .then(function (d) { return d || { ok: false }; })
+      .catch(function (e) { return { ok: false, code: (e && e.status === 403) ? 'key' : 'off' }; });
+  }
+  function review(key, id, action, note) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_apply_review_v1', {
+      p_key: key, p_id: Number(id), p_action: action, p_note: note || ''
+    }).then(function (d) { return d || { ok: false }; })
+      .catch(function (e) { return { ok: false, code: (e && e.status === 403) ? 'key' : 'off' }; });
+  }
+
   /* ---------- 昵称 ---------- */
   function setNick(n) {
     n = String(n || '').trim().slice(0, 12);
@@ -241,6 +281,8 @@ var DANG_CLOUD = (function () {
     draw: draw, offer: offer, cancel: cancel, mine: mine, board: board,
     take: take, rank: rank,
     sync: sync, saveCloud: saveCloud, loadCloud: loadCloud,
-    legend: legend, legendGet: legendGet
+    legend: legend, legendGet: legendGet,
+    apply: apply, applyMine: applyMine, pairs: pairs,
+    reviewList: reviewList, review: review
   };
 })();

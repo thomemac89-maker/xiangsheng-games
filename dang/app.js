@@ -1,7 +1,8 @@
-/* 搭档江湖 · 玩法（v8）
+/* 搭档江湖 · 玩法（v9）
    一包 25 张，1 杵。每一对搭档只能开到自己的一半，另一半必须找人换，两面都到手才算整卡。
-   全服唯一一张「马三立·张庆森」，只在档上传过云存档的人里抽，抽走全服可见。
-   开包舞台 / 卡包皮肤 / 卡面一律照旧站（shots/index.html）原样搬，不做二次设计。
+   开包结果回到旧站的样子：先看这一包的评级，点哪张看哪张。
+   全服唯一一张「马三立·张庆森」，藏在任意一个包里，只在档上传过云存档的人里抽。
+   新手指引拿「机智·鸡翅」当样例：一半先给你，另一半换回来，合璧后进收藏。
 */
 (function () {
   'use strict';
@@ -16,6 +17,7 @@
   var HALF_RATE = 0.1;     /* 这一对还没到手时，每包出其中一边的概率 */
   var LEGEND_RATE = 0.004; /* 全服唯一卡：每个包 0.4% 掷一次（还要有云存档、还要没被抽走） */
   var LEGEND_ID = 'p070';
+  var DEMO_ID = 'p074';    /* 新手指引的样例卡：机智·鸡翅 */
   var CU_START = 20;
   var CU_SIGN = 8;
   var CU_FULL = 5;         /* 合璧一对 */
@@ -23,7 +25,14 @@
   var MILE_STEP = 50;
   var TASK = { open: 5, offer: 1, swap: 1 };
   var TASK_CU = { open: 2, offer: 2, swap: 4 };
-  var RETIRED = { p066: 1 };   /* 孙弢·薄浩文不是搭档，下架 */
+  var RETIRED = {};        /* 下架的卡（真删会挪号，所以只在这里挡） */
+
+  /* 评级：旧站那套 UR / SSR / SR / R / N，配色沿用旧站 set-* */
+  var TIERS = ['UR', 'SSR', 'SR', 'R', 'N'];
+  var TIER_GLOW = {
+    UR: ['#ff9fd4', '#fff2d8'], SSR: ['#ffb53a', '#fff2b8'], SR: ['#a96cff', '#efe2ff'],
+    R: ['#5aa2ff', '#dfeeff'], N: ['#7fe0b0', '#e6fbf1']
+  };
 
   /* ---------- 索引 ---------- */
   for (var ri = CARDS.length - 1; ri >= 0; ri--) if (RETIRED[CARDS[ri].i]) CARDS.splice(ri, 1);
@@ -59,12 +68,13 @@
         d.nf = d.nf || 0;
         d.ms = typeof d.ms === 'number' ? d.ms : 0;
         d.ann = d.ann || '';
+        d.gd = d.gd || 0;
         return d;
       }
     } catch (e) { }
     return {
       v: 3, cu: CU_START, fulls: {}, halfs: {}, offers: {}, rr: {}, pk: {},
-      dry: {}, dt: {}, log: [], nf: 0, ms: 0, day: '', ann: ''
+      dry: {}, dt: {}, log: [], nf: 0, ms: 0, day: '', ann: '', gd: 0
     };
   }
   function save() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) { } }
@@ -93,6 +103,8 @@
   function sheet(html) {
     var m = $('#mask');
     m.innerHTML = '<div class="dlg"><button class="x" onclick="__close()">×</button>' + html + '</div>';
+    /* 开包结果层比弹层高，从结果页点卡详情时要把弹层再抬一层 */
+    m.classList.toggle('over', !!document.querySelector('#openMask.on'));
     m.classList.add('on');
   }
   function closeSheet() { var m = $('#mask'); m.classList.remove('on'); m.innerHTML = ''; }
@@ -124,6 +136,15 @@
     return '<img src="' + PHOTOS[k] + '" alt="" loading="lazy"'
       + ' onerror="this.style.display=\'none\';if(this.nextElementSibling)this.nextElementSibling.style.display=\'flex\'">';
   }
+  /* 照片按「默认键 → 人名」两条路找：旧站的图有人名键，云端图有 actor: 键，
+     卡池里烘的 p 标记可能过期，所以这里一律再按人名兜一次。 */
+  function photoKeyOf(p) {
+    if (!p) return '';
+    if (p.p && PHOTOS[p.p]) return p.p;
+    if (PHOTOS[p.n]) return p.n;
+    return '';
+  }
+  function photoOf(p) { return imgTag(photoKeyOf(p)); }
   function artNone(name) {
     return '<div class="art-none"><div class="seal">' + esc(String(name || '？').slice(0, 1)) + '</div>'
       + '<div class="vname">' + esc(name || '') + '</div>'
@@ -131,7 +152,7 @@
   }
   function pairPhoto(c, side) {
     var p = (side === 'a') ? c.a : c.b;
-    var own = imgTag(p.p) || imgTag(p.n);
+    var own = photoOf(p);
     if (own) return own;
     if (c.u && PHOTOS[c.u]) {
       return '<img class="duo-cut ' + (side === 'a' ? 'l' : 'r') + '" src="' + PHOTOS[c.u] + '" alt="">';
@@ -140,7 +161,7 @@
   }
   function artBody(c, side) {
     var p = (side === 'a') ? c.a : c.b;
-    var img = (c.g === 'pair') ? pairPhoto(c, side) : (imgTag(p.p) || imgTag(p.n));
+    var img = (c.g === 'pair') ? pairPhoto(c, side) : photoOf(p);
     return img
       ? img + artNone(p.n).replace('class="art-none"', 'class="art-none" style="display:none"')
       : artNone(p.n);
@@ -158,7 +179,9 @@
   function duoInfoHtml(c) {
     var tags = [];
     [c.a.m, c.a.g, c.b.g].forEach(function (x) { if (x && tags.indexOf(x) < 0) tags.push(x); });
-    return '<div class="card-info duo-info">'
+    /* 两边都没照片时卡面走名帖，名字已经在名帖上写过一遍，这里不再重复 */
+    var noArt = !photoOf(c.a) && !photoOf(c.b);
+    return '<div class="card-info duo-info' + (noArt ? ' noart' : '') + '">'
       + '<div class="cname">' + esc(c.a.n) + '<i>·</i>' + esc(c.b.n) + '</div>'
       + '<div class="cmeta">' + tags.slice(0, 2).map(function (x) {
         return '<span class="chip">' + esc(x) + '</span>';
@@ -171,7 +194,8 @@
     var p = (side === 'a') ? c.a : c.b;
     var tags = [p.m, p.g].filter(Boolean);
     var desc = p.d || (c.g === 'pair' ? (c.d || '') : '');
-    return '<div class="card-info">'
+    /* 没照片的卡面上已是一张写了大名的名帖，下面别再重复一遍名字 */
+    return '<div class="card-info' + (photoOf(p) ? '' : ' noart') + '">'
       + '<div class="cname">' + esc(p.n) + '</div>'
       + (tags.length ? '<div class="cmeta">' + tags.map(function (x) {
         return '<span class="chip">' + esc(x) + '</span>';
@@ -182,17 +206,22 @@
   }
   function faceInner(c, side) { return artHtml(c, side) + infoHtml(c, side); }
 
+  /* 半卡：就是这一对整卡被撕下的那一半本身——宽度只有整卡一半，5:7 的一张竖卡。
+     窄了以后简介挤不下，只留一张脸 + 名字；撕口在内侧那条边，锯齿 + 纸纤维白边。 */
+  function halfFace(c, side) {
+    var p = (side === 'a') ? c.a : c.b;
+    /* 半卡窄，名帖上的小字看不清，底下的名字照留 */
+    return artHtml(c, side)
+      + '<div class="card-info halfInfo"><div class="cname">' + esc(p.n) + '</div>'
+      + '<div class="watermark">' + WM + '</div></div>';
+  }
   function halfWrap(c, side) {
-    if (c.s === 'tb') {
-      return '<div class="dcard half tb only-' + side + ' set-N">'
-        + '<div class="card-face">' + faceInner(c, side) + '</div>'
-        + '<div class="hole ' + (side === 'b' ? 'bot' : 'top') + '"><span>另半在别人手上</span></div>'
-        + '</div>';
-    }
-    return '<div class="dcard half lr only-' + side + ' set-N">'
-      + '<div class="card-face">' + faceInner(c, side) + '</div>'
-      + '<div class="hole"><span>另半在别人手上</span></div>'
-      + '<div class="halfMark">半</div>'
+    var tb = (c.s === 'tb');
+    return '<div class="dcard half ' + (tb ? 'tb' : 'lr') + ' only-' + side + ' set-' + c.t + '">'
+      + '<div class="card-face">' + halfFace(c, side) + '</div>'
+      + (tb ? '' : '<div class="tearEdge ' + side + '"></div>')
+      + '<div class="halfTag">' + sideLabel(c, side) + '</div>'
+      + '<div class="halfRibbon">另半在别人手上</div>'
       + '</div>';
   }
   function fullWrap(c) {
@@ -222,17 +251,17 @@
     if (c.g === 'pair' && side) { front = faceInner(c, side); half = true; }
     else if (c.g === 'pair') { front = duoArtHtml(c) + duoInfoHtml(c); }
     else { front = artHtml(c, 'b') + infoHtml(c, 'a'); }
-    var hole = '';
+    var extra = '';
     if (half) {
-      var vert = (c.s === 'tb');
-      hole = '<div class="hole ' + (vert ? 'v' : 'h') + ' ' + (side === 'b' ? 's1' : 's2') + '"><span>另半在别人手上</span></div>';
+      extra = '<div class="tearEdge ' + side + '"></div>'
+        + '<div class="halfTag">' + sideLabel(c, side) + '</div>';
     }
-    return '<div class="card3d' + (half ? ' is-half' : '') + '" data-flip="1">'
-      + '<div class="card-face tex-gloss">' + front + '</div>'
+    return '<div class="card3d' + (half ? ' is-half only-' + side : '') + '" data-flip="1">'
+      + '<div class="card-face tex-gloss' + (half ? ' torn' : '') + '">' + front + '</div>'
       + '<div class="card-back">'
       + '<img src="' + CBACK + '" alt="">'
       + '<div class="bkTag">搭档江湖 · 点卡翻转</div></div>'
-      + hole
+      + extra
       + '</div>';
   }
   function bindCardSpin(el, base) {
@@ -414,18 +443,24 @@
     else if (view.tab === 'swap') renderSwap();
     else if (view.tab === 'rank') renderRank();
     else renderMore();
+    /* 换页时主内容轻轻落一下，别硬切 */
+    var mn = $('#main');
+    if (mn) { mn.classList.remove('pin'); void mn.offsetWidth; mn.classList.add('pin'); }
   }
 
   /* ---------- 卡包页 ---------- */
   function renderPacks() {
     var full = 0, held = 0;
     PAIRS.forEach(function (c) {
+      if (isSpecial(c)) return;
       var st = pairState(c.i);
       if (st === 'full') full++;
       if (st === 'half') held++;
     });
     var d = ensureDay();
     var h = '';
+    var railN = PAIRS.filter(function (c) { return !isSpecial(c); }).length;
+    var gotFullN = PAIRS.filter(function (c) { return !isSpecial(c) && hasFull(c.i); }).length;
 
     /* 全服唯一卡：一条常驻播报 */
     var lc = BYID[LEGEND_ID];
@@ -434,11 +469,12 @@
       + '<div class="li">★</div><div class="lf"><b>全服唯一 · ' + (lc ? esc(lc.a.n + '·' + lc.b.n) : '马三立·张庆森') + '</b>'
       + '<span>' + (gotIt ? '已经在你的册子里了' : (LEGEND
         ? esc(LEGEND.nick || '某人') + ' 抽到了 · 全服就这一张'
-        : '还没人抽到 · 只有上传过云存档的人才够格'))
+        : '还没人抽到 · 藏在任意一个包里，只有上传过云存档的人才够格'))
       + '</span></div><div class="lb">' + (gotIt ? '在手' : (LEGEND ? '已归人' : '待有缘')) + '</div></div>';
 
     h += '<p class="hint">一包 <b>25 张</b>，<b>1 杵</b>。每一对搭档，你自己只能开到<b>其中一边</b>；'
       + '另一边必须找人换——<b>不换，永远凑不齐</b>。</p>';
+    if (!S.gd) h += '<div class="guideTip" id="guideTip">第一次来？<b>点这里看三十秒的指引</b>，用「机智·鸡翅」走一遍</div>';
 
     h += '<div class="sec"><h2>今日</h2><span>任务做完回一点杵</span></div>'
       + '<div class="taskBox">'
@@ -447,14 +483,15 @@
       + taskRow('swap', '换成一单（或合璧一次）', d.swap || 0)
       + '</div>';
 
-    h += '<div class="sec"><h2>卡包</h2><span>搭档整卡 ' + full + '/' + PAIRS.length
+    h += '<div class="sec"><h2>卡包</h2><span>搭档整卡 ' + gotFullN + '/' + railN
       + '　半边 ' + held + '</span></div>';
     h += '<div class="packRail">';
 
     PAIRS.forEach(function (c) {
+      if (isSpecial(c)) return;
       var st = pairState(c.i), tag = '', t = toneOf(c.i);
-      var disabled = false, btn = '', sub = '25 张：普通卡 + 这两人之一的一边';
-      if (c.legend) sub = '25 张普通卡 · 全服唯一那张也藏在这一包里';
+      var disabled = false, btn = '';
+      var sub = '25 张普通卡 + 这两人之一的一边';
       if (st === 'full') {
         tag = '<span class="qchip qDone">已合璧</span>';
         disabled = true; btn = '已合璧';
@@ -463,22 +500,18 @@
         tag = '<span class="qchip qHold">已有' + sideLabel(c, halfSideOf(c.i)) + '</span>';
         disabled = true; btn = '去换另一边';
         sub = '你已经拿到这一边，另一边只能找人换';
-      } else if (c.legend && LEGEND) {
-        tag = '<span class="qchip qHold">已归 ' + esc(LEGEND.nick || '某人') + '</span>';
-        disabled = true; btn = '已归他人';
-        sub = '全服就这一张，已经被人抽走了';
       }
       if (!disabled) btn = '开包 ' + PACK_COST + ' 杵';
       h += '<div class="packCard" data-pk="' + c.i + '">'
         + '<div class="pv" style="--c1:' + t[0] + ';--c2:' + t[1] + '">'
-        + '<div class="pv-top"></div><div class="pv-seal">' + (c.legend ? '★' : esc(c.a.n.slice(0, 1))) + '</div>'
+        + '<div class="pv-top"></div><div class="pv-seal">' + esc(c.a.n.slice(0, 1)) + '</div>'
         + '<div class="pv-foil"></div></div>'
         + '<div class="packInfo">'
         + '<div class="packName">' + esc(c.a.n) + ' · ' + esc(c.b.n) + '</div>'
         + '<div class="packSub">' + esc(sub) + '</div>'
         + '<div class="qchips">' + tag
         + '<span class="qchip qT">普通卡 ×' + NORMAL.length + '</span>'
-        + (c.legend ? '<span class="qchip qSSR">全服唯一</span>' : '<span class="qchip qSSR">出半边 ' + Math.round(HALF_RATE * 100) + '%</span>')
+        + '<span class="qchip qSSR">出半边 ' + Math.round(HALF_RATE * 100) + '%</span>'
         + '</div>'
         + '<div class="packMeta">已开 ' + (S.pk[c.i] || 0) + ' 包</div>'
         + '</div>'
@@ -501,7 +534,12 @@
     });
     var lgb = $('#legendBar');
     if (lgb) lgb.addEventListener('click', function () { showCard(LEGEND_ID); });
+    var gt = $('#guideTip');
+    if (gt) gt.addEventListener('click', function () { startGuide(); });
   }
+
+  /* 不出售专属包的特殊卡：全服唯一、指引样例 */
+  function isSpecial(c) { return !!(c.legend || c.demo); }
 
   function taskRow(k, label, n) {
     var done = (ensureDay().got || {})[k];
@@ -513,23 +551,25 @@
 
   function peekPair(cid) {
     var c = BYID[cid], st = pairState(cid);
-    var html = '<h3>' + esc(c.a.n) + ' · ' + esc(c.b.n) + '</h3>'
+    var html = '<div class="det">'
+      + '<div class="detTier set-' + c.t + '"><b>' + c.t + '</b><span>' + esc(tierName(c.t)) + '</span></div>'
+      + '<h3>' + esc(c.a.n) + ' · ' + esc(c.b.n) + '</h3>'
       + '<div class="sub">' + esc(c.d || '搭档合集卡') + '</div>'
       + '<div class="stage">' + (st === 'full' ? fullWrap(c) : halfWrap(c, halfSideOf(cid) || 'a')) + '</div>';
-    if (st === 'full') html += '<p>已经合璧，整卡在手。</p>';
+    if (st === 'full') html += '<p class="detDesc">已经合璧，整卡在手。</p>';
     else if (st === 'half') {
       var sd = halfSideOf(cid);
-      html += '<p>你手上是<b>' + sideLabel(c, sd) + '</b>。这一对的另一半<b>你自己开不出来</b>，'
+      html += '<p class="detDesc">你手上是<b>' + sideLabel(c, sd) + '</b>。这一对的另一半<b>你自己开不出来</b>，'
         + '只能挂到换卡台等人换，或者把交换码发给朋友。</p>';
     } else {
-      html += '<p>这一对，你自己<b>只能开到一边</b>。每包有 <b>' + Math.round(HALF_RATE * 100)
+      html += '<p class="detDesc">这一对，你自己<b>只能开到一边</b>。每包有 <b>' + Math.round(HALF_RATE * 100)
         + '%</b> 概率掉出其中一边，另一边只能找人换——<b>不换就凑不齐</b>。</p>';
-      if (c.legend) html += '<p>这张是全服唯一的一张，<b>只有上传过云存档的人</b>才抽得到。</p>';
+      if (c.legend) html += '<p class="detDesc">这张是全服唯一的一张，<b>只有上传过云存档的人</b>才抽得到。</p>';
     }
     if (st === 'none') {
       html += '<button class="btn" data-buy="' + cid + '">开包 · ' + PACK_COST + ' 杵</button>';
     }
-    html += '<button class="btn ghost" onclick="__close()">关上</button>';
+    html += '<button class="btn ghost" onclick="__close()">关上</button></div>';
     sheet(html);
     var b = document.querySelector('#mask [data-buy]');
     if (b) b.addEventListener('click', function () { closeSheet(); openFlow(cid); });
@@ -725,9 +765,8 @@
       half = { cid: cid, side: Math.random() < 0.5 ? 'a' : 'b' };
     }
 
-    /* 全服唯一：每个包都掷一次，专属包概率更高 */
-    var tryLg = !hasFull(LEGEND_ID) && !LEGEND
-      && Math.random() < (c.legend ? LEGEND_RATE * 6 : LEGEND_RATE);
+    /* 全服唯一：每个包都掷一次 */
+    var tryLg = !hasFull(LEGEND_ID) && !LEGEND && Math.random() < LEGEND_RATE;
 
     save();
     if (tryLg) { legendTry(function () { settlePair(cid, half, mask); }); return; }
@@ -788,18 +827,21 @@
     checkMilestone();
     save(); render();
 
-    var lead = null;
-    if (half && BYID[half.cid]) lead = { c: BYID[half.cid], side: half.side };
-    else lead = pickLead(list);
+    /* 这一包的评级：各档各几张，最高那一档先亮一下 */
+    var counts = {};
+    list.forEach(function (x) {
+      var cc = BYID[x.i]; if (!cc) return;
+      counts[cc.t] = (counts[cc.t] || 0) + 1;
+    });
+    var top = pickTop(list);
+    var topHi = !!(top && (top.c.t === 'UR' || top.c.t === 'SSR'));
 
-    if (half) {
-      hiFeedback(['#ffb53a', '#fff2b8']);
-      syncCloud();
-    }
+    if (half) { hiFeedback(TIER_GLOW.SSR); syncCloud(); }
+    else if (topHi) hiFeedback(TIER_GLOW[top.c.t]);
 
     renderResult(mask, {
-      list: list, lead: lead, half: !!half,
-      title: half ? '出 半 边 了' : '开 包 · 25 张',
+      list: list, counts: counts, top: top, topHi: topHi, half: !!half,
+      title: half ? '出 半 边 了' : '开 包 · ' + PACK_SIZE + ' 张',
       note: half ? ('这张是 <b>' + esc(cardLabel(BYID[half.cid])) + '</b> 的'
         + sideLabel(BYID[half.cid], half.side)
         + '。另一半你自己开不出来，<br>去换卡台挂单，或把交换码发给持另一边的人') : '',
@@ -819,20 +861,25 @@
     if (c.a && c.a.p && PHOTOS[c.a.p]) return true;
     return false;
   }
-  function pickLead(list) {
-    var i, c;
-    for (i = 0; i < list.length; i++) {
-      if (list[i].half) continue;
-      c = BYID[list[i].i];
-      if (hasPic(c)) return { c: c };
+  function tierRank(t) { var i = TIERS.indexOf(t); return i < 0 ? 99 : i; }
+  /* 一包里最值钱的那张：先看档，同档挑有照片的 */
+  function pickTop(list) {
+    var best = null;
+    list.forEach(function (x) {
+      if (x.half) return;
+      var c = BYID[x.i]; if (!c) return;
+      if (!best) { best = { c: c }; return; }
+      var d = tierRank(c.t) - tierRank(best.c.t);
+      if (d < 0 || (d === 0 && hasPic(c) && !hasPic(best.c))) best = { c: c };
+    });
+    if (!best) {
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].half && BYID[list[i].i]) return { c: BYID[list[i].i], side: list[i].half };
+      }
     }
-    for (i = 0; i < list.length; i++) {
-      if (list[i].half) continue;
-      c = BYID[list[i].i];
-      if (c) return { c: c };
-    }
-    return null;
+    return best;
   }
+  function pickLead(list) { return pickTop(list); }
 
   function checkMilestone() {
     var got = 0;
@@ -851,58 +898,66 @@
     render();
   }
 
+  function tierRowHtml(counts) {
+    var h = '', i = 0;
+    TIERS.forEach(function (t) {
+      if (!counts[t]) return;
+      h += '<span class="tp set-' + t + '" style="animation-delay:' + (0.08 + i * 0.07).toFixed(2) + 's">'
+        + t + '<i>×' + counts[t] + '</i></span>';
+      i++;
+    });
+    return h;
+  }
+  function cellHtml(c, x, i) {
+    var key = photoKeyOf(c.a) || ((c.u && PHOTOS[c.u]) ? c.u : '');
+    var pic = PHOTOS[key]
+      ? '<img src="' + PHOTOS[key] + '" alt="" loading="lazy">'
+      : '<div class="tplate"><span class="seal">' + esc(String(c.a.n || '？').slice(0, 1)) + '</span></div>';
+    return '<div class="tenCell set-' + c.t + (x.half ? ' half' : '') + '" data-cid="' + c.i + '"'
+      + (x.half ? ' data-side="' + x.half + '"' : '')
+      + ' style="animation-delay:' + (Math.min(i * 0.03, 0.4)).toFixed(3) + 's">'
+      + '<div class="tpic">' + pic
+      + (x.half ? '<div class="tnew">' + sideLabel(c, x.half) + '</div>' : '')
+      + '<span class="trare">' + c.t + '</span></div>'
+      + '<div class="tname2">' + esc(c.g === 'pair' ? cardLabel(c) : c.a.n) + '</div></div>';
+  }
+
   function renderResult(mask, o) {
+    var top = o.top;
     var h = '<button class="opClose" id="opClose2">×</button>'
       + '<div class="opResult on">'
-      + '<div class="opResultTitle" id="opResTitle">' + o.title + '</div>'
-      + '<div class="card-stage' + (o.half ? ' set-ZR' : ' set-N') + ' is-revealing" id="cardStage">'
-      + '<div class="rays"></div><div class="bigCardWrap" id="bigW"></div></div>';
-    if (o.note) h += '<div class="opHalfTip">' + o.note + '</div>';
-    h += '<div class="opActions">'
-      + '<button class="btnGray" id="opAll">看全部 25 张</button>'
+      + '<div class="opHead"><div class="opResultTitle" id="opResTitle">' + o.title + '</div>'
+      + '<div class="tierRow">' + tierRowHtml(o.counts) + '</div>'
+      + '<div class="opTapTip">点任意一张看详情 · 可翻面</div></div>'
+      + (o.note ? '<div class="opHalfTip">' + o.note + '</div>' : '')
+      + '<div class="gridWrap on" id="gridWrap"><div class="tenGrid" id="tenGrid"></div></div>'
+      + '<div class="opActions">'
+      + '<button class="btnGray" id="opBack">收好</button>'
       + '<button class="btnGold" id="opAgain">' + o.again + '</button></div>'
-      + '<div class="gridWrap" id="gridWrap"></div></div>';
+      + '</div>';
     mask.innerHTML = h;
 
-    var w = $('#bigW');
-    if (o.lead) {
-      w.innerHTML = bigCard(o.lead.c, o.lead.side);
-      var cd = w.querySelector('.card3d');
-      bindCardSpin(cd, 180);
-      requestAnimationFrame(function () {
-        requestAnimationFrame(function () { if (cd) cd.classList.add('flip'); });
-      });
+    /* 25 张网格：评级色框 + 点开看详情 */
+    var g = '';
+    o.list.forEach(function (x, i) {
+      var cc = BYID[x.i];
+      if (!cc) return;
+      g += cellHtml(cc, x, i);
+    });
+    $('#tenGrid').innerHTML = g;
+    if (top) {
+      var tc = $('#tenGrid [data-cid="' + top.c.i + '"]');
+      if (tc) tc.classList.add('hi');
     }
-    setTimeout(function () {
-      var st = $('#cardStage'); if (st) st.classList.remove('is-revealing');
-    }, 900);
+    $('#tenGrid').addEventListener('click', function (e) {
+      var cell = e.target.closest ? e.target.closest('.tenCell') : null;
+      if (!cell) return;
+      cardDetail(cell.dataset.cid, cell.dataset.side || null);
+    });
 
-    $('#opAll').addEventListener('click', function () {
-      var gw = $('#gridWrap');
-      if (!gw.innerHTML) {
-        var g = '<div class="tenGrid">';
-        o.list.forEach(function (x, i) {
-          var cc = BYID[x.i];
-          if (!cc) return;
-          var key = x.half ? (cc.a.p || cc.a.n)
-            : ((cc.a.p && PHOTOS[cc.a.p]) ? cc.a.p : (PHOTOS[cc.a.n] ? cc.a.n : (cc.u || '')));
-          g += '<div class="tenCell' + (x.half ? ' set-ZR hi' : ' set-N') + '"'
-            + ' style="animation-delay:' + (Math.min(i * 0.035, 0.42)).toFixed(3) + 's">'
-            + '<div class="tpic">'
-            + (PHOTOS[key] ? '<img src="' + PHOTOS[key] + '" alt="" loading="lazy">'
-              : '<div class="art-none sm"><div class="seal">' + esc(String(cc.a.n || '？').slice(0, 1)) + '</div></div>')
-            + (x.half ? '<div class="tnew">半</div>' : '')
-            + '</div><div class="tname2">' + esc(x.half ? cardLabel(cc) : cc.a.n) + '</div></div>';
-        });
-        g += '</div>';
-        gw.innerHTML = g;
-      }
-      var on = gw.classList.toggle('on');
-      $('#opAll').textContent = on ? '收起' : '看全部 25 张';
-      var st = $('#cardStage');
-      if (st) st.style.display = on ? 'none' : '';
-      var tip = mask.querySelector('.opHalfTip');
-      if (tip) tip.style.display = on ? 'none' : '';
+    $('#opBack').addEventListener('click', function () {
+      mask.classList.remove('on'); mask.innerHTML = ''; opening = false;
+      render(); syncCloud();
     });
     $('#opAgain').addEventListener('click', function () {
       mask.classList.remove('on'); mask.innerHTML = ''; opening = false; render();
@@ -948,10 +1003,11 @@
       main.innerHTML = h; return;
     }
     h += '<div class="sec"><h2>我的半边</h2><span>' + keys.length + ' 张</span></div><div class="hgrid">';
-    keys.forEach(function (k) {
+    keys.forEach(function (k, ki) {
       var cid = k.split('_')[0], side = k.split('_')[1];
       var c = BYID[cid]; if (!c) return;
-      h += '<div class="hcell">' + halfWrap(c, side)
+      h += '<div class="hcell" style="--d:' + (Math.min(ki, 6) * 0.05).toFixed(2) + 's">'
+        + halfWrap(c, side)
         + '<div class="hlead">' + esc(cardLabel(c)) + ' · ' + sideLabel(c, side) + '</div>'
         + '<button class="btn" data-offer="' + cid + '|' + side + '">挂到换卡台</button>'
         + '<div class="row"><button class="btn ghost" data-code="' + cid + '|' + side + '">交换码</button>'
@@ -1204,11 +1260,13 @@
     }
 
     h += '<div class="menuList">'
-      + '<div class="menuRow" id="mAnn"><span class="mi">📣</span><span class="mt">更新公告 · 为什么换了个地方</span><span class="mgo">›</span></div>'
+      + '<div class="menuRow" id="mAnn"><span class="mi">📣</span><span class="mt">更新公告 · 这一版改了什么</span><span class="mgo">›</span></div>'
       + '<div class="menuRow" id="mCodex"><span class="mi">📖</span><span class="mt">图鉴 · 全部 ' + CARDS.length + ' 张</span><span class="mgo">›</span></div>'
+      + '<div class="menuRow" id="mGuide"><span class="mi">🧭</span><span class="mt">新手指引 · 用「机智·鸡翅」走一遍</span><span class="mgo">›</span></div>'
+      + '<div class="menuRow" id="mApply"><span class="mi">✉️</span><span class="mt">申请一对搭档 · 可以传照片</span><span class="mgo">›</span></div>'
       + '<div class="menuRow" id="mSign"><span class="mi">🪙</span><span class="mt">每日签到 +' + CU_SIGN + ' 杵' + (signed ? '（今天已签）' : '') + '</span><span class="mgo">›</span></div>'
       + '<div class="menuRow" id="mNick"><span class="mi">✏️</span><span class="mt">改昵称 · 榜单与换卡台上显示</span><span class="mgo">›</span></div>'
-      + '<div class="menuRow" id="mHow"><span class="mi">📜</span><span class="mt">玩法说明 · 为什么必须换</span><span class="mgo">›</span></div>'
+      + '<div class="menuRow" id="mHow"><span class="mi">📜</span><span class="mt">玩法说明 · 规则全文</span><span class="mgo">›</span></div>'
       + '<div class="menuRow" id="mSave"><span class="mi">💾</span><span class="mt">存档备份 / 云存档' + (S.sv ? '（已上传）' : '') + '</span><span class="mgo">›</span></div>'
       + '<div class="menuRow" id="mPay"><span class="mi">🍵</span><span class="mt">请作者喝碗茶 · 纯属自愿</span><span class="mgo">›</span></div>'
       + '<div class="menuRow" id="mAbout"><span class="mi">ℹ️</span><span class="mt">关于本站</span><span class="mgo">›</span></div>'
@@ -1216,6 +1274,8 @@
     main.innerHTML = h;
     $('#mAnn').addEventListener('click', function () { showAnn(true); });
     $('#mCodex').addEventListener('click', openCodex);
+    $('#mGuide').addEventListener('click', function () { startGuide(true); });
+    $('#mApply').addEventListener('click', showApply);
     $('#mSign').addEventListener('click', doSign);
     $('#mNick').addEventListener('click', showNick);
     $('#mHow').addEventListener('click', showHow);
@@ -1246,21 +1306,248 @@
     });
   }
   function showHow() {
-    sheet('<h3>怎么玩</h3>'
-      + '<p><b>一、一包 25 张，1 杵。</b>里面的普通卡抽到就是你的，重复的也算收藏进度。</p>'
-      + '<p><b>二、每一对搭档，你自己只能开到一边。</b>这一对还没到手时，每包有 <b>'
-      + Math.round(HALF_RATE * 100) + '%</b> 概率掉出其中一边——给了甲，就不会再给你乙。</p>'
-      + '<p><b>三、不换，永远凑不齐。</b>缺的那一边只能去<b>换卡台</b>找持对面的人，'
-      + '或者用<b>交换码</b>手抄互换。合璧一对，<b>+' + CU_FULL + ' 杵</b>。</p>'
-      + '<p><b>四、有人不止一对搭档。</b>同一个角儿换个人捧，就是另一张卡：'
-      + '高峰与栾云平是一张，与裘英俊又是另一张，各自独立算。</p>'
-      + '<p><b>五、全服唯一一张。</b>马三立·张庆森，全服只有一张。'
+    sheet('<h3>规则全文</h3>'
+      + '<p><b>一、一行 25 张，1 杵。</b>师傅手里那一沓，一次摊 25 张；抽到的普通卡直接进图鉴，重复的也算收藏进度。</p>'
+      + '<p><b>二、评级。</b>每张卡带一档：<b>UR 泰斗 / SSR 台柱 / SR 名角 / R 熟脸 / N 科班</b>。'
+      + '开包先看这一包的评级分布，点哪张看哪张。</p>'
+      + '<p><b>三、每一对搭档，你自己只能开到一边。</b>这一对还没到手时，每包有 <b>'
+      + Math.round(HALF_RATE * 100) + '%</b> 概率掉出其中一边——给了甲，就不会再给你乙。'
+      + '手上的半边会标<b>左半 / 右半</b>，撕口就在卡片内侧那条边。</p>'
+      + '<p><b>四、不换，永远凑不齐。</b>缺的那一边只能去<b>换卡台</b>找持对面的人，'
+      + '或者用<b>交换码</b>手抄互换。合璧一对，<b>+' + CU_FULL + ' 杵</b>，整卡进收藏。</p>'
+      + '<p><b>五、一人可以有好几对搭档。</b>同一个角儿换个人捧，就是另一张卡：'
+      + '高峰与栾云平是一张，与裘英俊又是一张；马三立既配赵佩茹，也配王凤山，各自独立算。</p>'
+      + '<p><b>六、全服唯一一张。</b>马三立·张庆森，全服只有一张，藏在任意一个包里。'
       + '只有<b>上传过云存档</b>的人才够格抽；抽走之后全服都看得见是谁。</p>'
-      + '<p><b>六、榜。</b>榜上只数搭档整卡，普通卡不算。</p>'
+      + '<p><b>七、榜。</b>榜上只数搭档整卡，普通卡不算；交换码互换来的整卡进图鉴，不上榜。</p>'
+      + '<p><b>八、可以自己申请搭档。</b>更多 → 申请一对搭档，填两边的名字、简介、传两张照片，'
+      + '过了审查就会进卡池，大家都能开到。</p>'
       + '<p><b>杵从哪来。</b>开局 ' + CU_START + ' 杵；每日签到 +' + CU_SIGN
       + '；今日任务三项共 +' + (TASK_CU.open + TASK_CU.offer + TASK_CU.swap)
-      + '；合璧一对 +' + CU_FULL + '；图鉴每满 ' + MILE_STEP + ' 张 +' + CU_MILE + '。</p>'
+      + '；合璧一对 +' + CU_FULL + '；图鉴每满 ' + MILE_STEP + ' 张 +' + CU_MILE + '。'
+      + '杵不卖。</p>'
+      + '<button class="btn" id="howGuide">看一遍新手指引</button>'
       + '<button class="btn ghost" onclick="__close()">知道了</button>');
+    $('#howGuide').addEventListener('click', function () { closeSheet(); startGuide(true); });
+  }
+
+  /* ---------- 新手指引：用「机智·鸡翅」走一遍 ---------- */
+  var G_STEP = 0;
+  function startGuide(force) {
+    var el = $('#guide');
+    if (!el) return;
+    G_STEP = 0;
+    el.classList.add('on');
+    guideRender();
+  }
+  function guideClose() {
+    var el = $('#guide');
+    el.classList.remove('on');
+    if (!S.gd) { S.gd = 1; save(); }
+    render();
+  }
+  function guideRender() {
+    var c = BYID[DEMO_ID];
+    var box = $('#guideBox');
+    var half = halfSideOf(DEMO_ID);
+    var steps = [
+      {
+        k: '01 / 04', t: '一沓卡，25 张',
+        b: '这里是「机智 · 鸡翅」——作者本人的那张卡。<br>'
+          + '<b>机智是逗哏</b>，<b>鸡翅是捧哏</b>，一人一张半边，合起来才是一对。'
+      },
+      {
+        k: '02 / 04', t: '先给你一半',
+        b: '一个存档里，每一对搭档你<b>只能开到其中一边</b>。<br>'
+          + '这张卡，你拿到的是<b>左半</b>：机智。'
+      },
+      {
+        k: '03 / 04', t: '右半得找人换',
+        b: '另一半（鸡翅）你自己开不出来。<br>'
+          + '现在假装对面那个人把他的交换码给了你——<b>换一次</b>。'
+      },
+      {
+        k: '04 / 04', t: '合璧，进收藏',
+        b: '<b>机智 · 鸡翅</b> 已经合璧，整卡进你的图鉴。<br>'
+          + '往后每一对，都是这么来的：一半自己开，一半找人换。'
+      }
+    ];
+    var s = steps[Math.min(G_STEP, 3)];
+    var body = '<div class="gStep">' + s.k + '</div><h3>' + s.t + '</h3>'
+      + '<div class="gText">' + s.b + '</div>';
+
+    body += '<div class="gStage">';
+    if (G_STEP === 0) {
+      body += '<div class="gFullWrap in"><div class="gFloat full">' + duoMini(c) + '</div></div>';
+    } else if (G_STEP === 1) {
+      body += '<div class="gTwo"><div class="gSide a in">'
+        + '<span class="gTag">你的左半 · 机智</span>' + paneMini(c, 'a') + '</div>'
+        + '<div class="gGhost"><span>右半 · 鸡翅<br>在别人手上</span></div></div>';
+    } else if (G_STEP === 2) {
+      body += '<div class="gTwo">'
+        + '<div class="gSide a in"><span class="gTag">左半 · 机智</span>' + paneMini(c, 'a') + '</div>'
+        + '<div class="gArrow">⇄</div>'
+        + '<div class="gSide b in"><span class="gTag">右半 · 鸡翅</span>' + paneMini(c, 'b') + '</div>'
+        + '</div>';
+    } else {
+      body += '<div class="gFullWrap in"><div class="gFloat full">' + duoMini(c) + '</div>'
+        + '<div class="gDoneTag">已 入 册</div></div>';
+    }
+    body += '</div>';
+
+    body += '<div class="gAct">';
+    if (G_STEP === 3) body += '<button class="btn" id="gEnd">收下这张卡</button>';
+    else body += '<button class="btn" id="gNext">' + (G_STEP === 2 ? '换 过 来' : '下 一 步') + '</button>';
+    body += '<button class="btn ghost" id="gSkip">先不看</button></div>';
+    box.innerHTML = body;
+
+    $('#gSkip').addEventListener('click', guideClose);
+    var nb = $('#gNext');
+    if (nb) nb.addEventListener('click', function () {
+      if (G_STEP === 1) { S.halfs[DEMO_ID + '_a'] = 1; save(); }
+      if (G_STEP === 2) {
+        delete S.halfs[DEMO_ID + '_a']; delete S.halfs[DEMO_ID + '_b'];
+        S.fulls[DEMO_ID] = 1;
+        hiFeedback(TIER_GLOW.SSR);
+        save();
+      }
+      G_STEP = Math.min(G_STEP + 1, 3);
+      guideRender();
+    });
+    var eb = $('#gEnd');
+    if (eb) eb.addEventListener('click', function () {
+      S.gd = 1; save(); guideClose();
+      toast('「机智·鸡翅」已进收藏');
+    });
+  }
+  function paneMini(c, side) {
+    return '<div class="dcard half lr only-' + side + ' set-' + c.t + '">'
+      + '<div class="card-face">' + halfFace(c, side) + '</div>'
+      + '<div class="tearEdge ' + side + '"></div>'
+      + '<div class="halfTag">' + sideLabel(c, side) + '</div></div>';
+  }
+  function duoMini(c) {
+    return '<div class="dcard lr full duo set-' + c.t + '">'
+      + '<div class="card-face solo">' + duoArtHtml(c) + duoInfoHtml(c) + '</div></div>';
+  }
+
+  /* ---------- 申请一对搭档 ---------- */
+  var APPLY_IMG_A = '', APPLY_IMG_B = '';
+  function showApply() {
+    sheet('<h3>申请一对搭档</h3>'
+      + '<div class="sub">两边的名字、一句话简介，最好各带一张照片。过了审查就进卡池。</div>'
+      + '<div class="aplRow"><label>逗哏</label><input id="apA" maxlength="12" placeholder="名字"></div>'
+      + '<div class="aplRow"><label>捧哏</label><input id="apB" maxlength="12" placeholder="名字"></div>'
+      + '<div class="aplRow"><label>简介</label><input id="apD" maxlength="40" placeholder="一句话就行"></div>'
+      + '<div class="aplPics">'
+      + '<label class="aplPic" id="apPickA"><input type="file" accept="image/*" hidden><span>传逗哏照片</span><img alt=""></label>'
+      + '<label class="aplPic" id="apPickB"><input type="file" accept="image/*" hidden><span>传捧哏照片</span><img alt=""></label>'
+      + '</div>'
+      + '<p style="font-size:11px">照片只用来做卡面，会压到 480px 存储。没有照片也能交，卡面用名帖代。</p>'
+      + '<button class="btn" id="apGo">交上去</button>'
+      + '<button class="btn ghost" id="apMine">看我交过的</button>'
+      + '<button class="btn ghost" onclick="__close()">算了</button>');
+    bindPick('#apPickA', function (uri) { APPLY_IMG_A = uri; });
+    bindPick('#apPickB', function (uri) { APPLY_IMG_B = uri; });
+    $('#apGo').addEventListener('click', function () {
+      var a = ($('#apA').value || '').trim(), b = ($('#apB').value || '').trim();
+      var d = ($('#apD').value || '').trim();
+      if (!a || !b) { toast('两边的名字都要填'); return; }
+      if (a === b) { toast('逗哏和捧哏得是两个人'); return; }
+      if (!DANG_CLOUD.isOn()) { toast('云端没连上，稍后再交'); return; }
+      var btn = $('#apGo'); btn.disabled = true; btn.textContent = '提交中…';
+      DANG_CLOUD.apply({ a: a, b: b, d: d, img_a: APPLY_IMG_A, img_b: APPLY_IMG_B }).then(function (r) {
+        btn.disabled = false; btn.textContent = '交上去';
+        if (r && r.ok) {
+          APPLY_IMG_A = APPLY_IMG_B = '';
+          toast('收到了，等审查');
+          showApplyMine();
+        } else toast('没交上：' + ((r && r.code) || '网络'));
+      });
+    });
+    $('#apMine').addEventListener('click', showApplyMine);
+  }
+  function bindPick(sel, cb) {
+    var lab = $(sel);
+    var inp = lab.querySelector('input');
+    lab.addEventListener('click', function (e) {
+      if (e.target.tagName !== 'INPUT') { inp.click(); e.preventDefault(); }
+    });
+    inp.addEventListener('change', function () {
+      var f = inp.files && inp.files[0];
+      if (!f) return;
+      shrinkImage(f, 480, function (uri) {
+        cb(uri);
+        lab.classList.add('has');
+        var im = lab.querySelector('img'); im.src = uri; im.style.display = 'block';
+        var sp = lab.querySelector('span'); sp.style.display = 'none';
+      });
+    });
+  }
+  function shrinkImage(file, max, cb) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      var im = new Image();
+      im.onload = function () {
+        var w = im.width, h = im.height, k = Math.min(1, max / Math.max(w, h));
+        var cv = document.createElement('canvas');
+        cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+        cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+        try { cb(cv.toDataURL('image/jpeg', 0.72)); } catch (e) { cb(''); }
+      };
+      im.onerror = function () { cb(''); };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  }
+  function showApplyMine() {
+    sheet('<h3>我交过的搭档</h3><div class="sub">过了审查就会出现在卡包里</div>'
+      + '<div id="apList"><div class="empty">读取中…</div></div>'
+      + '<button class="btn" id="apBack">再交一对</button>'
+      + '<button class="btn ghost" onclick="__close()">关上</button>');
+    $('#apBack').addEventListener('click', showApply);
+    if (!DANG_CLOUD.isOn()) { $('#apList').innerHTML = '<div class="empty">云端没连上</div>'; return; }
+    DANG_CLOUD.applyMine().then(function (r) {
+      var arr = (r && r.list) || [];
+      if (!arr.length) { $('#apList').innerHTML = '<div class="empty">还没交过</div>'; return; }
+      var st = { wait: ['等审查', ''], ok: ['已通过', 'ok'], no: ['没通过', 'no'] };
+      $('#apList').innerHTML = arr.map(function (x) {
+        var m = st[x.status] || st.wait;
+        return '<div class="apItem"><b>' + esc(x.a) + ' · ' + esc(x.b) + '</b>'
+          + '<span>' + esc(x.d || '') + '</span>'
+          + '<i class="' + m[1] + '">' + m[0] + (x.note ? '：' + esc(x.note) : '') + '</i></div>';
+      }).join('');
+    });
+  }
+
+  /* ---------- 已过审的搭档：开机并入卡池 ---------- */
+  function loadPairs() {
+    if (!DANG_CLOUD.isOn()) return;
+    DANG_CLOUD.pairs().then(function (r) {
+      var arr = (r && r.list) || [];
+      var added = 0;
+      arr.forEach(function (x) {
+        var id = 'x' + String(x.id).padStart(3, '0');
+        if (BYID[id]) return;
+        if (!x.a || !x.b) return;
+        var ka = 'ap' + x.id + 'a', kb = 'ap' + x.id + 'b';
+        if (x.img_a) PHOTOS[ka] = x.img_a;
+        if (x.img_b) PHOTOS[kb] = x.img_b;
+        var card = {
+          i: id, g: 'pair', t: x.tier || 'SR', s: 'lr',
+          a: { n: x.a, m: '观众申请', g: '逗哏', p: x.img_a ? ka : null },
+          b: { n: x.b, m: '观众申请', g: '捧哏', p: x.img_b ? kb : null },
+          d: x.d || '', u: null, ap: 1
+        };
+        CARDS.push(card);
+        BYID[id] = card;
+        GROUPS.pair.push(card);
+        PAIRS.push(card);
+        PAIR_IDX[id] = PAIRS.length - 1;
+        added++;
+      });
+      if (added && view.tab === 'pack') render();
+    });
   }
 
   function saveData() {
@@ -1440,24 +1727,29 @@
   setTimeout(payMaybe, 3 * 60 * 1000);
 
   /* ---------- 公告 ---------- */
-  var ANN_KEY = 'ann-v8';
+  var ANN_KEY = 'ann-v9';
   function showAnn(manual) {
     var m = $('#mask');
     m.innerHTML = '<div class="dlg ann">'
       + '<button class="x" onclick="__close()">×</button>'
-      + '<h3>换 个 地 方 开 卡</h3>'
-      + '<div class="sub">2026-12-13</div>'
+      + '<h3>评 级 回 来 了</h3>'
+      + '<div class="sub">2026-12-13 · v9</div>'
       + '<div class="annBody">'
-      + '<p>原来的站，图太多、人太多，<b>服务器顶不住</b>，点开常常就是转圈。'
-      + '所以先把这一版做出来，让大家有个地方开卡。</p>'
-      + '<p>这里只留「开卡包」：一包 <b>25 张</b>，卡一律是普通卡，没有评级。能上榜的只有<b>搭档整卡</b>。</p>'
-      + '<p>搭档卡是<b>两面</b>：每一对，你自己只能开到<b>其中一边</b>。另一边必须找人换——'
-      + '<b>不换，永远凑不齐</b>。换卡台和交换码都还在。</p>'
-      + '<p>全服还留了一张 <b>马三立·张庆森</b>，只有一张。'
-      + '上传过云存档的人才够格抽，抽走之后全服看得见是谁。</p>'
-      + '<p>杵不卖、也不收费。每天签到、做任务、合璧都会回一点；'
-      + '一包 1 杵，花完明天再来。</p>'
-      + '<p>存档在本机。换设备记得在「更多 → 存档备份」里上传或抄一份带走。</p>'
+      + '<p>开完一包不再只显示第一张：这一包的<b>评级分布</b>先摆出来，'
+      + '二十几张整整齐齐铺开，<b>点哪张看哪张</b>，卡能翻、能转。</p>'
+      + '<p><b>半边卡重做了。</b>以前是拿一块暗色盖住一半，丑。现在是真撕开的一半：'
+      + '锯齿的撕口、纸纤维的白边，角上标着<b>左半 / 右半</b>，是谁的那一边一眼就认得出。</p>'
+      + '<p><b>多了一条自己申请的通道。</b>更多 → 申请一对搭档，填两边的名字、写一句话、'
+      + '各传一张照片。过了审查就进卡池，所有人都能开到。</p>'
+      + '<p><b>卡池这批改动：</b>朱明鑫·王琨、卢鑫·房鹤迪 下架；'
+      + '新增 <b>马三立·王凤山</b>、<b>马志明·谢天顺</b>；'
+      + '马三立·张庆森 不再是单独的包，藏进任意一个包里当那张全服唯一的票。</p>'
+      + '<p><b>旧站的照片补齐了。</b>以前按名字找不到的图（好些老先生的照片用了外文文件名），'
+      + '现在都认回来了，卡面上有人脸的地方多了不少。</p>'
+      + '<p><b>加了一份指引。</b>第一次进站会请你用「机智·鸡翅」走一遍：'
+      + '机智是逗哏、鸡翅是捧哏，一半先给你，另一半换回来，合璧后进收藏。'
+      + '随时可以在「更多 → 新手指引」再看。</p>'
+      + '<p>存档还在本机，换设备记得在「更多 → 存档备份」里带走一份。</p>'
       + '</div>'
       + '<button class="btn" onclick="__close()">知道了</button>'
       + '</div>';
@@ -1479,8 +1771,9 @@
     var body = $('#codexBody');
     var totalGot = 0;
     CARDS.forEach(function (c) { if (S.fulls[c.i] || halfSideOf(c.i)) totalGot++; });
+    var pGot = PAIRS.filter(function (c) { return hasFull(c.i); }).length;
     $('#codexStat').innerHTML = '已收集 <b>' + totalGot + '</b> / ' + CARDS.length
-      + '　搭档整卡 <b>' + PAIRS.filter(function (c) { return hasFull(c.i); }).length + '</b> / ' + PAIRS.length;
+      + '　搭档整卡 <b>' + pGot + '</b> / ' + PAIRS.length;
 
     var h = '';
     groups.forEach(function (g) {
@@ -1494,51 +1787,73 @@
       h += '<div class="grpTitle">' + g[1] + ' · ' + got + '/' + arr.length + '</div><div class="grid">';
       arr.forEach(function (c) {
         var st = pairState(c.i);
-        var key = (c.a.p && PHOTOS[c.a.p]) ? c.a.p : c.a.n;
-        if (c.g === 'pair' && (c.u && PHOTOS[c.u])) key = c.u;
-        if (st === 'full' || (c.g !== 'pair' && hasFull(c.i))) {
-          h += '<div class="cell" data-cid="' + c.i + '">'
-            + '<div class="thumb">' + (PHOTOS[key] ? '<img src="' + PHOTOS[key] + '" alt="">' : '') + '</div>'
-            + '<div class="nm">' + esc(c.g === 'pair' ? c.a.n + '·' + c.b.n : c.a.n) + '</div></div>';
-        } else if (st === 'half') {
-          h += '<div class="cell half" data-cid="' + c.i + '">'
-            + '<div class="thumb">' + (PHOTOS[key] ? '<img src="' + PHOTOS[key] + '" alt="">' : '') + '</div>'
-            + '<div class="nm">' + esc(c.a.n + '·' + c.b.n) + '</div></div>';
-        } else {
-          h += '<div class="cell locked" data-cid="' + c.i + '">'
-            + '<div class="thumb"><span class="q">?</span></div>'
-            + '<div class="nm">' + c.i.replace(/^[a-z]/, '').toUpperCase() + '</div></div>';
-        }
+        var hs = (st === 'half') ? halfSideOf(c.i) : null;
+        /* 半卡在图鉴里也该露「那一半」的脸：右半就取捧哏的照片 */
+        var who = (hs === 'b' && c.b) ? c.b : c.a;
+        var key = photoKeyOf(who);
+        if (c.g === 'pair' && !key && c.u && PHOTOS[c.u]) key = c.u;
+        var owned = (c.g === 'pair') ? (st === 'full') : hasFull(c.i);
+        var cls = owned ? 'cell got set-' + c.t
+          : (st === 'half' ? 'cell half half-' + hs + ' set-' + c.t : 'cell locked');
+        var thumb = PHOTOS[key]
+          ? '<img src="' + PHOTOS[key] + '" alt="">'
+          : (owned || st === 'half') ? '<div class="tplate"><span class="seal">' + esc(who.n.slice(0, 1)) + '</span></div>' : '';
+        h += '<div class="' + cls + '" data-cid="' + c.i + '">'
+          + '<div class="thumb">' + thumb + '</div>'
+          + '<div class="rt set-' + c.t + '">' + c.t + '</div>'
+          + (st === 'half' ? '<div class="halfBadge">' + sideLabel(c, hs) + '</div>' : '')
+          + '<div class="nm">' + esc(owned || st === 'half'
+            ? (c.g === 'pair' ? c.a.n + '·' + c.b.n : c.a.n)
+            : c.i.replace(/^[a-z]/, '').toUpperCase()) + '</div></div>';
       });
       h += '</div>';
     });
     body.innerHTML = h || '<div class="empty">没找到</div>';
     body.querySelectorAll('[data-cid]').forEach(function (el) {
-      el.addEventListener('click', function () { showCard(el.dataset.cid); });
+      el.addEventListener('click', function () { cardDetail(el.dataset.cid, null); });
     });
   }
 
-  function showCard(cid) {
+  var TIER_NOTE = {
+    UR: '泰斗一级', SSR: '台柱一级', SR: '名角一级', R: '熟脸一级', N: '科班一级'
+  };
+  function tierName(t) { return TIER_NOTE[t] || ''; }
+
+  /* 卡详情：抽到的卡、图鉴里的卡，都从这里点进去 */
+  function cardDetail(cid, side) {
     var c = BYID[cid]; if (!c) return;
     var st = pairState(cid);
-    var html;
-    if (c.g === 'pair' && st !== 'full' && !c.legend) {
-      html = '<h3>' + esc(cardLabel(c)) + '</h3>'
-        + '<div class="sub">' + (st === 'half' ? '你手上有 ' + sideLabel(c, halfSideOf(cid)) : '还没集齐') + '</div>'
-        + '<div class="stage">' + (st === 'half' ? halfWrap(c, halfSideOf(cid)) : fullWrap(c)) + '</div>';
-    } else if (c.legend && st !== 'full') {
-      html = '<h3>' + esc(cardLabel(c)) + '</h3>'
-        + '<div class="sub">全服唯一 · ' + (LEGEND ? ('已被 ' + esc(LEGEND.nick || '某人') + ' 抽走') : '还没人抽到') + '</div>'
-        + '<div class="stage">' + fullWrap(c) + '</div>'
-        + '<p>这一张全服只出一张。<b>只有上传过云存档的人</b>才够格。</p>';
+    var useSide = side || (st === 'half' ? halfSideOf(cid) : null);
+    var html = '<div class="det">'
+      + '<div class="detTier set-' + c.t + '"><b>' + c.t + '</b><span>' + esc(tierName(c.t)) + '</span></div>'
+      + '<h3>' + esc(cardLabel(c)) + '</h3>';
+    if (c.g === 'pair') {
+      html += '<div class="sub">' + (c.legend ? '全服唯一 · '
+        : (st === 'full' ? '整卡在手 · ' : (useSide ? '半边 · ' + sideLabel(c, useSide) + ' · ' : '还没到手 · ')))
+        + esc(c.a.m || '') + '</div>'
+        + '<div class="stage">' + (useSide ? halfWrap(c, useSide) : fullWrap(c)) + '</div>'
+        + '<div class="detPeople">'
+        + '<div class="dp"><i>逗</i><b>' + esc(c.a.n) + '</b><span>' + esc(c.a.g || '') + '</span></div>'
+        + '<div class="dp"><i>捧</i><b>' + esc(c.b.n) + '</b><span>' + esc(c.b.g || '') + '</span></div>'
+        + '</div>';
+      /* 卡面里已经有简介和免责声明，就不在卡下再重复一遍；半边卡卡面只剩名字，才补大字 */
+      if (c.d && useSide) html += '<p class="detDesc">' + esc(c.d) + '</p>';
+      if (st === 'none' && !isSpecial(c)) {
+        html += '<p style="font-size:11.5px;color:#9fb0be">这一对你自己只能开到一边，另一半得找人换。</p>'
+          + '<button class="btn" data-buy="' + cid + '">开包 · ' + PACK_COST + ' 杵</button>';
+      }
     } else {
-      html = '<h3>' + esc(cardLabel(c)) + '</h3>'
-        + '<div class="sub">' + (c.g === 'work' ? '段子' : '人物') + '</div>'
+      html += '<div class="sub">' + (c.g === 'work' ? '段子' : '人物') + ' · ' + esc(c.a.m || '') + '</div>'
         + '<div class="stage">' + fullWrap(c) + '</div>';
     }
-    html += '<button class="btn ghost" onclick="__close()">关上</button>';
+    html += '<div class="detWm">' + WM + '</div>'
+      + '<button class="btn ghost" onclick="__close()">关上</button></div>';
     sheet(html);
+    var b = document.querySelector('#mask [data-buy]');
+    if (b) b.addEventListener('click', function () { closeSheet(); openFlow(cid); });
   }
+
+  function showCard(cid) { cardDetail(cid, null); }
 
   /* ---------- 页签 ---------- */
   document.querySelectorAll('#tabs button').forEach(function (b) {
@@ -1568,6 +1883,8 @@
     cost: function () { return PACK_COST; },
     legend: function () { return LEGEND; },
     win: legendWin, pay: payShow, pop: payMaybe,
+    guide: startGuide, detail: cardDetail, apply: showApply,
+    pairs: function () { return PAIRS.map(function (c) { return c.i; }); },
     halfs: function () { return Object.keys(S.halfs); }
   };
 
@@ -1577,6 +1894,7 @@
     DANG_CLOUD.ping().then(function (ok) {
       paintCloud();
       if (!ok) return;
+      loadPairs();
       syncCloud();
       syncDone();
       DANG_CLOUD.legendGet().then(function (r) {
@@ -1585,4 +1903,13 @@
     });
   }
   if (S.ann !== ANN_KEY) setTimeout(function () { showAnn(false); }, 400);
+  /* 第一次来：公告关掉之后再上指引，别两层压一起 */
+  (function guideAuto(n) {
+    if (S.gd) return;
+    setTimeout(function () {
+      var mask = $('#mask');
+      if (mask && mask.classList.contains('on')) { if (n > 0) guideAuto(n - 1); return; }
+      startGuide();
+    }, n === 3 ? 1500 : 1200);
+  })(3);
 })();
