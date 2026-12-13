@@ -1416,8 +1416,9 @@
 
   /* ---------- 榜单 ---------- */
   function renderRank() {
-    var h = '<p class="hint">只比一样：<b>手里有几张搭档整卡</b>。普通卡再多也不上榜。'
-      + '整卡只能靠换——自己开不出两张。</p>';
+    var h = '<p class="hint">只比一样：<b>手里有几张搭档整卡</b>。普通卡再多也不上榜，'
+      + '整卡只能靠换——自己开不出两张。交换码互换的整卡进图鉴、不进榜；'
+      + '台阶上只列前 50 名，<b>你自己的名次固定挂在下面</b>。</p>';
     h += '<div class="sec"><h2>搭档榜</h2><span id="rankTip">—</span></div>'
       + '<div class="plist" id="rankList"><div class="empty">读取中…</div></div>';
     main.innerHTML = h;
@@ -1429,16 +1430,35 @@
     DANG_CLOUD.rank().then(function (r) {
       if (!r || !r.ok) { $('#rankList').innerHTML = '<div class="empty">读不到榜单</div>'; return; }
       var arr = r.list || [];
-      $('#rankTip').textContent = arr.length + ' 人上榜';
+      var me = r.me || null;
+      /* 认自己那行用名次对，不靠 uid：万一客户端 uid 和云端传的对不上，也还能标出来 */
+      var myRk = me ? me.rk : 0;
+      $('#rankTip').textContent = arr.length + ' 人上榜' + (me ? ' · 你第 ' + me.rk : '');
       if (!arr.length) { $('#rankList').innerHTML = '<div class="empty">还没人合璧过<br>第一个合璧的就是榜首</div>'; return; }
-      $('#rankList').innerHTML = arr.map(function (x, i) {
-        var no = i + 1;
+      var rows = arr.map(function (x, i) {
+        var no = x.rk || (i + 1);
         var cls = no <= 3 ? ['g', 's', 'b'][no - 1] : '';
-        return '<div class="pitem">'
+        var mine = !!myRk && no === myRk;
+        return '<div class="pitem' + (mine ? ' me' : '') + '">'
           + '<div class="rk ' + cls + '">' + no + '</div>'
-          + '<div class="pf"><b>' + esc(x.nick || '无名') + '</b><span>搭档整卡 ' + x.n + ' 张</span></div>'
+          + '<div class="pf"><b>' + esc(x.nick || '无名') + (mine ? '（你）' : '') + '</b>'
+          + '<span>搭档整卡 ' + x.n + ' 张</span></div>'
           + '</div>';
       }).join('');
+      /* 排在 50 名以外的人，自己的名次单独补一行，不然怎么翻都找不到自己 */
+      var inTop = !!myRk && arr.some(function (x, i) { return (x.rk || (i + 1)) === myRk; });
+
+      if (me && !inTop) {
+        rows += '<div class="pitem me"><div class="rk">' + me.rk + '</div>'
+          + '<div class="pf"><b>' + esc(DANG_CLOUD.nick || '你') + '（你）</b>'
+          + '<span>搭档整卡 ' + me.n + ' 张 · 在前 50 名之外</span></div></div>';
+      }
+      if (!me) {
+        rows += '<div class="pitem me"><div class="rk">—</div>'
+          + '<div class="pf"><b>' + esc(DANG_CLOUD.nick || '你') + '（你）</b>'
+          + '<span>还没上榜 · 去换卡台成交一对就有名次</span></div></div>';
+      }
+      $('#rankList').innerHTML = rows;
     });
   }
 
