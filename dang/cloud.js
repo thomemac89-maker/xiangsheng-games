@@ -307,6 +307,7 @@ var DANG_CLOUD = (function () {
       p_seats: Math.round(+s.seats || 40), p_occ: Math.round(+s.occ || 0),
       p_net: Math.round(+s.net || 0), p_nights: Math.round(+s.nights || 0),
       p_total: Math.round(+s.total || 0),
+      p_name: String(s.name || '').slice(0, 16),
       p_pair: String(s.pair || '').slice(0, 24)
     }).then(function (d) { return d || { ok: false }; })
       .catch(function () { return { ok: false, code: 'off' }; });
@@ -314,13 +315,13 @@ var DANG_CLOUD = (function () {
   function parkStreet(lv, sign) {
     if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
     return rpc('xs_dp_park_street_v1', {
-      p_uid: uid, p_lv: Math.round(+lv || 0), p_sign: Math.round(+sign || 0), p_n: 7
+      p_uid: uid, p_lv: Math.round(+lv || 0), p_sign: Math.round(+sign || 0), p_n: 12
     }).then(function (d) { return d || { ok: false }; })
       .catch(function () { return { ok: false, code: 'off' }; });
   }
   function parkBoard(limit) {
     if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
-    return rpc('xs_dp_park_board_v1', { p_limit: limit || 30 })
+    return rpc('xs_dp_park_board_v1', { p_limit: limit || 30, p_uid: uid })
       .then(function (d) { return d || { ok: false }; })
       .catch(function () { return { ok: false, code: 'off' }; });
   }
