@@ -115,6 +115,24 @@
   function rnd(a, b) { return a + Math.random() * (b - a); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function sum(v) { return v[0] + v[1] + v[2] + v[3] + v[4]; }
+
+  /* ---------- 找 人 ---------- */
+  /* 班子一长，翻名字就翻不动了。统一一套：搜名字、搜团体、搜他搭过的人 */
+  var SX = { troupe: '', pick: '', market: '', board: '', train: '' };
+  function hitQ(q, n) {
+    if (!q) return true;
+    var d = D[n] || {}, ps = d.p || [], i;
+    if (String(n).indexOf(q) >= 0) return true;
+    if ((d.g || '').indexOf(q) >= 0) return true;
+    for (i = 0; i < ps.length; i++) if (String(ps[i]).indexOf(q) >= 0) return true;
+    return false;
+  }
+  function sBox(id, q, ph) {
+    return '<div class="p2-srch"><input id="' + id + '" data-sq="' + id + '" value="' + esc(q || '') + '"'
+      + ' placeholder="' + esc(ph) + '" autocomplete="off" spellcheck="false" enterkeyhint="search">'
+      + '<button class="p2-sx' + (q ? '' : ' hide') + '" data-sclear="' + id + '" aria-label="清空">清</button>'
+      + '</div>';
+  }
   function levelOf(sign) {
     var lv = 0;
     for (var i = 0; i < LEVELS.length; i++) if (sign >= LEVELS[i].sign) lv = i;
@@ -864,6 +882,10 @@
 
   function render() {
     if (!root || !el('p2Body')) return;
+    /* 后台拉榜/拉街回来会重画整页，正在搜索的那一格不能丢焦点 */
+    var act = document.activeElement;
+    var keep = (act && act.dataset && act.dataset.sq)
+      ? { id: act.id, s: act.selectionStart, e: act.selectionEnd } : null;
     paintHud();
     var nav = el('p2Nav').children;
     for (var i = 0; i < nav.length; i++) {
@@ -873,6 +895,12 @@
     else if (G.tab === 'troupe') { el('p2Body').innerHTML = vTroupe(); el('p2Foot').innerHTML = footTroupe(); }
     else if (G.tab === 'house') { el('p2Body').innerHTML = vHouse(); el('p2Foot').innerHTML = footHouse(); }
     else { el('p2Body').innerHTML = vBook(); el('p2Foot').innerHTML = footBook(); }
+    if (keep) {
+      var kk = el(keep.id);
+      if (kk) {
+        try { kk.focus({ preventScroll: true }); kk.setSelectionRange(keep.s, keep.e); } catch (e2) { }
+      }
+    }
   }
 
   function paintHud() {
@@ -1031,16 +1059,12 @@
 
   /* ---------- 班子 ---------- */
   function vTroupe() {
-    var list = roster(), have = ownedSet();
-    var can = [], lack = [], solo = [];
-    list.forEach(function (n) {
-      if (D[n].s) { solo.push(n); return; }
-      if (partnersInHand(n).length) can.push(n); else lack.push(n);
-    });
+    var list = roster();
+    var lackAll = list.filter(function (n) { return !D[n].s && !partnersInHand(n).length; });
     var h = '<div class="p2-cap"><h4>我 的 班 子</h4><span>上过 ' + (S.nights || 0) + ' 夜</span></div>';
     h += '<div class="p2-notice">台上的一对，只能是<b>真搭过的一对</b>。你手上有他的一半，'
       + '还得有另一半，才排得进戏单。'
-      + (lack.length ? '下面 <b>' + lack.length + '</b> 个人缺搭档——去集卡。' : '') + '</div>';
+      + (lackAll.length ? '下面 <b>' + lackAll.length + '</b> 个人缺搭档——去集卡。' : '') + '</div>';
 
     /* 闲着的人就是外活：不点开他，玩家不会知道能支出去 */
     var idle = list.filter(function (n) {
@@ -1051,12 +1075,42 @@
         + '外头开一个价，你跟他说一个价。他今夜就不在园子了。</div>';
     }
 
-    h += '<div class="p2-cap"><h4>能 上 台</h4><span>柱子从左到右：活 · 量 · 底 · 稳 · 火</span></div>';
-    h += '<div class="p2-roster">';
-    solo.forEach(function (n) { h += manRow(n, '开场单干'); });
-    can.forEach(function (n) { h += manRow(n, '可搭 ' + partnersInHand(n).join(' / ')); });
-    h += '</div>';
+    h += '<div class="p2-tools">'
+      + sBox('p2Q_troupe', SX.troupe, '搜人名 / 团体 / 搭档')
+      + ((S.quota || 0) > 0
+        ? '<button class="p2-tool" id="p2Train">练 功<i>剩 ' + S.quota + ' 张券</i></button>'
+        : '')
+      + '</div>';
+    h += '<div id="p2TroupeList">' + troupeLists() + '</div>';
 
+    h += '<div class="p2-cap" style="margin-top:16px"><h4>人 市</h4>'
+      + '<span>花洋买断，不占收藏</span></div>'
+      + '<button class="p2-buy" id="p2Market" style="width:100%;padding:11px">去 人 市 看 看</button>';
+    return h;
+  }
+
+  /* 名单那几段单独出，搜索时只重画这一段，不动输入框 */
+  function troupeLists() {
+    var list = roster(), have = ownedSet(), q = SX.troupe;
+    var can = [], lack = [], solo = [], hit = 0;
+    list.forEach(function (n) {
+      if (!hitQ(q, n)) return;
+      hit++;
+      if (D[n].s) { solo.push(n); return; }
+      if (partnersInHand(n).length) can.push(n); else lack.push(n);
+    });
+    var h = '';
+    if (q) {
+      h += '<div class="p2-sqh">搜「<b>' + esc(q) + '</b>」：班子里有 <b>' + hit + '</b> 个人对上'
+        + (hit ? '' : '——换个字试试，也许他还没进班子') + '</div>';
+    }
+    if (solo.length || can.length) {
+      h += '<div class="p2-cap"><h4>能 上 台</h4><span>柱子从左到右：活 · 量 · 底 · 稳 · 火</span></div>';
+      h += '<div class="p2-roster">';
+      solo.forEach(function (n) { h += manRow(n, '开场单干'); });
+      can.forEach(function (n) { h += manRow(n, '可搭 ' + partnersInHand(n).join(' / ')); });
+      h += '</div>';
+    }
     if (lack.length) {
       h += '<div class="p2-cap" style="margin-top:16px"><h4>缺 搭 档</h4><span>上不了场</span></div>';
       h += '<div class="p2-roster">';
@@ -1065,11 +1119,12 @@
       });
       h += '</div>';
     }
-
-    h += '<div class="p2-cap" style="margin-top:16px"><h4>人 市</h4>'
-      + '<span>花洋买断，不占收藏</span></div>'
-      + '<button class="p2-buy" id="p2Market" style="width:100%;padding:11px">去 人 市 看 看</button>';
     return h;
+  }
+
+  function paintTroupeLists() {
+    var b = el('p2TroupeList');
+    if (b) b.innerHTML = troupeLists();
   }
 
   function manRow(n, sub) {
@@ -1132,6 +1187,33 @@
       + '<span class="tt">' + shortNum(total) + '</span>'
       + '</div>';
   }
+  function boardListHTML() {
+    var q = SX.board;
+    var myUid = (window.DANG_CLOUD && window.DANG_CLOUD.uid) || '';
+    var h = '', shown = {}, n = 0;
+    BORD.list.forEach(function (x) {
+      var nm = x.name || x.nick || '无名园';
+      if (q && String(nm).indexOf(q) < 0 && String(x.nick || '').indexOf(q) < 0) return;
+      shown[x.uid] = 1; n++;
+      h += bdRow(x.rank, nm, x.nick || '', x.total, x.uid === myUid);
+    });
+    var me = BORD.me;
+    if (me && !shown[me.uid] && (!q || String(me.name || me.nick || '').indexOf(q) >= 0)) {
+      if (h) h += '<div class="p2-bd-gap">⋯</div>';
+      h += bdRow(me.rank, me.name || me.nick || '我的园子', me.nick || '', me.total, true);
+    }
+    if (q) {
+      return '<div class="p2-sqh">搜「<b>' + esc(q) + '</b>」：榜上 <b>' + n + '</b> 家对上</div>'
+        + (h || '<div class="p2-notice">榜上没这个园子。搜的是前五十与你自己。</div>');
+    }
+    return '<div class="p2-bd-hd"><span>名次</span><span>园 子</span><span>累 计</span></div>' + h;
+  }
+
+  function paintBoardList() {
+    var b = el('p2BdList');
+    if (b) b.innerHTML = boardListHTML();
+  }
+
   function showBoard() {
     var h = '<div class="p2-sh-hd"><b>江 湖 榜</b><button class="p2-sh-x" data-pclose="1">撤</button></div>'
       + '<div class="p2-sh-bd">';
@@ -1139,19 +1221,9 @@
       h += '<div class="p2-notice">还没连上云端，榜单没拉到。</div>'
         + '<button class="p2-go" id="p2BoardRe" style="margin-top:12px">重 新 拉 一 次</button>';
     } else {
-      var myUid = (window.DANG_CLOUD && window.DANG_CLOUD.uid) || '';
-      h += '<div class="p2-bd-hd"><span>名次</span><span>园 子</span><span>累 计</span></div>';
-      var shown = {};
-      BORD.list.forEach(function (x) {
-        shown[x.uid] = 1;
-        h += bdRow(x.rank, x.name || x.nick || '无名园', x.nick || '', x.total, x.uid === myUid);
-      });
-      var me = BORD.me;
-      if (me && !shown[me.uid]) {
-        h += '<div class="p2-bd-gap">⋯</div>';
-        h += bdRow(me.rank, me.name || me.nick || '我的园子', me.nick || '', me.total, true);
-      }
-      h += '<div class="p2-notice">按累计净利排，全服 <b>' + BORD.n + '</b> 家；'
+      h += sBox('p2Q_board', SX.board, '搜园名 / 昵称')
+        + '<div id="p2BdList">' + boardListHTML() + '</div>'
+        + '<div class="p2-notice">按累计净利排，全服 <b>' + BORD.n + '</b> 家；'
         + '三十天没开锣的掉榜。改园名点顶上的名字。</div>';
     }
     sheet(h + '</div>');
@@ -1256,40 +1328,86 @@
     if (H) return '<span class="p2-po">' + esc(String(H.nick || '同行').slice(0, 6)) + ' 的</span>';
     return '';
   }
+  /* 搜的是整条街，不限于摆出来的那六个——反正「换一批」本来就不要钱 */
+  function marketQuery(q) {
+    var have = ownedSet(), out = [];
+    Object.keys(D).forEach(function (n) {
+      var d = D[n];
+      if (have[n]) return;
+      if (!(d.p || []).length && !d.s) return;
+      if (!hitQ(q, n)) return;
+      out.push(n);
+    });
+    out.sort(function (a, b) {
+      var ra = partnersInHand(a).length ? 0 : D[a].s ? 1 : 2;
+      var rb = partnersInHand(b).length ? 0 : D[b].s ? 1 : 2;
+      if (ra !== rb) return ra - rb;
+      return sum(dims(b)) - sum(dims(a));
+    });
+    return out;
+  }
+
+  function marketListHTML() {
+    var q = SX.market, me = meUid();
+    var all = q ? marketQuery(q) : (rollMarket() || []);
+    var list = all.slice(0, 40);
+    var h = '';
+    if (q) {
+      h += '<div class="p2-sqh">搜「<b>' + esc(q) + '</b>」：整条街有 <b>' + all.length + '</b> 个'
+        + (all.length > list.length ? '，先摆前 ' + list.length + ' 个' : '') + '</div>';
+    }
+    if (!list.length) {
+      return h + '<div class="p2-notice">' + (q ? '没这号人——要么已经在班子里，要么他没搭过任何人。'
+        : '这条街上没有能挖的人了。') + '</div>';
+    }
+    /* 摆在眼前这批里有没有他的搭档：有就直说，省得买了人搭不上 */
+    var inList = {};
+    all.forEach(function (x) { inList[x] = 1; });
+    h += '<div class="p2-pick">';
+    list.forEach(function (n) {
+      var p = priceOf(n), v = dims(n), H = holdOf(n), mine = !!(H && H.uid === me);
+      var cost = mine ? 0 : (H ? Math.ceil(H.price * 1.5) : p);
+      var can = S.cash >= cost;
+      var ready = partnersInHand(n);
+      var mate = (D[n].p || []).filter(function (x) { return inList[x]; })[0];
+      var line2 = ready.length ? '能跟 ' + ready.join(' / ') + ' 搭'
+        : D[n].s ? '一个人就能开场'
+          : mate ? '他的搭档 <b>' + esc(mate) + '</b> 也在人市' : '搭档还没集到';
+      /* 右侧露出他最弱那一项：买谁不买谁，看短板比看总价快 */
+      var mv = Math.min.apply(null, v), mk = ['活', '量', '底', '稳', '火'][v.indexOf(mv)];
+      h += '<div class="p2-pi' + (can && !mine ? ' hot' : '') + (can ? '' : ' poor')
+        + '" data-hire="' + esc(n) + '">'
+        + '<div class="p2-ava">' + esc(n.charAt(0)) + '</div>'
+        + '<div><div class="p2-mn">' + esc(n) + holdTag(H, mine) + '</div>'
+        + '<div class="p2-msub">' + (H && !mine ? '撬价 ' : '买断 ')
+        + '<b>' + num(cost) + '</b> 洋 · ' + line2 + '</div></div>'
+        + (mine ? '<span class="st dim">在 班</span>'
+          : '<span class="st dim">' + mk + ' ' + mv + '</span>')
+        + '</div>';
+    });
+    h += '</div>';
+    h += q
+      ? '<button class="p2-mini" data-sclear="p2Q_market" style="width:100%;padding:8px;margin-top:10px">看 摆 出 来 的 那 批</button>'
+      : '<button class="p2-buy" id="p2Reroll" style="width:100%;padding:10px;margin-top:10px">换 一 批</button>';
+    return h;
+  }
+
+  function paintMarketList() {
+    var b = el('p2MarketList');
+    if (b) b.innerHTML = marketListHTML();
+  }
+
   function showMarket() {
-    var list = rollMarket(), me = meUid();
     var h = '<div class="p2-sh-hd"><b>人 市</b><button class="p2-sh-x" data-pclose="1">撤</button></div>'
       + '<div class="p2-sh-bd">'
       + '<div class="p2-notice">买断一个人进班子，不占收藏。角儿全服只有一份——被别家记住的，'
-      + '只能按 <b>1.5 倍</b>撬，撬价三成记到原主账上。</div>';
-    if (!list.length) {
-      h += '<div class="p2-notice">这条街上没有能挖的人了。</div>';
-    } else {
-      h += '<div class="p2-pick">';
-      list.forEach(function (n) {
-        var p = priceOf(n), v = dims(n), H = holdOf(n), mine = !!(H && H.uid === me);
-        var cost = mine ? 0 : (H ? Math.ceil(H.price * 1.5) : p);
-        var can = S.cash >= cost;
-        var ready = partnersInHand(n);
-        var line2 = ready.length ? '能跟 ' + ready.join(' / ') + ' 搭'
-          : D[n].s ? '一个人就能开场' : '搭档还没集到';
-        /* 右侧露出他最弱那一项：买谁不买谁，看短板比看总价快 */
-        var mv = Math.min.apply(null, v), mk = ['活', '量', '底', '稳', '火'][v.indexOf(mv)];
-        h += '<div class="p2-pi' + (can && !mine ? ' hot' : '') + (can ? '' : ' poor')
-          + '" data-hire="' + esc(n) + '">'
-          + '<div class="p2-ava">' + esc(n.charAt(0)) + '</div>'
-          + '<div><div class="p2-mn">' + esc(n) + holdTag(H, mine) + '</div>'
-          + '<div class="p2-msub">' + (H && !mine ? '撬价 ' : '买断 ')
-          + '<b>' + num(cost) + '</b> 洋 · ' + line2 + '</div></div>'
-          + (mine ? '<span class="st dim">在 班</span>'
-            : '<span class="st dim">' + mk + ' ' + mv + '</span>')
-          + '</div>';
-      });
-      h += '</div>';
-      h += '<button class="p2-buy" id="p2Reroll" style="width:100%;padding:10px;margin-top:10px">换 一 批</button>';
-    }
-    sheet(h + '</div>');
+      + '只能按 <b>1.5 倍</b>撬，撬价三成记到原主账上。</div>'
+      + sBox('p2Q_market', SX.market, '搜人名 / 团体 / 搭过的人')
+      + '<div id="p2MarketList">' + marketListHTML() + '</div>'
+      + '</div>';
+    sheet(h);
   }
+
   function doHire(n, p) {
     S.cash -= p;
     S.bought[n] = 1;
@@ -1656,60 +1774,83 @@
 
   /* ---------- 选人 ---------- */
   function openPick(i) {
-    G.slot = i; G.first = null;
+    G.slot = i; G.first = null; SX.pick = '';
     paintPick();
   }
   function paintPick() {
-    var i = G.slot, used = {};
-    S.lineup.forEach(function (sl, k) {
-      if (!sl || k === i) return;
-      used[sl.a] = 1; if (sl.b) used[sl.b] = 1;
-    });
-    var h = '<div class="p2-sh-hd"><b>' + (i === 0 ? '开场 · 只能一个人' : POSNAME[i] + ' · 挑一对')
+    var i = G.slot;
+    var sheetHd = '<div class="p2-sh-hd"><b>' + (i === 0 ? '开场 · 只能一个人' : POSNAME[i] + ' · 挑一对')
       + '</b><button class="p2-sh-x" data-pclose="1">撤</button></div><div class="p2-sh-bd">';
 
     var outs = roster().filter(isOut);
     var outTip = outs.length ? '<div class="p2-notice">今夜在外头的：<b>' + outs.map(esc).join(' / ')
       + '</b>——支出去的人上不了台，明晚才回来。</div>' : '';
 
+    var h = sheetHd;
     if (i === 0) {
-      var solos = roster().filter(function (n) { return D[n].s && !used[n] && !isOut(n); });
-      h += '<div class="p2-notice">开场是<b>圆粘子</b>——先把人聚住。只有单口、快板、评书这类一个人使得动的活。'
-        + '</div>' + outTip + '<div class="p2-pick">';
-      if (!solos.length) h += '<div class="p2-notice">班子里的单活都排上了。要么换下来，要么去集卡。</div>';
+      h += '<div class="p2-notice">开场是<b>圆粘子</b>——先把人聚住。只有单口、快板、评书这类一个人使得动的活。</div>';
+    } else if (!G.first) {
+      h += '<div class="p2-notice">先点一个人，再点他<b>搭过的那一半</b>。搭不了的人不在这个列表里——'
+        + '你手上没那一半，就搭不成。</div>';
+    } else {
+      h += '<div class="p2-notice">已选 <b>' + esc(G.first) + '</b>。跟他真搭过、你手上又有的人：</div>';
+    }
+    h += outTip
+      + sBox('p2Q_pick', SX.pick, i === 0 ? '搜人名' : '搜人名 / 他搭过的人')
+      + '<div class="p2-pick" id="p2PickList">' + pickListHTML() + '</div>';
+    sheet(h + '</div>');
+  }
+
+  /* 只在名单这一块重画：搜索框不重建，光标不跳 */
+  function pickListHTML() {
+    var i = G.slot, used = {}, q = SX.pick, h = '';
+    S.lineup.forEach(function (sl, k) {
+      if (!sl || k === i) return;
+      used[sl.a] = 1; if (sl.b) used[sl.b] = 1;
+    });
+
+    if (i === 0) {
+      var solos = roster().filter(function (n) {
+        return D[n].s && !used[n] && !isOut(n) && hitQ(q, n);
+      });
+      if (!solos.length) {
+        h += '<div class="p2-notice">' + (q ? '没有叫这个的单活。'
+          : '班子里的单活都排上了。要么换下来，要么去集卡。') + '</div>';
+      }
       solos.forEach(function (n) { h += piRow(n, '单活', '一个人撑一场'); });
-      h += '</div>';
-      sheet(h + '</div>');
-      return;
+      return h;
     }
 
     if (!G.first) {
       var cands = roster().filter(function (n) {
         if (used[n] || D[n].s || isOut(n)) return false;
-        return partnersInHand(n, used).length > 0;
+        if (!partnersInHand(n, used).length) return false;
+        return hitQ(q, n);
       });
-      h += '<div class="p2-notice">先点一个人，再点他<b>搭过的那一半</b>。搭不了的人不在这个列表里——'
-        + '你手上没那一半，就搭不成。</div>' + outTip + '<div class="p2-pick">';
       if (!cands.length) {
-        h += '<div class="p2-notice">班子里的对子都排上了。你可以把别的场次换下来，或者去集卡添人。</div>';
+        h += '<div class="p2-notice">' + (q ? '这个人搭不上，或者不在你班子。'
+          : '班子里的对子都排上了。你可以把别的场次换下来，或者去集卡添人。') + '</div>';
       }
       cands.forEach(function (n) {
         var ps = partnersInHand(n, used);
         h += piRow(n, ps.length + ' 条线', '能搭 ' + ps.join(' / '));
       });
-      h += '</div>';
-    } else {
-      var ps2 = partnersInHand(G.first, used);
-      h += '<div class="p2-notice">已选 <b>' + esc(G.first) + '</b>。跟他真搭过、你手上又有的人：</div>'
-        + '<div class="p2-pick">'
-        + '<div class="p2-pi" data-reset="1"><div class="p2-ava">×</div>'
-        + '<div><div class="p2-mn">重选</div><div class="p2-msub">换掉刚才那个人</div></div><span></span></div>';
-      ps2.forEach(function (n) {
-        h += piRow(n, '搭过', '默契 ' + moOf(G.first, n) + ' 起', true);
-      });
-      h += '</div>';
+      return h;
     }
-    sheet(h + '</div>');
+
+    var ps2 = partnersInHand(G.first, used).filter(function (n) { return hitQ(q, n); });
+    h += '<div class="p2-pi" data-reset="1"><div class="p2-ava">×</div>'
+      + '<div><div class="p2-mn">重选</div><div class="p2-msub">换掉刚才那个人</div></div><span></span></div>';
+    if (!ps2.length) h += '<div class="p2-notice">没有他搭得上、你又拿得出的人。</div>';
+    ps2.forEach(function (n) {
+      h += piRow(n, '搭过', '默契 ' + moOf(G.first, n) + ' 起', true);
+    });
+    return h;
+  }
+
+  function paintPickList() {
+    var b = el('p2PickList');
+    if (b) b.innerHTML = pickListHTML();
   }
 
   function piRow(n, st, sub, hot) {
@@ -1730,7 +1871,7 @@
       closeSheet(); persist(); render();
       return;
     }
-    if (!G.first) { G.first = n; paintPick(); return; }
+    if (!G.first) { G.first = n; SX.pick = ''; paintPick(); return; }
     var a = G.first, b = n;
     if (!legal(a, b)) { G.first = null; paintPick(); return; }
     var A = dims(a), B = dims(b);
@@ -2063,6 +2204,59 @@
       + '</div></div>';
   }
 
+  /* ---------- 练功：一张券一排人，省得在班子里翻名字 ---------- */
+  function showTrain() {
+    var h = '<div class="p2-sh-hd"><b>练 功</b><button class="p2-sh-x" data-pclose="1">撤</button></div>'
+      + '<div class="p2-sh-bd">'
+      + '<div class="p2-sqh" id="p2TrainQ">今夜还剩 <b>' + (S.quota || 0) + '</b> 张券</div>'
+      + sBox('p2Q_train', SX.train, '搜人名 / 团体')
+      + '<div class="p2-notice">一张券补他一维，补的是他<b>最弱</b>那项。'
+      + '练得越多下一次越慢；底子薄的能磨成顶班的，磨不到天生那一档。</div>'
+      + '<div class="p2-pick" id="p2TrainList">' + trainListHTML() + '</div>'
+      + '</div>';
+    sheet(h);
+  }
+
+  function trainListHTML() {
+    var q = SX.train, K = ['活', '量', '底', '稳', '火'];
+    var items = roster().filter(function (n) { return hitQ(q, n); }).map(function (n) {
+      var v = dims(n), p = potOf(n), room = potRoom(n);
+      return { n: n, v: v, p: p, room: room, left: sum(p) - sum(v) };
+    });
+    items.sort(function (a, b) {
+      var ra = a.room >= 0 ? 1 : 0, rb = b.room >= 0 ? 1 : 0;
+      if (ra !== rb) return rb - ra;
+      if (a.left !== b.left) return b.left - a.left;
+      return sum(b.v) - sum(a.v);
+    });
+    if (!items.length) return '<div class="p2-notice">没找到这个人。</div>';
+    var h = '';
+    items.forEach(function (it) {
+      var n = it.n, ex = (S.exp && S.exp[n]) || 0;
+      var can = it.room >= 0 && (S.quota || 0) > 0;
+      h += '<div class="p2-pi' + (can ? ' hot' : '') + '">'
+        + '<div class="p2-ava">' + esc(n.charAt(0)) + '</div>'
+        + '<div><div class="p2-mn">' + esc(n)
+        + (D[n].s ? '<span class="tag g">单活</span>' : '') + '</div>'
+        + '<div class="p2-msub">' + (it.room < 0
+          ? '练到顶了'
+          : '还差 <b>' + it.left + '</b> 点 · 历练 ' + ex + '/' + expNeed(n)) + '</div></div>'
+        + (it.room < 0
+          ? '<span class="st dim">满</span>'
+          : '<button class="p2-mini" data-tr="' + esc(n) + '"' + (can ? '' : ' disabled') + '>'
+            + '练「' + K[it.room] + '」</button>')
+        + '</div>';
+    });
+    return h;
+  }
+
+  function paintTrainList() {
+    var b = el('p2TrainList');
+    if (b) b.innerHTML = trainListHTML();
+    var q = el('p2TrainQ');
+    if (q) q.innerHTML = '今夜还剩 <b>' + (S.quota || 0) + '</b> 张券';
+  }
+
   /* ---------- 演员详情 ---------- */
   function showMan(n) {
     var v = dims(n), tr = S.train[n];
@@ -2206,6 +2400,10 @@
       + '说什么看他当下的处境：今晚上台、闲着、被支到外头、听腻了、刚练过、没搭档、账上紧，各说各的。'
       + '你可以<b>再 说 一 句</b>，也可以捧他、损他、问正事。'
       + '连着捧他会飘，连着损他会恼，他都记着。偶尔他还会讲一整段旧事。</div>'
+      + '<div class="p2-rule"><b>十四、找不到人就搜</b>班子页、选人、人市、江湖榜上面都有一格搜索。'
+      + '打一个字就能筛：<b>名字 / 团体 / 他搭过的人</b>都认。'
+      + '班子页搜索旁边那个<b>「练功」</b>把全班子摆成一排，谁还差几点、券够不够，点一下就练——不用再翻名单找人了。'
+      + '人市搜的是<b>整条街</b>，不限于摆出来的那六个。</div>'
       + '<div class="p2-rule" style="color:#6f6152">欠到 −2000 洋就关张，园子从摆地重来，收藏和杵一分不动。</div>'
       + '</div>');
   }
@@ -2263,6 +2461,20 @@
   }
 
   /* ---------- 事件（全部委托） ---------- */
+  /* 搜索：边打边筛，只重画名单那一段，输入框不重建 */
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t || !t.dataset || !t.dataset.sq) return;
+    var v = t.value.trim();
+    var px = t.parentNode ? t.parentNode.querySelector('.p2-sx') : null;
+    if (px) px.classList.toggle('hide', !t.value);
+    if (t.id === 'p2Q_troupe') { SX.troupe = v; paintTroupeLists(); }
+    else if (t.id === 'p2Q_pick') { SX.pick = v; paintPickList(); }
+    else if (t.id === 'p2Q_market') { SX.market = v; paintMarketList(); }
+    else if (t.id === 'p2Q_board') { SX.board = v; paintBoardList(); }
+    else if (t.id === 'p2Q_train') { SX.train = v; paintTrainList(); }
+  });
+
   document.addEventListener('click', function (e) {
     var t = e.target;
     if (!t || !t.closest) return;
@@ -2318,7 +2530,33 @@
     }
     if (t.id === 'p2Plaque') { doPlaque(); return; }
     if (t.id === 'p2Market') { showMarket(); return; }
-    if (t.id === 'p2Reroll') { rollMarket(true); showMarket(); return; }
+    if (t.id === 'p2Train') { showTrain(); return; }
+
+    /* 清空搜索 */
+    var scl = t.closest('[data-sclear]');
+    if (scl) {
+      var sid = scl.dataset.sclear, sin = el(sid);
+      if (sin) sin.value = '';
+      if (sid === 'p2Q_troupe') { SX.troupe = ''; paintTroupeLists(); }
+      else if (sid === 'p2Q_pick') { SX.pick = ''; paintPickList(); }
+      else if (sid === 'p2Q_market') { SX.market = ''; paintMarketList(); }
+      else if (sid === 'p2Q_board') { SX.board = ''; paintBoardList(); }
+      else if (sid === 'p2Q_train') { SX.train = ''; paintTrainList(); }
+      var sb = scl.classList;
+      if (sb && sb.contains('p2-sx')) sb.add('hide');
+      return;
+    }
+
+    /* 练功面板里的一键练 */
+    var trb = t.closest('[data-tr]');
+    if (trb) {
+      if (trb.disabled) return;
+      var trn = trb.dataset.tr;
+      if (trainOne(trn)) { toast(trn + ' 补一维'); paintTrainList(); render(); }
+      else toast('券不够，或者他练到顶了');
+      return;
+    }
+    if (t.id === 'p2Reroll') { rollMarket(true); paintMarketList(); return; }
     if (t.id === 'p2Broke') { reset(true); return; }
 
     var tr = t.closest('[data-train]');

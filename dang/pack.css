@@ -807,3 +807,18 @@ body.zzz *,body.zzz *::before,body.zzz *::after{animation-play-state:paused!impo
 .dvLink em { display: inline-block; margin-right: 4px; padding: 0 4px; border: 1px solid #c9a24a;
   border-radius: 3px; font-style: normal; font-size: 9.5px; color: #8a5a1a; background: #fbf3dd; }
 .dvLink.gm { background: #fdf8ea; border-color: #c9a24a; border-style: solid; }
+
+/* 换卡台那一格搜索：跟图鉴同一种，放在台口 */
+.swSearch { margin: 0 0 8px; }
+.swSearch input {
+  width: 100%; height: 34px;
+  padding: 0 12px;
+  border-radius: 17px;
+  border: 1px solid #d9c9a8;
+  background: #fffdf5;
+  color: #3a2a16;
+  font: 12px/1 var(--kai, serif);
+  outline: none; -webkit-appearance: none;
+}
+.swSearch input::placeholder { color: #a89a80; }
+.swSearch input:focus { border-color: #b98e4c; background: #fff; }

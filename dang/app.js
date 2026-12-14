@@ -12,7 +12,7 @@
 */
 (function () {
   'use strict';
-  window.__APP_VER = '26';
+  window.__APP_VER = '27';
   var $ = function (s) { return document.querySelector(s); };
   var main = $('#main');
   var LS = 'DANG_HJ_V3';
@@ -1321,6 +1321,7 @@
     var h = '<p class="hint">换卡台是全服的：<b>你握着这一边，他握着那一边</b>，谁点一下「换」，两人同时合璧。'
       + '找不到人，就用下面的<b>交换码</b>手抄互换。谁的单不想看，点那单的<b>拉黑</b>，以后就不再显示了。</p>';
     h += '<div class="sec"><h2>台上挂着的</h2><span id="swapCnt">—</span></div>'
+      + '<div class="swSearch"><input id="swapQ" placeholder="搜卡名 / 搭档名 / 挂单的人"></div>'
       + '<div class="plist" id="boardList"><div class="empty">读取中…</div></div>'
       + '<div class="row" style="margin:12px 0"><button class="btn ghost" id="refreshBoard">刷新</button></div>';
     h += '<div class="sec"><h2>我的挂单</h2><span id="myCnt">—</span></div>'
@@ -1330,6 +1331,12 @@
       + '<button class="btn" id="useCode" style="margin-top:8px">用这个码换</button>';
     main.innerHTML = h;
     $('#refreshBoard').addEventListener('click', loadBoard);
+    $('#swapQ').value = swapQ;
+    $('#swapQ').addEventListener('input', function (e) {
+      swapQ = e.target.value;
+      if (!DANG_CLOUD.isOn()) return;
+      paintBoard();
+    });
     $('#useCode').addEventListener('click', function () {
       var v = $('#codeIn').value;
       var p = parseCode(v);
@@ -1339,8 +1346,65 @@
     loadBoard(); loadMine();
   }
 
+  var swapAll = [], swapHid = 0, swapQ = '';
+  function swapRow(x) {
+    var c = BYID[x.cid]; if (!c) return '';
+    var mine = halfSideOf(x.cid);
+    var can = mine && mine !== x.side;
+    return '<div class="pitem">'
+      + '<div class="mini">' + (PHOTOS[c.a.p || c.a.n] ? '<img src="' + PHOTOS[c.a.p || c.a.n] + '" alt="">' : '<div class="mt-ch">' + esc(c.a.n.slice(0, 1)) + '</div>') + '</div>'
+      + '<div class="pf"><b>' + esc(cardLabel(c)) + '</b>'
+      + '<span>' + esc(x.nick || '某人') + ' 挂着 ' + sideLabel(c, x.side) + '</span></div>'
+      + '<div class="pbtns">'
+      + '<button class="btn" data-take="' + x.id + '|' + x.cid + '|' + x.side + '"' + (can ? '' : ' disabled') + '>'
+      + (can ? '换' : '缺另一面') + '</button>'
+      + '<button class="btn ghost pblk" data-blk="' + esc(x.uid || '') + '" data-bn="' + esc(x.nick || '') + '">拉黑</button>'
+      + '</div>'
+      + '</div>';
+  }
+  function paintBoard() {
+    var el = $('#boardList');
+    if (!el) return;
+    var q = swapQ.trim().toLowerCase();
+    var arr = !q ? swapAll : swapAll.filter(function (x) {
+      var c = BYID[x.cid]; if (!c) return false;
+      var str = (cardLabel(c) + ' ' + (c.a.n || '') + ' ' + (c.b ? c.b.n : '') + ' ' + (x.nick || '')).toLowerCase();
+      return str.indexOf(q) >= 0;
+    });
+    var cnt = $('#swapCnt');
+    if (cnt) cnt.textContent = arr.length + ' 单' + (q ? ' · 搜「' + swapQ.trim() + '」' : '')
+      + (swapHid > 0 ? ' · 隐藏 ' + swapHid : '');
+    if (!arr.length) {
+      el.innerHTML = q
+        ? '<div class="empty">台上没有这一张<br>换个字，或者自己去挂一单</div>'
+        : '<div class="empty">台上没人<br>你先挂一单</div>';
+      return;
+    }
+    el.innerHTML = arr.map(swapRow).join('');
+    el.querySelectorAll('[data-take]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var p = b.dataset.take.split('|');
+        takeTrade(p[0], p[1], p[2]);
+      });
+    });
+    el.querySelectorAll('[data-blk]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var u = b.dataset.blk;
+        if (!u) { toast('这一单没有留下身份，拉黑不了'); return; }
+        sheet('<h3>拉黑</h3><div class="sub">' + esc(b.dataset.bn || '这个人') + '</div>'
+          + '<p>拉黑之后，换卡台上不再显示他的单，他也看不到你的单；两个方向都不配对。'
+          + '随时可以在「更多 → 黑名单」里放回来。</p>'
+          + '<button class="btn" id="blkOk">拉黑</button>'
+          + '<button class="btn ghost" onclick="__close()">算了</button>');
+        $('#blkOk').addEventListener('click', function () {
+          closeSheet(); blockUid(u, b.dataset.bn);
+        });
+      });
+    });
+  }
   function loadBoard() {
     var el = $('#boardList');
+    if (!el) return;
     if (!DANG_CLOUD.isOn()) {
       el.innerHTML = '<div class="empty">云端没连上<br>先把交换码抄给对面吧</div>';
       $('#swapCnt').textContent = '离线';
@@ -1349,48 +1413,9 @@
     DANG_CLOUD.board().then(function (r) {
       if (!r || !r.ok) { el.innerHTML = '<div class="empty">读不到台上</div>'; return; }
       var all = r.open || [];
-      var arr = all.filter(function (x) { return !isBlocked(x.uid); });
-      var hid = all.length - arr.length;
-      $('#swapCnt').textContent = arr.length + ' 单' + (hid > 0 ? ' · 隐藏 ' + hid : '');
-      if (!arr.length) {
-        el.innerHTML = '<div class="empty">台上没人<br>你先挂一单</div>';
-        return;
-      }
-      el.innerHTML = arr.map(function (x) {
-        var c = BYID[x.cid]; if (!c) return '';
-        var mine = halfSideOf(x.cid);
-        var can = mine && mine !== x.side;
-        return '<div class="pitem">'
-          + '<div class="mini">' + (PHOTOS[c.a.p || c.a.n] ? '<img src="' + PHOTOS[c.a.p || c.a.n] + '" alt="">' : '<div class="mt-ch">' + esc(c.a.n.slice(0, 1)) + '</div>') + '</div>'
-          + '<div class="pf"><b>' + esc(cardLabel(c)) + '</b>'
-          + '<span>' + esc(x.nick || '某人') + ' 挂着 ' + sideLabel(c, x.side) + '</span></div>'
-          + '<div class="pbtns">'
-          + '<button class="btn" data-take="' + x.id + '|' + x.cid + '|' + x.side + '"' + (can ? '' : ' disabled') + '>'
-          + (can ? '换' : '缺另一面') + '</button>'
-          + '<button class="btn ghost pblk" data-blk="' + esc(x.uid || '') + '" data-bn="' + esc(x.nick || '') + '">拉黑</button>'
-          + '</div>'
-          + '</div>';
-      }).join('');
-      el.querySelectorAll('[data-take]').forEach(function (b) {
-        b.addEventListener('click', function () {
-          var p = b.dataset.take.split('|');
-          takeTrade(p[0], p[1], p[2]);
-        });
-      });
-      el.querySelectorAll('[data-blk]').forEach(function (b) {
-        b.addEventListener('click', function () {
-          var u = b.dataset.blk;
-          if (!u) { toast('这一单没有留下身份，拉黑不了'); return; }
-          sheet('<h3>拉黑</h3><div class="sub">' + esc(b.dataset.bn || '这个人') + '</div>'
-            + '<p>拉黑之后，换卡台上不再显示他的单，他也看不到你的单；两个方向都不配对。'
-            + '随时可以在「更多 → 黑名单」里放回来。</p>'
-            + '<button class="btn" id="blkOk">拉黑</button>'
-            + '<button class="btn ghost" onclick="__close()">算了</button>');
-          $('#blkOk').addEventListener('click', function () {
-            closeSheet(); blockUid(u, b.dataset.bn);
-          });
-        });
-      });
+      swapAll = all.filter(function (x) { return !isBlocked(x.uid); });
+      swapHid = all.length - swapAll.length;
+      paintBoard();
     });
   }
   function loadMine() {
@@ -2266,10 +2291,20 @@
       + '　搭档整卡 <b>' + pGot + '</b> / ' + PAIRS.length;
 
     var h = '';
+    if (q) {
+      var allHit = 0;
+      groups.forEach(function (g) {
+        allHit += GROUPS[g[0]].filter(function (c) {
+          return (c.a.n + (c.b ? c.b.n : '') + (c.a.g || '') + (c.d || '') + c.i)
+            .toLowerCase().indexOf(q.toLowerCase()) >= 0;
+        }).length;
+      });
+      h += '<div class="grpTitle">搜「' + esc(q) + '」· 共 ' + allHit + ' 张</div>';
+    }
     groups.forEach(function (g) {
       var arr = GROUPS[g[0]].filter(function (c) {
         if (!q) return true;
-        var s = (c.a.n + (c.b ? c.b.n : '') + (c.a.g || '') + (c.d || '')).toLowerCase();
+        var s = (c.a.n + (c.b ? c.b.n : '') + (c.a.g || '') + (c.d || '') + c.i).toLowerCase();
         return s.indexOf(q.toLowerCase()) >= 0;
       });
       if (!arr.length) return;

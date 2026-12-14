@@ -1439,3 +1439,62 @@
   color: #ded0b4; font: 400 12px/1.8 var(--song, serif);
 }
 .detTalk.pop { animation: p2tkIn .3s ease; }
+
+/* ---------- 搜 人：名单一长就得能找 ---------- */
+.p2-tools { display: flex; gap: 8px; align-items: stretch; margin: 10px 0 6px; }
+.p2-tools .p2-srch { flex: 1; min-width: 0; }
+.p2-tool {
+  flex: none; padding: 0 12px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border-radius: 10px; border: 1px solid #cbb894;
+  background: linear-gradient(180deg, #f9f2df, #ecdfc2);
+  color: #6a4a12;
+  font: 800 11.5px/1.25 var(--kai, serif); letter-spacing: 1px;
+  cursor: pointer; white-space: nowrap;
+}
+.p2-tool i { font-style: normal; font-weight: 400; font-size: 9px; color: #8a7350; letter-spacing: 0; }
+.p2-tool:active { filter: brightness(.96); }
+
+.p2-srch { position: relative; display: flex; align-items: center; }
+.p2-srch input {
+  width: 100%; height: 34px;
+  padding: 0 36px 0 32px;
+  border-radius: 10px;
+  border: 1px solid #d9c9a8;
+  background: #fffdf5;
+  color: #3a2a16;
+  font: 400 12.5px/1 var(--song, serif);
+  outline: none; -webkit-appearance: none;
+}
+.p2-srch input::placeholder { color: #a89a80; }
+.p2-srch input:focus { border-color: #b98e4c; background: #fff; }
+.p2-srch::before {
+  content: '找';
+  position: absolute; left: 11px;
+  font: 700 10px/1 var(--kai, serif); color: #b09a72;
+  pointer-events: none;
+}
+.p2-sx {
+  position: absolute; right: 6px;
+  height: 22px; padding: 0 7px;
+  border-radius: 11px; border: 1px solid #ded0b2;
+  background: #f4ead2; color: #8a7350;
+  font: 700 10px/1 var(--kai, serif); cursor: pointer;
+}
+.p2-sx.hide { display: none; }
+.p2-sqh { margin: 8px 0 3px; font: 400 11.5px/1.6 var(--song, serif); color: #7d6a4c; }
+.p2-sqh b { color: #6a4a12; }
+.p2-sheet .p2-sqh { color: #9fb0be; }
+.p2-sheet .p2-sqh b { color: #ffd76a; }
+
+/* 深墨弹层里的那一格 */
+.p2-sheet .p2-srch input {
+  border-color: #35434f; background: #0d141b; color: #e6ddc9;
+}
+.p2-sheet .p2-srch input::placeholder { color: #6b7a88; }
+.p2-sheet .p2-srch input:focus { border-color: #b98e4c; background: #101a23; }
+.p2-sheet .p2-srch::before { color: #6b7a88; }
+.p2-sheet .p2-sx { border-color: #35434f; background: #16222c; color: #9fb0be; }
+.p2-sheet .p2-mini:disabled { color: #3d4a56; border-color: #2b3742; background: #10202a; }
+.p2-sheet .p2-mini { border-color: #4a5a68; background: #16222c; color: #e2c07a; }
+.p2-sqh + .p2-cap { margin-top: 10px; }
