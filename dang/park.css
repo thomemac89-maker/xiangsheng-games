@@ -247,6 +247,20 @@
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .p2-psub b { color: #8a5a1a; font-weight: 800; }
+/* 同门：纸面上的一枚小印，别做成彩色徽章 */
+.p2-psub .p2-gm {
+  display: inline-block; margin-left: 4px; padding: 0 4px;
+  border: 1px solid #c9a24a; border-radius: 3px;
+  font: 400 9.5px/1.5 var(--song, serif); letter-spacing: .06em;
+  color: #8a5a1a; background: #fbf3dd; transform: translateY(-1px);
+}
+.p2-gms { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.p2-gms span {
+  padding: 2px 7px; border-radius: 11px;
+  background: #fbf6e8; border: 1px solid #ddd0b2;
+  font: 400 11px/1.5 var(--song, serif); color: #5d4b2f;
+}
+.p2-gms i { font: 400 11px/1.6 var(--song, serif); color: #9a8a70; font-style: normal; align-self: center; }
 .p2-psub .warn { color: #9e2b20; font-weight: 800; }
 .p2-empty-t { font: 400 12.5px/1.5 var(--song, serif); color: #a2947a; }
 .p2-plate.key .p2-empty-t { color: #9a7c4a; }
@@ -644,6 +658,10 @@
 /* 弹层里沿用班子的名字/副题，但换成亮色 */
 .p2-sheet .p2-mn { color: #f0dfb4; font-size: 14.5px; }
 .p2-sheet .p2-msub { color: #93a1ae; }
+.p2-sheet .p2-gms span {
+  background: #ffffff0d; border-color: #b98e4c66; color: #e2d4b6;
+}
+.p2-sheet .p2-gms i { color: #8f9fae; }
 .p2-sheet .p2-msub b { color: #ffd76a; }
 
 /* 弹层里的浅纸小按钮不出现，改深底金边 */

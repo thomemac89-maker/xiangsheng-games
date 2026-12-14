@@ -12,7 +12,7 @@
 */
 (function () {
   'use strict';
-  window.__APP_VER = '20';
+  window.__APP_VER = '21';
   var $ = function (s) { return document.querySelector(s); };
   var main = $('#main');
   var LS = 'DANG_HJ_V3';
@@ -77,6 +77,25 @@
   var PAIRS = GROUPS.pair;
   var PAIR_IDX = {};
   PAIRS.forEach(function (c, i) { PAIR_IDX[c.i] = i; });
+
+  /* 门派索引：同一班社 / 家族 / 院团出来的算同门。
+     只收有搭档卡的人——点进去得有卡可看。
+     惰性建：app.js 先于 park-data.js 加载，顶层拿不到 PARK_DATA。 */
+  var GUILD = null, P_FIRST = {};
+  function ensureGuild() {
+    if (GUILD) return GUILD;
+    GUILD = {};
+    var P = window.PARK_DATA; if (!P) return GUILD;
+    PAIRS.forEach(function (c) {
+      [c.a.n, c.b.n].forEach(function (n) {
+        if (!P_FIRST[n]) P_FIRST[n] = c.i;
+        var k = P[n] && P[n].k; if (!k) return;
+        if (!GUILD[k]) GUILD[k] = [];
+        if (GUILD[k].indexOf(n) < 0) GUILD[k].push(n);
+      });
+    });
+    return GUILD;
+  }
 
   /* 卡包配色：旧站 PACKS 的 c1/c2 走法，这里按序轮排 */
   var TONES = [
@@ -2165,14 +2184,14 @@
   setTimeout(payMaybe, 3 * 60 * 1000);
 
   /* ---------- 公告 ---------- */
-  var ANN_KEY = 'ann-v15';
+  var ANN_KEY = 'ann-v21';
   function showAnn(manual) {
     var m = $('#mask');
     var allCu = ACHS.reduce(function (s, a) { return s + a.cu; }, 0);
     m.innerHTML = '<div class="dlg ann">'
       + '<button class="x" onclick="__close()">×</button>'
       + '<h3>园 子 重 做 了</h3>'
-      + '<div class="sub">2026-12-14 · v20</div>'
+      + '<div class="sub">2026-12-14 · v21</div>'
       + '<div class="annBody">'
       + '<p><b>一、台上的一对，只能是真搭档。</b>侯宝林配郭启儒、马三立配张庆森 / 王凤山 / 赵佩茹，'
       + '都行；马三立配侯宝林，不行。手上有他的一半，还得有另一半，才排得进戏单——'
@@ -2195,6 +2214,11 @@
       + '<p><b>八、连演有回报了。</b>连着开门，票价一夜涨 2%，十五夜封顶 +30%，回一场就从头来。'
       + '顶栏、结算、账房都写着现在连演几夜。</p>'
       + '<p><b>九、戏单顶上多了一行「现在该干什么」。</b>缺人、该挂匾、该开锣，点那一条就过去了。</p>'
+      + '<p><b>十、同门也算关系了。</b>同一个班社、家族、院团出来的，卡面详情里会列出同门名录，'
+      + '点名字直接跳到那一对；同门两个人同台，默契 <b>+10</b>。但同门不等于能配——'
+      + '上台仍然要有那一对搭档卡，这条没松。</p>'
+      + '<p><b>十一、卡面补了五维与关系排版。</b>以前三块是裸文本挤在一起，现在分行排列、'
+      + '关系那一行能认出是可点的。顺带把两处逗捧对调：裘英俊·高峰 改为裘英俊逗、高峰捧。</p>'
       + '<p>园子里还是两个钱袋：<b>洋</b>只管园子，兑不成<b>杵</b>。摆知、对台还没开。</p>'
       + '<p style="color:#8a7a5e"><b>注意：</b>园子的存档结构整个换了，旧进度会重开一次；'
       + '收藏、半边、杵都不受影响。</p>'
@@ -2296,10 +2320,25 @@
       else if (pc.b.n === me && names.indexOf(pc.a.n) < 0) others.push({ n: pc.a.n, cid: pc.i });
     });
     if (others.length) {
-      h += '<div class="dvLink">同门搭档：' + others.map(function (o) {
+      h += '<div class="dvLink">他还搭过：' + others.map(function (o) {
         return '<a data-pair="' + o.cid + '">' + esc(o.n) + '</a>';
       }).join('') + '<i>一个人能跟搭过的任何一位重配</i></div>';
     }
+    /* 同门：不要求搭过，同一个班社 / 家族 / 院团就算 */
+    var G = ensureGuild(), seenG = {};
+    names.forEach(function (nm) {
+      var gk = P[nm] && P[nm].k;
+      if (!gk || !G[gk] || !G[gk].length || seenG[gk]) return;
+      seenG[gk] = 1;
+      var mates = G[gk].filter(function (x) { return names.indexOf(x) < 0; });
+      if (!mates.length) return;
+      var show = mates.slice(0, 8);
+      h += '<div class="dvLink gm"><em>同门</em>「' + esc(gk) + '」：'
+        + show.map(function (x) {
+          return P_FIRST[x] ? '<a data-pair="' + P_FIRST[x] + '">' + esc(x) + '</a>' : esc(x);
+        }).join('')
+        + (mates.length > show.length ? '<i>另 ' + (mates.length - show.length) + ' 位</i>' : '') + '</div>';
+    });
     return h + '</div>';
   }
 

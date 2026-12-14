@@ -89,6 +89,50 @@ MAN = {
     '钱城': [13, 13, 13, 13, 13],   '隋意': [12, 14, 12, 13, 12],
 }
 
+# ---------- 门派：同一个团体 / 家族出来的，算同门 ----------
+# 只收"确有班社、家族、院团"可指认的；"相声名家""青年演员""明字辈"这类
+# 是行当与辈分，不是团体，一律不进门派——进门派就等于凭空造关系。
+# 顺序即优先级，先命中先归。
+GUILD = [
+    ('德云社',        r'德云社'),
+    ('洪顺曲艺社',    r'洪顺'),
+    ('大逗相声',      r'大逗'),
+    ('谦祥益',        r'谦祥益'),
+    ('大连五声剧场',  r'五声'),
+    ('喜笑会',        r'喜笑会'),
+    ('葫芦相声社',    r'葫芦相声社'),
+    ('听云轩',        r'听云轩'),
+    ('嘻哈包袱铺',    r'嘻哈包袱铺'),
+    ('相声新势力',    r'相声新势力'),
+    ('常氏相声',      r'常氏|小蘑菇'),
+    ('天广乐',        r'天广乐'),
+    ('青曲社',        r'青曲社'),
+    ('众友社',        r'众友'),
+    ('星夜相声会馆',  r'星夜'),
+    ('相声瓦舍',      r'瓦舍'),
+    ('红壶相声社',    r'红壶'),
+    ('齐乐茶社',      r'齐乐茶社'),
+    ('会友曲艺社',    r'会友曲艺社'),
+    ('哈哈笑',        r'哈哈笑'),
+    ('零贰贰艺术团',  r'零贰贰'),
+    ('玲珑塔门市部',  r'玲珑塔'),
+    ('卷街',          r'卷街'),
+    ('侯氏相声',      r'侯氏|侯宝林|侯耀'),
+    ('马氏相声',      r'马氏|马三立|马志明|马大哈'),
+    ('杨氏相声',      r'杨氏|杨少华|杨议|杨光'),
+    ('高氏相声',      r'高氏'),
+    ('冯家门',        r'冯家门'),
+    ('李氏相声',      r'李氏相声'),
+    ('天津相声广播',  r'津派青年·主持|津派相声'),
+]
+
+def guild(name, gtext):
+    t = name + '|' + (gtext or '')
+    for k, pat in GUILD:
+        if re.search(pat, t):
+            return k
+    return ''
+
 PAIR_OF = {}
 for c in cards:
     if c['g'] != 'pair':
@@ -141,6 +185,7 @@ for c in cards:
             out[n] = {
                 'v': dims(n, c['t'], g, d),
                 'g': g,
+                'k': guild(n, g),
                 'p': sorted(set(PAIR_OF.get(n, []))),
                 's': 1 if SINGLE_RE.search(g + d) else 0,
             }
@@ -153,6 +198,7 @@ for c in cards:
         out[n] = {
             'v': dims(n, c['t'], g, d),
             'g': g,
+            'k': guild(n, g),
             'p': sorted(set(PAIR_OF.get(n, []))),
             's': 1 if SINGLE_RE.search(g + d) else 0,
         }
@@ -160,7 +206,8 @@ for c in cards:
 js = ('/* 拾笑园 · 演员档案（由 _gen_park.py 从 cards.js 生成，勿手改）\n'
       '   v = [活, 量, 底, 稳, 火]，活=会使的段子，量=捧得住的量，底=压不压得住场，\n'
       '   稳=出不出错（定发挥下限），火=炸不炸得起来（定发挥上限）。\n'
-      '   p = 跟他有史可依搭过的人；s = 1 表示能一个人使活（单口 / 快板 / 评书）。 */\n'
+      '   p = 跟他有史可依搭过的人；s = 1 表示能一个人使活（单口 / 快板 / 评书）；\n'
+      '   k = 门派（班社 / 家族 / 院团），空串表示没有可指认的门派。 */\n'
       'window.PARK_DATA=' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n')
 io.open('dang/park-data.js', 'w', encoding='utf-8', newline='\n').write(js)
 print('people', len(out), 'bytes', len(js.encode('utf-8')))
@@ -168,4 +215,9 @@ for n in ['侯宝林', '马三立', '郭德纲', '于谦', '岳云鹏', '刘宝�
     o = out.get(n)
     print(n, o['v'] if o else 'MISSING', 'pairs', len(o['p']) if o else 0, 'single', o['s'] if o else '-')
 print('擅单活人数', sum(1 for x in out.values() if x['s']))
+from collections import Counter
+gc = Counter(x['k'] for x in out.values() if x['k'])
+print('有门派人数', sum(gc.values()), '/', len(out))
+for k, v in gc.most_common(30):
+    print('  ', k, v)
 print('多搭档人数', sum(1 for x in out.values() if len(x['p']) > 1), [k for k, x in out.items() if len(x['p']) > 1][:12])

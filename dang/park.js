@@ -270,10 +270,18 @@
 
   function renOf(n) { return (S.cast[n] && S.cast[n].ren) || 0; }
   function faOf(n) { return (S.cast[n] && S.cast[n].fa) || 0; }
+  /* 门派：同一个班社 / 家族 / 院团出来的，算同门。
+     注意同门只加默契、不放开上台资格——"真搭过才上得了台"这条不动。 */
+  function guildOf(n) { return (D[n] && D[n].k) || ''; }
+  function sameGuild(a, b) {
+    var A = guildOf(a), B = guildOf(b);
+    return !!(A && B && A === B);
+  }
+  function guildMate(a, b) { return (a && b && sameGuild(a, b)) ? 10 : 0; }
   function moOf(a, b) {
     if (!a || !b) return 50;
     var k = a < b ? a + '|' + b : b + '|' + a;
-    return clamp((legal(a, b) ? 70 : 20) + (S.mo[k] || 0) * 3, 0, 100);
+    return clamp((legal(a, b) ? 70 : 20) + guildMate(a, b) + (S.mo[k] || 0) * 3, 0, 100);
   }
 
   /* ---------- 五维合成一场 ---------- */
@@ -819,7 +827,9 @@
           who = '<div class="p2-pn">' + esc(dou) + '<span class="s">逗</span>'
             + '<span class="s">·</span>' + esc(peng) + '<span class="s">捧</span></div>';
         }
-        var sub = (sl.b ? '默契 ' + moOf(sl.a, sl.b) + '　' : '') + '底 ' + d.di + '　火 ' + d.bao;
+        var sub = (sl.b ? '默契 ' + moOf(sl.a, sl.b)
+            + (sameGuild(sl.a, sl.b) ? '<span class="p2-gm">同门</span>' : '') + '　' : '')
+          + '底 ' + d.di + '　火 ' + d.bao;
         if (i === 4 && d.bao < 12) sub += '　<span class="warn">火不够，压不住</span>';
         inner = who + '<div class="p2-psub">' + sub + '</div>';
       }
@@ -1687,6 +1697,20 @@
           + '<span class="st' + (ok ? '' : ' dim') + '">' + (ok ? '在手' : '还没集到') + '</span></div>';
       });
       h += '</div>';
+    }
+
+    var gk = guildOf(n);
+    if (gk) {
+      var mates = Object.keys(D).filter(function (x) {
+        return x !== n && guildOf(x) === gk && D[n].p.indexOf(x) < 0;
+      });
+      if (mates.length) {
+        var show = mates.slice(0, 24);
+        h += '<div class="p2-sec-t"><b>同 门</b><span>' + esc(gk) + ' · ' + mates.length + ' 位</span></div>'
+          + '<div class="p2-notice">同门同台，默契 +10。但上台仍要有那一对搭档卡——同门不等于能配。</div>'
+          + '<div class="p2-gms">' + show.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('')
+          + (mates.length > show.length ? '<i>另 ' + (mates.length - show.length) + ' 位</i>' : '') + '</div>';
+      }
     }
     sheet(h + '</div>');
   }
