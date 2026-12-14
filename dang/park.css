@@ -1310,7 +1310,6 @@
   padding: 1px 8px; border-radius: 8px; background: #ffffff10; border: 1px solid #b98e4c55; }
 .p2-mil-t { margin: 0 0 8px; font: 12px/1.95 var(--kai, serif); color: #d9d2c4; text-align: left; }
 .p2-mil-t b { color: #ffd76a; }
-.p2-mil-s { margin: 0; font: 11px/1.75 var(--kai, serif); color: #93a1ae; text-align: left; }
 .p2-mil-n { margin-top: 10px; font: 10px/1.6 var(--kai, serif); color: #7d8b98; text-align: center; }
 
 /* 轻提示：不挡手，不打断 */

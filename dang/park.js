@@ -1364,17 +1364,15 @@
   /* ---------- 破万：累计净利每过一万，提一次 ---------- */
   function showMilestone(m) {
     S.rwSeen = m; persist();
-    sheet('<div class="p2-sh-hd"><b>破 万</b><button class="p2-sh-x" data-pclose="1">撤</button></div>'
+    sheet('<div class="p2-sh-hd"><b>破 万 了</b><button class="p2-sh-x" data-pclose="1">关</button></div>'
       + '<div class="p2-sh-bd">'
       + '<div class="p2-mil"><span>累计净利</span><b>' + num(S.total) + '<i>洋</i></b>'
       + '<em>第 ' + m + ' 个一万</em></div>'
-      + '<p class="p2-mil-t">园子是几个人自己搭的。抽卡、谱系图那两摊，'
-      + '<b>服务器和域名都是另外掏钱买的</b>，往后还得按月续。'
-      + '没钱的捧个人场，有钱的捧个钱场，辛苦辛苦。</p>'
-      + '<p class="p2-mil-s">不赏也一样，台上的卡一张不少，该开的场照开。</p>'
-      + '<button class="p2-go" id="p2MILPay" style="margin-top:12px">赏 一 碗 茶</button>'
-      + '<button class="p2-buy" data-pclose="1" style="width:100%;padding:10px;margin-top:8px">不 了，接 着 开</button>'
-      + '<div class="p2-mil-n">打赏全凭心意 · 不换卡、不换概率、不换稀有度</div>'
+      + '<p class="p2-mil-t">制作不易。<b>之前的抽卡与谱系图，还需另购服务器与域名。</b></p>'
+      + '<p class="p2-mil-t">没钱的捧个人场，有钱的捧个钱场，辛苦辛苦辛苦。</p>'
+      + '<button class="p2-go" id="p2MILPay" style="margin-top:10px">去 打 赏</button>'
+      + '<button class="p2-buy" data-pclose="1" style="width:100%;padding:10px;margin-top:8px">知 道 了</button>'
+      + '<div class="p2-mil-n">不打赏也能玩全部内容 · 不收费、不换卡、不换概率</div>'
       + '</div>');
   }
 
