@@ -1913,6 +1913,33 @@
     }
     h += '</div>';
 
+    /* 下台的人得说两句：最响的那个和最砸的那个，各自开口 */
+    if (window.TALK && r.acts && r.acts.length === 5) {
+      var bw = 0, ww = 0, a1;
+      for (a1 = 1; a1 < 5; a1++) {
+        if (r.acts[a1].t > r.acts[bw].t) bw = a1;
+        if (r.acts[a1].t < r.acts[ww].t) ww = a1;
+      }
+      var whoOf = function (i) {
+        var sl = S.lineup[i];
+        if (!sl) return '';
+        if (!sl.b) return sl.a;
+        return sl.dou === 'b' ? sl.b : sl.a;
+      };
+      var say = [], na = whoOf(bw);
+      if (na) say.push({ n: na, s: r.acts[bw].t >= 4 ? 'nightGood' : 'nightMid' });
+      var nb = whoOf(ww);
+      if (nb && nb !== na) say.push({ n: nb, s: r.acts[ww].t <= 2 ? 'nightBad' : 'nightMid' });
+      if (say.length) {
+        h += '<div class="p2-tkq">';
+        say.forEach(function (x) {
+          h += '<div><b>' + esc(x.n) + '</b><span>'
+            + esc(window.TALK.line(x.n, x.s, ctxOf()).text) + '</span></div>';
+        });
+        h += '</div>';
+      }
+    }
+
     if (r.pressed > 0) {
       h += '<div class="p2-ban"><b>倒二盖了底</b>：倒二比攒底还火，攒底上台接不住，扣了 '
         + r.pressed.toFixed(1) + ' 点发挥。下次把强的往前挪。</div>';
@@ -1987,12 +2014,62 @@
     sheet(h + '</div>');
   }
 
+  /* ---------- 说话 ---------- */
+  /* 他一开口说什么，看的是他现在处在什么境地，不看你想听什么 */
+  function sceneOf(n) {
+    if (S.broke) return 'broked';
+    if (isOut(n)) return 'out';
+    if ((S.sus && S.sus[n]) > 0) return 'sus';
+    if (S.bought && S.bought[n] && S.day <= 2 && !(S.exp && S.exp[n])) return 'bought';
+    var sl = null;
+    for (var i = 0; i < 5; i++) {
+      var x = S.lineup[i];
+      if (x && (x.a === n || x.b === n)) sl = x;
+    }
+    if (sl) return (sl.b && freshOf(sl.a, sl.b) >= 12) ? 'tired' : 'onbill';
+    if (!D[n].p.length) return D[n].s ? 'solo' : 'nopair';
+    if (S.cash < fixedCost()) return 'poor';
+    if (S.sign >= 3000) return 'rich';
+    if (S.day === 1) return 'season';
+    if (potRoom(n) >= 0 && (S.exp[n] || 0) >= expNeed(n) - 1) return 'trained';
+    if (potRoom(n) >= 0 && !(S.exp[n] || 0)) return 'ripe';
+    return 'idle';
+  }
+
+  /* 他嘴里说的数，得是园子当下的数 */
+  function ctxOf() {
+    var h = S.history[0] || {};
+    return {
+      cash: num(S.cash), sign: num(S.sign), day: S.day, season: S.season,
+      streak: S.streak || 0, seat: S.seats,
+      occ: h.occ ? Math.round(h.occ) : 0,
+      lv: LEVELS[levelOf(S.sign)].n
+    };
+  }
+
+  function talkBox(n) {
+    if (!window.TALK) return '';
+    var r = window.TALK.line(n, sceneOf(n), ctxOf());
+    var c = window.TALK.count(n);
+    return '<div class="p2-tk">'
+      + '<div class="p2-tkh"><b>他 说</b><span id="p2TkN">已听 ' + c.of + ' 句</span></div>'
+      + '<div class="p2-tkb" id="p2TkB">' + esc(r.text)
+      + (r.rare ? '<i class="p2-tkr">妙</i>' : '') + '</div>'
+      + '<div class="p2-tka">'
+      + '<button class="main" data-talk="more" data-tk="' + esc(n) + '">再 说 一 句</button>'
+      + '<button data-talk="praise" data-tk="' + esc(n) + '">捧 他</button>'
+      + '<button data-talk="tease" data-tk="' + esc(n) + '">损 他</button>'
+      + '<button data-talk="ask" data-tk="' + esc(n) + '">问 正 事</button>'
+      + '</div></div>';
+  }
+
   /* ---------- 演员详情 ---------- */
   function showMan(n) {
     var v = dims(n), tr = S.train[n];
     var K = ['活', '量', '底', '稳', '火'];
     var h = '<div class="p2-sh-hd"><b>' + esc(n) + '</b><button class="p2-sh-x" data-pclose="1">撤</button></div>'
       + '<div class="p2-sh-bd">';
+    h += talkBox(n);
     h += '<div class="p2-notice">' + esc(D[n].g || '') + '</div>';
     var pot = potOf(n);
     for (var i = 0; i < 5; i++) {
@@ -2125,6 +2202,10 @@
       + '练出来的维越多，下一次越慢（6、8、10、12、14 夜）。'
       + '每个人有自己的天花板——底档往上五格，到不了满值 24。科班的券也一样卡在这个上限。'
       + '底子薄的新人推到台上磨几十夜，能顶班，顶不到天生的头几名。</div>'
+      + '<div class="p2-rule"><b>十三、点人就说话</b>班子页点开任何一个人，他都会开口——'
+      + '说什么看他当下的处境：今晚上台、闲着、被支到外头、听腻了、刚练过、没搭档、账上紧，各说各的。'
+      + '你可以<b>再 说 一 句</b>，也可以捧他、损他、问正事。'
+      + '连着捧他会飘，连着损他会恼，他都记着。偶尔他还会讲一整段旧事。</div>'
       + '<div class="p2-rule" style="color:#6f6152">欠到 −2000 洋就关张，园子从摆地重来，收藏和杵一分不动。</div>'
       + '</div>');
   }
@@ -2216,6 +2297,25 @@
       return;
     }
     if (t.id === 'p2Play') { paintPre(); return; }    if (t.id === 'p2Roll') { play(); return; }
+
+    /* 点他就是跟他说话：再说一句、捧、损、问，都是他开口 */
+    var tk = t.closest('[data-talk]');
+    if (tk) {
+      var tkn = tk.dataset.tk, tkk = tk.dataset.talk;
+      var box = el('p2TkB');
+      if (box && window.TALK) {
+        var tr2 = tkk === 'more'
+          ? window.TALK.line(tkn, sceneOf(tkn), ctxOf())
+          : window.TALK.reply(tkn, tkk, ctxOf());
+        box.innerHTML = esc(tr2.text) + (tr2.rare ? '<i class="p2-tkr">妙</i>' : '');
+        box.classList.remove('pop');
+        void box.offsetWidth;
+        box.classList.add('pop');
+        var cn = el('p2TkN');
+        if (cn) cn.textContent = '已听 ' + window.TALK.count(tkn).of + ' 句';
+      }
+      return;
+    }
     if (t.id === 'p2Plaque') { doPlaque(); return; }
     if (t.id === 'p2Market') { showMarket(); return; }
     if (t.id === 'p2Reroll') { rollMarket(true); showMarket(); return; }

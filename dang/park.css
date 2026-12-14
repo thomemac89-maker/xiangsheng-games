@@ -1356,3 +1356,86 @@
 .p2-todo span { flex: 1; }
 .p2-todo i { font-style: normal; color: #b3a48c; font-size: 16px; line-height: 1; }
 .p2-todo:active { background: #f6edd8; }
+
+/* ---------- 他 说：点开一个人，他就开口 ---------- */
+.p2-tk {
+  margin: 2px 0 12px;
+  padding: 10px 11px 9px;
+  border: 1px solid #ffffff14;
+  border-left: 3px solid var(--gold, #b98e4c);
+  border-radius: 4px 10px 10px 4px;
+  background: linear-gradient(180deg, #ffffff10, #ffffff06);
+}
+.p2-tkh {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 6px;
+}
+.p2-tkh b {
+  font: 800 10px/1 var(--kai, serif); letter-spacing: 3px; color: #b98e4c;
+}
+.p2-tkh span { font-size: 10px; color: #7f8c99; letter-spacing: .5px; }
+.p2-tkb {
+  position: relative;
+  max-height: 42vh;
+  overflow-y: auto;
+  color: #f4e8cf;
+  font: 400 13px/1.95 var(--song, serif);
+  word-break: break-word;
+}
+.p2-tkb::-webkit-scrollbar { width: 3px; }
+.p2-tkb::-webkit-scrollbar-thumb { background: #b98e4c55; border-radius: 3px; }
+.p2-tkb.pop { animation: p2tkIn .34s ease; }
+@keyframes p2tkIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.p2-tkr {
+  font-style: normal;
+  margin-left: 6px; padding: 1px 4px;
+  border: 1px solid #b98e4c; border-radius: 3px;
+  color: #ffd76a; font-size: 9px; letter-spacing: 1px;
+  vertical-align: 2px;
+}
+.p2-tka {
+  display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px;
+  margin-top: 9px;
+}
+.p2-tka button {
+  grid-column: span 1;
+  padding: 7px 4px;
+  border: 1px solid #ffffff1f; border-radius: 8px;
+  background: #ffffff0a; color: #cbd5df;
+  font: 600 11.5px/1 var(--kai, serif); letter-spacing: .5px;
+  cursor: pointer;
+}
+.p2-tka button.main {
+  grid-column: span 3;
+  border-color: #b98e4c88;
+  background: linear-gradient(180deg, #ffd76a1f, #b98e4c14);
+  color: #ffd76a;
+  letter-spacing: 2px;
+}
+.p2-tka button:active { background: #ffffff1a; }
+
+/* 结算页：下台的人说两句 */
+.p2-tkq { margin: 12px 0 4px; display: grid; gap: 8px; }
+.p2-tkq > div {
+  padding: 9px 11px;
+  border-left: 2px solid #b98e4c66;
+  border-radius: 0 8px 8px 0;
+  background: #ffffff08;
+}
+.p2-tkq b {
+  display: block; margin-bottom: 3px;
+  font: 700 11px/1 var(--kai, serif); letter-spacing: 1px; color: #e2c07a;
+}
+.p2-tkq span { color: #d7c6a4; font: 400 12px/1.8 var(--song, serif); }
+
+/* 收藏页卡牌下的一句话 */
+.detTalk {
+  margin: 10px 0 0; padding: 9px 11px;
+  border-left: 2px solid #b98e4c66; border-radius: 0 8px 8px 0;
+  background: #ffffff0d;
+  color: #ded0b4; font: 400 12px/1.8 var(--song, serif);
+}
+.detTalk.pop { animation: p2tkIn .3s ease; }

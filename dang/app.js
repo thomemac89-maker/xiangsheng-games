@@ -12,7 +12,7 @@
 */
 (function () {
   'use strict';
-  window.__APP_VER = '25';
+  window.__APP_VER = '26';
   var $ = function (s) { return document.querySelector(s); };
   var main = $('#main');
   var LS = 'DANG_HJ_V3';
@@ -2383,6 +2383,10 @@
       html += '<div class="sub">' + (c.g === 'work' ? '段子' : '人物') + ' · ' + esc(c.a.m || '') + '</div>'
         + '<div class="stage">' + fullWrap(c) + '</div>'
         + (c.g === 'actor' ? dimsHTML(c) : '');
+      if (c.g === 'actor' && window.TALK) {
+        html += '<div class="detTalk" id="detTalk">' + esc(window.TALK.line(c.a.n, 'card').text) + '</div>'
+          + '<button class="btn ghost" data-say="' + esc(c.a.n) + '" style="margin-top:8px">再 说 一 句</button>';
+      }
     }
     html += '<div class="detWm">' + WM + '</div>'
       + '<button class="btn ghost" onclick="__close()">关上</button></div>';
@@ -2392,6 +2396,20 @@
   }
 
   function showCard(cid) { cardDetail(cid, null); }
+
+  /* 卡牌详情里也能跟他搭话：点一下，他换一句 */
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('[data-say]') : null;
+    if (!b) return;
+    e.preventDefault();
+    var box = document.getElementById('detTalk');
+    if (box && window.TALK) {
+      box.textContent = window.TALK.line(b.getAttribute('data-say'), 'card').text;
+      box.classList.remove('pop');
+      void box.offsetWidth;
+      box.classList.add('pop');
+    }
+  });
 
   /* 同门搭档：点一下看那一对 */
   document.addEventListener('click', function (e) {
