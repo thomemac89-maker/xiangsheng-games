@@ -822,3 +822,9 @@ body.zzz *,body.zzz *::before,body.zzz *::after{animation-play-state:paused!impo
 }
 .swSearch input::placeholder { color: #a89a80; }
 .swSearch input:focus { border-color: #b98e4c; background: #fff; }
+
+/* 藏着的成就：触发前只有一行虚线，写明"触发了才知道" */
+.arow.hide{background:#f4efe3;border-style:dashed;border-color:#cfc3a8;opacity:.9}
+.arow.hide .ai{background:#eae2d0;border-color:#d6cbb3;color:#a2947a}
+.arow.hide .at b{color:#8a7c62;letter-spacing:2px}
+.arow.hide .ab .pr{color:#a2947a}

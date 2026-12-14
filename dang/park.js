@@ -30,7 +30,12 @@
   var WAGE = 44, START_CASH = 3000, CAP = 24;
   /* 连演：一夜不落地开门，票价往上走。断一晚归零——这是"天天开锣"的唯一硬回报 */
   var STREAK_STEP = 0.02, STREAK_MAX = 15;
-  var ENCORE_FEE = 30;      /* 返场另付的钱 */
+  /* 返场：台下送花篮，一对 100 洋。园子只抽三成台费，七成归演员——
+     演员那份不是咱的，不进账，只记个名目。 */
+  var BASKET = 100, BASKET_CUT = 0.30;
+  /* 倒二压底：比的不是五维相加，是两场真能落下来的发挥。
+     倒二得比攒底高出这一成（隐藏的乘法），才算真压住；高出多少，罚多少。 */
+  var PRESS_K = 1.10, PRESS_SCALE = 45, PRESS_CAP = 10;
   var BROKE_LINE = -2000;   /* 欠到这个数就关张 */
   var STREET_N = 7;         /* 真人不够时，用几家虚拟同行补位（只影响展示，客流按全服算） */
   var DEF_NAME = '笑林园';   /* 默认园子名，玩家可改 */
@@ -269,6 +274,10 @@
     }
     var rest = chosen.slice(2), i;
     var arr = [opener, rest[0] || null, rest[1] || null, chosen[1] || null, chosen[0] || null];
+    /* 一键排也别自己踩雷：倒二真比攒底响，两场对调（比的是真发挥，不是五维和） */
+    if (arr[3] && arr[4] && actMid(arr[4]) > actMid(arr[3]) * PRESS_K) {
+      var swp = arr[3]; arr[3] = arr[4]; arr[4] = swp;
+    }
 
     var mk = function (c) {
       if (!c) return null;
@@ -413,6 +422,7 @@
       mix: [32, 6, 2], quota: 0, guide: 0, broke: 0, market: null,
       streak: 0, bestStreak: 0, poach: 0, news: 0,
       out: {}, sus: {}, ride: 0, kept: 0,
+      st: {},
       history: []
     };
   }
@@ -429,6 +439,7 @@
     if (!S.exp) S.exp = {};
     if (!S.out) S.out = {};
     if (!S.sus) S.sus = {};
+    if (!S.st) S.st = {};
     if (typeof S.ride !== 'number') S.ride = 0;
     if (typeof S.kept !== 'number') S.kept = 0;
     if (typeof S.quota !== 'number') S.quota = 0;
@@ -467,6 +478,11 @@
     return [a, b, s - a - b];
   }
   function persist() { if (window.__qa && window.__qa.save) { stash(); window.__qa.save(); } }
+  /* 成就用的计数：只记"发生过什么"，不参与算钱。存在 S.st 里，跟着存档走。 */
+  function stat(k, n) {
+    if (!S.st) S.st = {};
+    S.st[k] = (S.st[k] || 0) + (n === undefined ? 1 : n);
+  }
 
   /* ---------- 地盘：一个园子可以开几块地 ---------- */
   var VF = ['level', 'sign', 'seats', 'up', 'lineup', 'mix', 'streak', 'bestStreak', 'fresh'];
@@ -585,6 +601,7 @@
     S.cur = -1;
     useSpot(k);
     autoLineup();
+    stat('landBuy');
     toast('「' + nm + '」开张了');
     render();
     pushStreet(null);
@@ -605,6 +622,7 @@
     if (target < 0) target = 0;
     S.cur = -1;
     useSpot(target);
+    stat('landSell');
     toast('卖了 ' + num(back) + ' 洋');
     render();
     pushStreet(null);
@@ -675,6 +693,7 @@
     C.parkLandClaim(b.id).then(function (d) {
       if (!d || !d.ok) { pullLand(); return; }
       LAND.box = (LAND.box || []).filter(function (x) { return x.id !== b.id; });
+      stat('landGot');
       landAdd(d.spot, d.title, d.price);
       toast('「' + (d.title || '一块地') + '」到手了，班子自己配');
       /* 信箱里可能不止一块：接完这块接着接下一块 */
@@ -703,6 +722,7 @@
       if (t < 0) t = 0;
       S.cur = -1;
       useSpot(t);
+      stat('landList');
       toast('「' + nm + '」挂到市上了');
       render();
       pushStreet(null);
@@ -740,6 +760,7 @@
         toast(d && d.code === 'stale' ? '这个价已经处理过了' : '没应成');
         pullLand(); return;
       }
+      stat('landDeal');
       toast('应了 ' + (d.nick || '同行') + ' 的 ' + num(d.price) + ' 洋，等他来付');
       pullLand();
     });
@@ -998,15 +1019,33 @@
     return t;
   }
 
-  /* 倒二盖底：倒二比攒底还火，攒底上台接不住，发挥要挨这一刀。
-     实演（runNight）和赔率（betChance）必须共用这一处，
-     v18 之前赔率没算它，公布的命中率虚高十几点——所以老觉得押不中。 */
-  function pressedOf() {
-    if (!S.lineup[3] || !S.lineup[4]) return 0;
-    var d2 = pairDims(S.lineup[3]), dc = pairDims(S.lineup[4]);
-    if (!d2 || !dc) return 0;
-    return Math.max(0, (d2.sum - dc.sum) / 3);
+  /* 倒二压底：倒二真比攒底还火，攒底上台接不住，发挥要挨这一刀。
+     比的是两场"落在中间的那个发挥"的倍数（隐藏的乘法），不是五维相加——
+     有人活量高、有人底火高，相加比出来的是谁门类全，不是谁更响。
+     倒二得高过攒底 PRESS_K 成才算压住，高得越多罚得越重。
+     实演（runNight）和赔率（betChance）必须共用这一处。 */
+  function actMid(sl) {
+    if (!sl || !D[sl.a]) return 0;
+    var d = pairDims(sl), bonus = bonusOf(sl);
+    var lo = 6 + d.wen * 2.0 + bonus;
+    var hi = Math.max(lo + 10, 20 + d.bao * 3.4 + bonus);
+    var mid = (lo + hi) / 2;
+    if (!sl.b && !sl.c) mid *= (D[sl.a].s ? 1.02 : 0.90);
+    if (sl.c) mid *= 1.05;
+    return mid * freshMul(sl);
   }
+  function pressOf() {
+    if (!S.lineup[3] || !S.lineup[4]) return { pen: 0, ratio: 1, hot: 0 };
+    var e2 = actMid(S.lineup[3]), ec = actMid(S.lineup[4]);
+    if (!e2 || !ec) return { pen: 0, ratio: 1, hot: 0 };
+    var ratio = e2 / ec;
+    var hot = ratio / PRESS_K;
+    return {
+      pen: hot > 1 ? Math.min(PRESS_CAP, (hot - 1) * PRESS_SCALE) : 0,
+      ratio: ratio, hot: hot
+    };
+  }
+  function pressedOf() { return pressOf().pen; }
 
   /* 这个攒底今晚能落到哪个区间（含倒二的那一刀） */
   function rangeOf() {
@@ -1064,6 +1103,29 @@
   }
 
   /* ---------- 一晚 ---------- */
+  /* 返场：攒底到了山崩地以上，台下不走，往台上送花篮。
+     一对一百洋，园子抽三成，七成当场分给演员（那份不进咱的账）。
+     唱得越响、名气越大，越可能一次上来好几对。 */
+  function encoreOf(t) {
+    if (t < 5) return null;
+    var p = 1;
+    if (t >= 6) {
+      if (Math.random() < 0.22) p++;
+      if (t >= 7 && Math.random() < 0.07) p++;
+    }
+    var s5 = S.lineup[4], fam = 0, cnt = 0;
+    [s5.a, s5.b, s5.c].forEach(function (n) {
+      if (!n) return; fam += fameOf(n); cnt++;
+    });
+    fam = cnt ? fam / cnt : 0;
+    /* 名气六级的人压场，多一篮的机会三成上下 */
+    if (fam && Math.random() < 0.05 * fam) p++;
+    p = Math.min(5, p);
+    var total = p * BASKET;
+    var mine = Math.round(total * BASKET_CUT);
+    return { pairs: p, total: total, mine: mine, theirs: total - mine };
+  }
+
   function runNight() {
     var pre = seatCalc(crowd().got, S.mix);
     var gate = S.seats * 0.15;
@@ -1101,10 +1163,10 @@
         acts[k].t = tierOf(v3); acts[k].v = v3; acts[k].gv = 1;
       });
     }
-    /* 倒二不能盖攒底 */
-    var pressed = pressedOf();
-    if (pressed > 0) {
-      var v2 = Math.max(1, acts[4].v - pressed);
+    /* 倒二不能压攒底 */
+    var press = pressOf();
+    if (press.pen > 0) {
+      var v2 = Math.max(1, acts[4].v - press.pen);
       acts[4].t = tierOf(v2); acts[4].v = v2;
     }
 
@@ -1112,11 +1174,11 @@
     var others = (COEF[acts[0].t] + COEF[acts[1].t] + COEF[acts[2].t] + COEF[acts[3].t]) / 4;
     var whole = (bot * 0.6 + others * 0.4) * (1 + 0.04 * (S.up.back || 0));
     if (g3 >= 2) whole *= G3_WHOLE;
-    var encore = acts[4].t >= 6 ? 0.12 : 0;
-    var real = pre.gross * (whole + encore);
-    /* 返场不是白来的：另付一份钱，攒底明天嗓子是哑的 */
-    var encFee = encore ? ENCORE_FEE : 0;
-    var net = real - WAGE * 5 - fixedCost() - pre.openCost - encFee;
+    /* 返场花篮：不进票房，是台下另给的；园子只落自己那三成 */
+    var enc = encoreOf(acts[4].t);
+    var real = pre.gross * whole;
+    var net = real + (enc ? enc.mine : 0)
+      - WAGE * 5 - fixedCost() - pre.openCost;
 
     var bet = null;
     if (G.bet) {
@@ -1133,15 +1195,46 @@
     var signGain = 0.35 * pre.occ * (1 - S.sign / 3500) * faceMul;
 
     return {
-      back: false, occ: pre.occ, gate: gate, acts: acts, whole: whole, encore: encore,
+      back: false, occ: pre.occ, gate: gate, acts: acts, whole: whole, encore: !!enc, enc: enc,
       gross: pre.gross, real: real, wage: WAGE * 5, fixed: fixedCost(), openCost: pre.openCost,
-      encFee: encFee,
-      net: net + (bet ? bet.delta : 0), pressed: pressed, bet: bet, g3: g3,
+      net: net + (bet ? bet.delta : 0), pressed: press.pen, press: press, bet: bet, g3: g3,
       signGain: signGain, occ_u: pre.u
     };
   }
 
+  /* 一晚过后记一笔：成就读的都是这里，不另算一套。 */
+  function noteNight(r) {
+    if (r.back) { stat('back'); return; }
+    stat('win');
+    var net = Math.round(r.net || 0);
+    if (net > (S.st.best || 0)) S.st.best = net;
+    var occ = Math.round(r.occ || 0);
+    if (occ > (S.st.occ || 0)) S.st.occ = occ;
+    if (S.seats && occ >= S.seats * 0.95) stat('full');
+    if (r.enc) {
+      stat('enc');
+      if (r.enc.pairs > (S.st.encPairs || 0)) S.st.encPairs = r.enc.pairs;
+      stat('encMine', r.enc.mine);
+    }
+    if (r.g3 >= 1) stat('g3n');
+    if (r.g3 >= 2) stat('g3x2');
+    if (r.press && r.press.pen > 0) stat('press');
+    var yue = 0, ts = [], i;
+    for (i = 0; i < 5; i++) {
+      if (r.acts[i].dup) yue++;
+      ts.push(r.acts[i].t);
+    }
+    if (yue) { stat('yue'); if (net > 0) stat('yueWin'); }
+    if (Math.min.apply(null, ts) >= 6) stat('allTop');
+    if (Math.max.apply(null, ts) <= 2) stat('allBad');
+    if (S.lineup[0] && S.lineup[0].b) stat('pairOpen'); else stat('soloOpen');
+    if (S.cash > (S.st.cashMax || 0)) S.st.cashMax = Math.round(S.cash);
+    if (S.cash < 0) stat('inDebt');
+    if (S.streak > (S.st.streakMax || 0)) S.st.streakMax = S.streak;
+  }
+
   function applyResult(r) {
+    var wasBroke = !!S.broke;
     S.cash += r.net;
     var onStage = {};
     S.lineup.forEach(function (sl) { if (sl) { onStage[sl.a] = 1; if (sl.b) onStage[sl.b] = 1; if (sl.c) onStage[sl.c] = 1; } });
@@ -1226,7 +1319,7 @@
       }
     });
     /* 返场：嗓子哑到明晚，明晚那一场发挥要挨 2 点 */
-    if (!r.back && r.acts[4].t >= 6) {
+    if (!r.back && r.acts[4].t >= 5) {
       var sq = S.lineup[4];
       [sq.a, sq.b, sq.c].forEach(function (n) {
         if (n && S.cast[n]) S.cast[n].fa = 2;
@@ -1250,6 +1343,12 @@
       S.bets.n++;
       if (r.bet.win) S.bets.w++;
       S.bets.net += Math.round(r.bet.delta);
+      if (r.bet.win) {
+        stat('betStreak');
+        if ((S.st.betStreak || 0) > (S.st.betBest || 0)) S.st.betBest = S.st.betStreak;
+      } else {
+        S.st.betStreak = 0;
+      }
     }
 
     /* 连演：开门就续上，回场就断。票价按它涨，账房记最长那一串 */
@@ -1286,6 +1385,11 @@
     bust();
     /* 欠到这个份上，园子就撑不住了：真结束，不是数字游戏 */
     S.broke = S.cash < BROKE_LINE ? 1 : 0;
+    if (!wasBroke && S.broke) stat('broke');
+    if (wasBroke && !S.broke && S.cash >= 50000) stat('comeback');
+    noteNight(r);
+    /* 隐藏成就：这一夜刚触发就报，不等到翻成就页 */
+    if (window.__achAuto) { try { window.__achAuto(); } catch (e) { } }
     pushStreet(r);
   }
 
@@ -1321,12 +1425,18 @@
           n: Math.max(0, +d.n || 0), list: d.list || [], me: d.me || null,
           at: Date.now(), land: BORD.land
         };
+        if (d.me && d.me.rank) {
+          if (!S.st.moneyRank || d.me.rank < S.st.moneyRank) S.st.moneyRank = d.me.rank;
+        }
         if (root) render();
       }
     });
     C.parkBoard2('land', 50).then(function (d) {
       if (d && d.ok) {
         BORD.land = { n: Math.max(0, +d.n || 0), me: d.me || null, at: Date.now() };
+        if (d.me && d.me.rank) {
+          if (!S.st.landRank || d.me.rank < S.st.landRank) S.st.landRank = d.me.rank;
+        }
         if (root) render();
       }
     });
@@ -1793,6 +1903,7 @@
     S.cash -= c;
     if (!S.fame) S.fame = {};
     S.fame[n] = fm + 1;
+    stat('med');
     bust(); persist();
     /* 在册的角儿，身价跟着涨：别家要撬，得按新价出 */
     var C = window.DANG_CLOUD, H = holdOf(n);
@@ -1965,6 +2076,8 @@
       S.bought[n] = 1;
       S.market = null;
       S.poach = (S.poach || 0) + 1;
+      stat('poach');
+      if (fameOf(n) >= 3) stat('poachFame');
       bust(); persist(); render();
       pullHolds();
       sheet('<div class="p2-sh-hd"><b>撬 来 了</b>'
@@ -2088,6 +2201,8 @@
     S.total = (S.total || 0) + got;
     S.ride = (S.ride || 0) + 1;
     S.kept = (S.kept || 0) + got;
+    stat('ride');
+    if (caught) stat('caught'); else stat('rideClean');
     if (caught) {
       S.sus[n] = (S.sus[n] || 0) + 1;
       if (S.cast[n]) S.cast[n].ren = clamp(S.cast[n].ren - 1, -2, 2);
@@ -2755,7 +2870,7 @@
       h += '<div class="p2-range"><span>这台底今晚能到</span>'
         + '<b>' + TIERNAME[rg.tLo] + ' ~ ' + TIERNAME[rg.tHi] + '</b>'
         + '<i>发挥 ' + Math.round(rg.lo) + '–' + Math.round(rg.hi)
-        + (rg.pr > 0.5 ? '　倒二盖底 −' + rg.pr.toFixed(0) : '') + '</i></div>';
+        + (rg.pr > 0.4 ? '　倒二压底 −' + rg.pr.toFixed(0) : '') + '</i></div>';
     }
 
     if (!cache.length) {
@@ -2787,7 +2902,7 @@
           + '<b class="good">中了 +' + num(win) + '</b>（连本带回 ' + num(G.bet.amount + win) + '），'
           + '空了 −' + num(G.bet.amount) + '。押中攒底两位人心 +1，押空 −1。</div>';
       } else {
-        h += '<div class="p2-tip">赔率按他今晚的真实状态算：五维、默契、人心、疲劳、倒二盖底都在里头，抽水 7%。'
+        h += '<div class="p2-tip">赔率按他今晚的真实状态算：五维、默契、人心、疲劳、倒二压底都在里头，抽水 7%。'
           + '左边那个百分比就是真实命中率，不掺水。</div>';
       }
       h += '</div>';
@@ -2933,17 +3048,23 @@
     h += liveActs(r);
     h += '<div class="p2-seq" id="p2Seq">';
     h += '<div class="p2-whole">整场 <b>×' + r.whole.toFixed(2) + '</b>'
-      + (r.encore ? '<i>＋返场</i>' : '') + '<span>基准 1.00</span></div>';
+      + (r.enc ? '<i>＋花篮 ' + r.enc.pairs + ' 对</i>' : '') + '<span>基准 1.00</span></div>';
     h += betH;
 
     if (r.pressed > 0) {
-      h += '<div class="p2-ban"><b>倒二盖了底</b>：倒二比攒底还火，攒底上台接不住，扣了 '
+      h += '<div class="p2-ban"><b>倒二压了底</b>：倒二比攒底热 '
+        + Math.round((r.press.ratio - 1) * 100) + '%，攒底上台接不住，扣了 '
         + r.pressed.toFixed(1) + ' 点发挥。下次把强的往前挪。</div>';
+    } else if (r.press && r.press.ratio > 0.98) {
+      h += '<div class="p2-ban good"><b>底压得住</b>：倒二和攒底正顶得上，'
+        + '攒底接得住，这一夜没塌。</div>';
     }
-    if (r.acts[4].t >= 6) {
+    if (r.enc) {
       h += '<div class="p2-ban good"><b>返场</b>：' + TIERNAME[r.acts[4].t]
-        + '，台下不走、鼓掌不歇。票房加一成二，另付 ' + r.encFee + ' 洋返场钱；'
-        + '攒底那两位嗓子哑了，明晚这一场发挥少 2 点。</div>';
+        + '，台下不走、鼓掌不歇，往台上送 <b>' + r.enc.pairs + ' 对花篮</b>（一对 '
+        + BASKET + ' 洋）。园子抽三成 <b>+' + num(r.enc.mine) + '</b>，'
+        + '另 ' + num(r.enc.theirs) + ' 洋当场分给攒底那几位——那是他们的，不进你的账。'
+        + '嗓子哑了，明晚这一场发挥少 2 点。</div>';
     }
 
     /* 老活听腻了：挑最严重那一对说一句，别一次糊一屏 */
@@ -2983,7 +3104,7 @@
       + line('毛票房', '+' + num(r.gross))
       + line('实收', '+' + num(r.real))
       + line('单间开启', '−' + num(r.openCost))
-      + (r.encFee ? line('返场钱', '−' + num(r.encFee)) : '')
+      + (r.enc ? line('返场花篮（你落三成）', '+' + num(r.enc.mine)) : '')
       + line('演员（五场散活）', '−' + num(r.wage))
       + line('场租水电', '−' + num(r.fixed));
     if (bet) {
@@ -3475,7 +3596,8 @@
       + '你手上有他的一半，还得有另一半——集卡直接决定你能开什么场。</div>'
       + '<div class="p2-rule"><b>二、五场怎么排</b>开场·头场·腰·倒二·攒底，权重 0.08 / 0.14 / 0.20 / 0.25 / 0.33。'
       + '攒底一个人占三分之一的权重，他弱整场就弱。开场只能上单口、快板、评书这类一个人的活。</div>'
-      + '<div class="p2-rule"><b>三、倒二不能盖底</b>倒二比攒底还火，攒底上台接不住，发挥要挨罚。'
+      + '<div class="p2-rule"><b>三、倒二不能压底</b>两场比的是真能落下来的发挥（乘法比，不是五维相加）：'
+      + '倒二得比攒底高出一成才算压住，高多少罚多少；底本来就比倒二响，就不罚。'
       + '手里两个强对儿，得挪一个到腰去。</div>'
       + '<div class="p2-rule"><b>四、座位是每晚的算术</b>池子 15 洋人多、雅座 25 洋、单间 40 洋。'
       + '三拨客人互不替代，客流变了最优配比就变。单间每开一间要养伙计——茶房升了才敢多留。</div>'
@@ -3484,7 +3606,8 @@
       + '<div class="p2-rule"><b>六、押底是赌眼力</b>开演前押攒底到第几档。赔率按他今晚的真实状态算'
       + '（五维、默契、人心、疲劳全算进去），每局抽水 7%；你看到的概率就是真概率。押中人心 +1，押错 −1。</div>'
       + '<div class="p2-rule"><b>七、八档效果</b>泥了 / 闭住了 / 很温馨 / 小呲牙 / 大咔嚓 / 山崩地 / 兜四角 / 挑房盖。'
-      + '后两档触发返场：票房加一成二，另付 30 洋返场钱，攒底那两位明晚发挥少 2 点。</div>'
+      + '山崩地以上触发<b>返场</b>：台下往台上送花篮，一对 100 洋，一般一对、唱得越响越可能上来好几对；'
+      + '园子只抽三成台费，七成当场分给演员（不进你的账）。攒底那几位明晚嗓子哑，发挥少 2 点。</div>'
       + '<div class="p2-rule"><b>八、字号与设施</b>招牌攒够了再花匾银挂匾，座位跟着涨，'
       + '40 → 60 → 80 → 120 → 200，票价也涨。门脸拉客流与招牌，茶房压单间成本，'
       + '后台抬整场系数，科班每夜发练功券——练谁你自己挑。</div>'
@@ -3531,6 +3654,9 @@
       + '一级一级捧，最多六级。名气抬<b>发挥</b>，也抬<b>身价</b>：'
       + '别人要撬他，得按新价出 <b>1.5 倍</b>；真被撬走，这身名气跟着人走。'
       + '人市里行尾写着<b>「撬」</b>的，点开就是撬价：先看清他现在的身价、撬价、给原主多少，再按<b>撬过来</b>。</div>'
+      + '<div class="p2-rule"><b>二十、成就</b>「更多 → 成就」里一百二十多条，分卡池、园子、两头通三路，'
+      + '还有一路<b>藏着的</b>：不写条件，触发了才现形，当场自动进账。'
+      + '园子那几条读的是真账——开过几夜、赚过多少、捧过谁、撬过谁，不是另记一套。</div>'
       + '<div class="p2-rule" style="color:#6f6152">欠到 −2000 洋就关张，园子从摆地重来，收藏和杵一分不动。</div>'
       + '</div>');
   }
@@ -3551,7 +3677,7 @@
   /* ---------- 引导 ---------- */
   var GUIDE = [
     { t: '先把五场排满', d: '点空的牌位选人。开场只能上一个（单口 / 快板 / 评书），其余四场都得是一对——而且得是真搭过的一对。', sel: '#p2Plates' },
-    { t: '攒底最值钱', d: '攒底一个人占三分之一权重，他弱整场就弱；倒二要是比他强，他上台接不住。', sel: '#p2Plates .p2-plate.key' },
+    { t: '攒底最值钱', d: '攒底一个人占三分之一权重，他弱整场就弱；倒二真比他响，他上台接不住。', sel: '#p2Plates .p2-plate.key' },
     { t: '开锣前分座位', d: '点「开锣」，先分池子 / 雅座 / 单间，想赌再押一把攒底。座位押错真会亏。', sel: '#p2Foot' },
     { t: '攒招牌，挂匾升字号', d: '招牌到了再花匾银挂匾，座位就涨。门脸、茶房、后台、科班都在园子页里。', sel: '#p2Nav' },
     { t: '榜都在榜单页', d: '戏单页最上面那条只写你排第几，点一下就跳到榜单：搭档、赚洋、分店三个榜都在这儿。点顶上的园名能改名，名字会挂到榜上。', sel: '#p2Rank' }
@@ -3817,16 +3943,62 @@
     }
   });
 
+  /* 成就读的这一份：现算的（名气、同台、现金）和存档里的计数合在一起。
+     放一个口出去，成就表只认这里，不在别处另算。 */
+  function parkStats() {
+    var st = S.st || {}, fam6 = 0, famMax = 0, palBest = 0;
+    Object.keys(S.fame || {}).forEach(function (n) {
+      var f = fameOf(n);
+      if (f >= 6) fam6++;
+      if (f > famMax) famMax = f;
+    });
+    Object.keys(S.pal || {}).forEach(function (k) {
+      var c = S.pal[k] && S.pal[k].c || 0;
+      if (c > palBest) palBest = c;
+    });
+    var lv = S.level || 0;
+    return {
+      nights: S.nights || 0, win: st.win || 0, back: st.back || 0,
+      total: S.total || 0, best: st.best || 0, occ: st.occ || 0, full: st.full || 0,
+      enc: st.enc || 0, encPairs: st.encPairs || 0, encMine: st.encMine || 0,
+      g3n: st.g3n || 0, g3x2: st.g3x2 || 0, yue: st.yue || 0, yueWin: st.yueWin || 0,
+      press: st.press || 0,
+      betN: S.bets ? S.bets.n : 0, betW: S.bets ? S.bets.w : 0,
+      betNet: S.bets ? S.bets.net : 0,
+      betStreak: st.betStreak || 0, betBest: st.betBest || 0,
+      poach: S.poach || 0, poachFame: st.poachFame || 0,
+      landBuy: st.landBuy || 0, landSell: st.landSell || 0, landList: st.landList || 0,
+      landDeal: st.landDeal || 0, landGot: st.landGot || 0,
+      lands: (S.spots || []).length || 1,
+      med: st.med || 0, fam6: fam6, famMax: famMax,
+      ride: S.ride || 0, kept: S.kept || 0,
+      rideClean: st.rideClean || 0, caught: st.caught || 0,
+      broke: st.broke || 0, comeback: st.comeback || 0,
+      allTop: st.allTop || 0, allBad: st.allBad || 0,
+      pairOpen: st.pairOpen || 0, soloOpen: st.soloOpen || 0,
+      cashMax: st.cashMax || 0, streakMax: st.streakMax || 0,
+      inDebt: st.inDebt || 0,
+      moneyRank: st.moneyRank || 0, landRank: st.landRank || 0,
+      palBest: palBest,
+      sign: Math.round(S.sign || 0), level: lv, seats: S.seats || 0,
+      streak: S.streak || 0, bestStreak: S.bestStreak || 0,
+      cash: Math.round(S.cash || 0), name: S.name || '', day: S.day || 1,
+      season: S.season || 1
+    };
+  }
+
   window.PARK = {
     mount: mount, paint: render, state: function () { return S; },
     runNight: runNight, apply: applyResult, reset: reset,
     auto: autoLineup, pairs: allPairs,
     /* 调试/校验用：赔率口径必须和实演对得上 */
     bet: betChance, range: rangeOf, act: act, TH: TH, TIER: TIERNAME,
+    press: pressOf, encore: encoreOf, result: showResult,
     mil: showMilestone,
     ride: doRide, rideQuote: rideQuote, rideRisk: rideRisk,
     holds: function () { return HOLD.list; },
     board: function () { pullBoard(); return BORD; },
+    stats: parkStats,
     lands: function () { return (S.spots || []).length; }
   };
 })();

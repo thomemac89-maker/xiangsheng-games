@@ -12,7 +12,7 @@
 */
 (function () {
   'use strict';
-  window.__APP_VER = '31';
+  window.__APP_VER = '32';
   var $ = function (s) { return document.querySelector(s); };
   var main = $('#main');
   var LS = 'DANG_HJ_V3';
@@ -49,25 +49,139 @@
      k 是进度来源（见 achCur），goal 是达标线，cu 是这一条能领多少杵。
      前三条是合璧里程碑：5 / 10 / 20 对，各 30 杵。 */
   var ACHS = [
-    { id: 'm5', k: 'hb', goal: 5, cu: CU_MERGE, n: '合璧五对', d: '凑成 5 对搭档整卡' },
-    { id: 'm10', k: 'hb', goal: 10, cu: CU_MERGE, n: '合璧十对', d: '凑成 10 对搭档整卡' },
-    { id: 'm20', k: 'hb', goal: 20, cu: CU_MERGE, n: '合璧二十对', d: '凑成 20 对搭档整卡' },
-    { id: 'a1', k: 'op', goal: 1, cu: 5, n: '头一包', d: '开出第一包' },
-    { id: 'a2', k: 'half', goal: 1, cu: 5, n: '起手半边', d: '拿到第一张半边' },
-    { id: 'a3', k: 'hb', goal: 1, cu: 10, n: '头一回合璧', d: '第一次把一对凑齐' },
-    { id: 'a4', k: 'how', goal: 1, cu: 5, n: '读过规矩', d: '把玩法说明翻一遍' },
-    { id: 'a5', k: 'gd', goal: 1, cu: 8, n: '走过一遍', d: '跟新手指引走完四步' },
-    { id: 'b1', k: 'gt', goal: 10, cu: 8, n: '十张在手', d: '收齐 10 张卡' },
-    { id: 'b2', k: 'gt', goal: 50, cu: 15, n: '半柜子', d: '收齐 50 张卡' },
-    { id: 'b3', k: 'gt', goal: 100, cu: 20, n: '一整柜', d: '收齐 100 张卡' },
-    { id: 'b4', k: 'ur', goal: 3, cu: 30, n: '三位泰斗', d: '集齐 3 张 UR 整卡' },
-    { id: 'c1', k: 'of', goal: 5, cu: 8, n: '摆摊的', d: '挂单 5 次到换卡台' },
-    { id: 'c2', k: 'sw', goal: 5, cu: 15, n: '老主顾', d: '在换卡台成交 5 单' },
-    { id: 'd1', k: 'op', goal: 20, cu: 10, n: '手气稳', d: '累计开满 20 包' },
-    { id: 'd2', k: 'sd', goal: 7, cu: 15, n: '常来', d: '累计签到 7 天' },
-    { id: 'd3', k: 'sv', goal: 1, cu: 8, n: '云上有人', d: '上传一次云存档' },
-    { id: 'd4', k: 'lg', goal: 1, cu: 100, n: '缘分到了', d: '抽到全服唯一的马三立·张庆森' }
+    /* 合璧里程碑：累计凑成几对整卡，各 30 杵 */
+    { id: 'm5',  g: 'mile', k: 'hb', goal: 5,  cu: 30, n: '合璧五对', d: '凑成 5 对搭档整卡' },
+    { id: 'm10', g: 'mile', k: 'hb', goal: 10, cu: 30, n: '合璧十对', d: '凑成 10 对搭档整卡' },
+    { id: 'm20', g: 'mile', k: 'hb', goal: 20, cu: 30, n: '合璧二十对', d: '凑成 20 对搭档整卡' },
+    { id: 'm30', g: 'mile', k: 'hb', goal: 30, cu: 30, n: '合璧三十对', d: '凑成 30 对搭档整卡' },
+
+    /* 卡池 */
+    { id: 'c01', g: 'card', k: 'op',   goal: 1,  cu: 5,  n: '头一包',     d: '开出第一包' },
+    { id: 'c02', g: 'card', k: 'half', goal: 1,  cu: 5,  n: '起手半边',   d: '拿到第一张半边' },
+    { id: 'c03', g: 'card', k: 'hb',   goal: 1,  cu: 10, n: '头一回合璧', d: '第一次把一对凑齐' },
+    { id: 'c04', g: 'card', k: 'how',  goal: 1,  cu: 5,  n: '读过规矩',   d: '把玩法说明翻一遍' },
+    { id: 'c05', g: 'card', k: 'gd',   goal: 1,  cu: 8,  n: '走过一遍',   d: '跟新手指引走完四步' },
+    { id: 'c06', g: 'card', k: 'gt',   goal: 10, cu: 8,  n: '十张在手',   d: '收齐 10 张卡' },
+    { id: 'c07', g: 'card', k: 'gt',   goal: 30, cu: 12, n: '三十张',     d: '收齐 30 张卡' },
+    { id: 'c08', g: 'card', k: 'gt',   goal: 50, cu: 15, n: '半柜子',     d: '收齐 50 张卡' },
+    { id: 'c09', g: 'card', k: 'gt',   goal: 100,cu: 20, n: '一整柜',     d: '收齐 100 张卡' },
+    { id: 'c10', g: 'card', k: 'gt',   goal: 200,cu: 30, n: '两柜子',     d: '收齐 200 张卡' },
+    { id: 'c11', g: 'card', k: 'ur',   goal: 1,  cu: 12, n: '头一位泰斗', d: '拿到第一张 UR 整卡' },
+    { id: 'c12', g: 'card', k: 'ur',   goal: 3,  cu: 30, n: '三位泰斗',   d: '集齐 3 张 UR 整卡' },
+    { id: 'c13', g: 'card', k: 'ur',   goal: 5,  cu: 40, n: '五位泰斗',   d: '集齐 5 张 UR 整卡' },
+    { id: 'c14', g: 'card', k: 'of',   goal: 1,  cu: 5,  n: '头一挂',     d: '第一次往换卡台挂单' },
+    { id: 'c15', g: 'card', k: 'of',   goal: 5,  cu: 8,  n: '摆摊的',     d: '挂单 5 次到换卡台' },
+    { id: 'c16', g: 'card', k: 'sw',   goal: 1,  cu: 6,  n: '头一单',     d: '在换卡台成交一单' },
+    { id: 'c17', g: 'card', k: 'sw',   goal: 5,  cu: 15, n: '老主顾',     d: '在换卡台成交 5 单' },
+    { id: 'c18', g: 'card', k: 'sw',   goal: 20, cu: 25, n: '换卡台的常客', d: '在换卡台成交 20 单' },
+    { id: 'c19', g: 'card', k: 'op',   goal: 5,  cu: 8,  n: '五包',       d: '累计开 5 包' },
+    { id: 'c20', g: 'card', k: 'op',   goal: 20, cu: 10, n: '手气稳',     d: '累计开满 20 包' },
+    { id: 'c21', g: 'card', k: 'op',   goal: 40, cu: 15, n: '一箱一箱拆', d: '累计开满 40 包' },
+    { id: 'c22', g: 'card', k: 'sd',   goal: 1,  cu: 5,  n: '头一天',     d: '第一次签到' },
+    { id: 'c23', g: 'card', k: 'sd',   goal: 7,  cu: 15, n: '常来',       d: '累计签到 7 天' },
+    { id: 'c24', g: 'card', k: 'sd',   goal: 14, cu: 20, n: '半月',       d: '累计签到 14 天' },
+    { id: 'c25', g: 'card', k: 'sd',   goal: 30, cu: 25, n: '风雨无阻',   d: '累计签到 30 天' },
+    { id: 'c26', g: 'card', k: 'sv',   goal: 1,  cu: 8,  n: '云上有人',   d: '上传一次云存档' },
+    { id: 'c27', g: 'card', k: 'lg',   goal: 1,  cu: 100,n: '缘分到了',   d: '抽到全服唯一的马三立·张庆森' },
+    { id: 'c28', g: 'card', k: 'ppairrank', goal: 1, cu: 20, n: '搭档榜前十', d: '全服搭档榜进过前 10' },
+
+    /* 园子 */
+    { id: 'p01', g: 'park', k: 'pwin', goal: 1,  cu: 8,  n: '头一夜',     d: '开一回锣' },
+    { id: 'p02', g: 'park', k: 'pwin', goal: 10, cu: 15, n: '十夜',       d: '开满 10 夜' },
+    { id: 'p03', g: 'park', k: 'pwin', goal: 30, cu: 20, n: '满月',       d: '开满 30 夜' },
+    { id: 'p04', g: 'park', k: 'pwin', goal: 60, cu: 25, n: '两季',       d: '开满 60 夜' },
+    { id: 'p05', g: 'park', k: 'pwin', goal: 100,cu: 40, n: '百夜',       d: '开满 100 夜' },
+    { id: 'p06', g: 'park', k: 'ptotal', goal: 10000,  cu: 15, n: '第一万', d: '累计净利到 1 万洋' },
+    { id: 'p07', g: 'park', k: 'ptotal', goal: 50000,  cu: 25, n: '五万',   d: '累计净利到 5 万洋' },
+    { id: 'p08', g: 'park', k: 'ptotal', goal: 100000, cu: 35, n: '十万',   d: '累计净利到 10 万洋' },
+    { id: 'p09', g: 'park', k: 'pbest', goal: 3000,  cu: 12, n: '一夜三千', d: '单夜净利 3,000 洋' },
+    { id: 'p10', g: 'park', k: 'pbest', goal: 8000,  cu: 20, n: '一夜八千', d: '单夜净利 8,000 洋' },
+    { id: 'p11', g: 'park', k: 'pbest', goal: 15000, cu: 30, n: '一夜万五', d: '单夜净利 15,000 洋' },
+    { id: 'p12', g: 'park', k: 'pocc', goal: 60,  cu: 10, n: '六十位',   d: '一夜坐进 60 位观众' },
+    { id: 'p13', g: 'park', k: 'pocc', goal: 120, cu: 18, n: '满棚',     d: '一夜坐进 120 位观众' },
+    { id: 'p14', g: 'park', k: 'pocc', goal: 200, cu: 30, n: '两百位',   d: '一夜坐进 200 位观众' },
+    { id: 'p15', g: 'park', k: 'pfull', goal: 1,  cu: 15, n: '站票卖完', d: '一场坐满九成五' },
+    { id: 'p16', g: 'park', k: 'pfull', goal: 10, cu: 30, n: '十回满座', d: '十场坐满九成五' },
+    { id: 'p17', g: 'park', k: 'pstreak', goal: 5,  cu: 15, n: '连演五夜',   d: '连着 5 夜开门' },
+    { id: 'p18', g: 'park', k: 'pstreak', goal: 10, cu: 22, n: '连演十夜',   d: '连着 10 夜开门' },
+    { id: 'p19', g: 'park', k: 'pstreak', goal: 20, cu: 30, n: '连演二十夜', d: '连着 20 夜开门' },
+    { id: 'p20', g: 'park', k: 'pback', goal: 1,  cu: 5,  n: '回场',     d: '头一回因为人少回场' },
+    { id: 'p21', g: 'park', k: 'pback', goal: 3,  cu: 12, n: '回场三回', d: '三回人不够、票全退' },
+    { id: 'p22', g: 'park', k: 'pbetw', goal: 1,  cu: 8,  n: '押中一回', d: '押底第一次押中' },
+    { id: 'p23', g: 'park', k: 'pbetw', goal: 10, cu: 25, n: '押中十回', d: '累计押中 10 次' },
+    { id: 'p24', g: 'park', k: 'pbetbest', goal: 3, cu: 20, n: '三连中', d: '押底连中 3 把' },
+    { id: 'p25', g: 'park', k: 'pbetbest', goal: 5, cu: 35, n: '五连中', d: '押底连中 5 把' },
+    { id: 'p26', g: 'park', k: 'pbetnet', goal: 5000, cu: 25, n: '赌运', d: '押底净赢 5,000 洋' },
+    { id: 'p27', g: 'park', k: 'pbetn', goal: 20, cu: 15, n: '老赌客', d: '押过 20 把' },
+    { id: 'p28', g: 'park', k: 'psign', goal: 500,  cu: 10, n: '招牌五百',   d: '招牌攒到 500' },
+    { id: 'p29', g: 'park', k: 'psign', goal: 1500, cu: 18, n: '招牌一千五', d: '招牌攒到 1,500' },
+    { id: 'p30', g: 'park', k: 'psign', goal: 3000, cu: 28, n: '金字招牌',   d: '招牌攒到 3,000' },
+    { id: 'p31', g: 'park', k: 'plevel', goal: 4, cu: 30, n: '五星园子', d: '把字号挂到顶' },
+    { id: 'p32', g: 'park', k: 'pmed', goal: 1,  cu: 8,  n: '头一回捧人', d: '把一个人送上电台' },
+    { id: 'p33', g: 'park', k: 'pmed', goal: 5,  cu: 12, n: '捧过五个',   d: '累计捧人 5 次' },
+    { id: 'p34', g: 'park', k: 'pmed', goal: 20, cu: 20, n: '老经纪人',   d: '累计捧人 20 次' },
+    { id: 'p35', g: 'park', k: 'pfam6', goal: 1, cu: 30, n: '捧出一个角儿', d: '把一个人捧到六级名气' },
+    { id: 'p36', g: 'park', k: 'pfam6', goal: 2, cu: 35, n: '两个台柱子',   d: '两个人都到六级名气' },
+    { id: 'p37', g: 'park', k: 'pfam6', goal: 3, cu: 45, n: '三个台柱子',   d: '三个人都到六级名气' },
+    { id: 'p38', g: 'park', k: 'ppoach', goal: 1, cu: 15, n: '撬来一个', d: '从别家撬来一个人' },
+    { id: 'p39', g: 'park', k: 'ppoach', goal: 3, cu: 25, n: '撬手',     d: '累计撬来 3 个人' },
+    { id: 'p40', g: 'park', k: 'ppoach', goal: 5, cu: 35, n: '撬五个',   d: '累计撬来 5 个人' },
+    { id: 'p41', g: 'park', k: 'ppoachfame', goal: 1, cu: 30, n: '撬来个有名的', d: '撬来一个名气三级以上的人' },
+    { id: 'p42', g: 'park', k: 'pride', goal: 1,  cu: 8,  n: '骑一道',   d: '头一回把人派到外头' },
+    { id: 'p43', g: 'park', k: 'pride', goal: 10, cu: 18, n: '骑十道',   d: '累计派出去 10 次' },
+    { id: 'p44', g: 'park', k: 'priderclean', goal: 5, cu: 20, n: '五道不翻车', d: '捂杵没被听出来 5 回' },
+    { id: 'p45', g: 'park', k: 'pkept', goal: 5000, cu: 20, n: '捂了五千', d: '骑一道累计捂下 5,000 洋' },
+    { id: 'p46', g: 'park', k: 'plands', goal: 2, cu: 25, n: '开分号',   d: '手上第二块地' },
+    { id: 'p47', g: 'park', k: 'plands', goal: 3, cu: 35, n: '三块地',   d: '手上三块地' },
+    { id: 'p48', g: 'park', k: 'plands', goal: 4, cu: 42, n: '四块地',   d: '手上四块地' },
+    { id: 'p49', g: 'park', k: 'plands', goal: 5, cu: 50, n: '五块地',   d: '手上五块地' },
+    { id: 'p50', g: 'park', k: 'plandbuy', goal: 1, cu: 15, n: '买地',     d: '从系统手里买第一块新地' },
+    { id: 'p51', g: 'park', k: 'plandbuy', goal: 3, cu: 28, n: '连开三号', d: '从系统手里买 3 块地' },
+    { id: 'p52', g: 'park', k: 'plandsell', goal: 1, cu: 8, n: '卖地', d: '把一块地卖回给系统' },
+    { id: 'p53', g: 'park', k: 'plandlist', goal: 1, cu: 10, n: '头一回挂牌', d: '在地市挂出一块地' },
+    { id: 'p54', g: 'park', k: 'planddeal', goal: 1, cu: 25, n: '地市头一单', d: '在地市把地卖出去' },
+    { id: 'p55', g: 'park', k: 'plandgot', goal: 1, cu: 25, n: '从同行手里收地', d: '在地市买进一块地' },
+    { id: 'p56', g: 'park', k: 'pg3n', goal: 1,  cu: 10, n: '头一回群口', d: '排一场三人群口' },
+    { id: 'p57', g: 'park', k: 'pg3n', goal: 10, cu: 20, n: '群口十夜',   d: '群口上了 10 夜' },
+    { id: 'p58', g: 'park', k: 'pyue', goal: 1,  cu: 8,  n: '头一回越了', d: '撞了一回活' },
+    { id: 'p59', g: 'park', k: 'pyue', goal: 10, cu: 15, n: '十回越了',   d: '累计撞了 10 回' },
+    { id: 'p60', g: 'park', k: 'ppress', goal: 1, cu: 8, n: '倒二压了底', d: '倒二真比底线响，被压了一回' },
+    { id: 'p61', g: 'park', k: 'palltop', goal: 1, cu: 35, n: '五场全兜四角', d: '一夜五场都在兜四角以上' },
+    { id: 'p62', g: 'park', k: 'ppairopen', goal: 1, cu: 10, n: '一对开场', d: '拿一对搭档开场（打九折也认）' },
+    { id: 'p63', g: 'park', k: 'psoloopen', goal: 50, cu: 15, n: '五十场单口开场', d: '单口开场满 50 场' },
+    { id: 'p64', g: 'park', k: 'pcashmax', goal: 100000, cu: 30, n: '十万现洋', d: '账上到过 10 万洋' },
+    { id: 'p65', g: 'park', k: 'ppalbest', goal: 20, cu: 20, n: '老搭档', d: '一对同台满 20 夜' },
+    { id: 'p66', g: 'park', k: 'penc', goal: 1, cu: 10, n: '头一回返场', d: '攒底到兜四角，台下送花篮' },
+    { id: 'p67', g: 'park', k: 'penc', goal: 5, cu: 20, n: '五回返场',   d: '返场 5 回' },
+    { id: 'p68', g: 'park', k: 'pencmine', goal: 1000, cu: 20, n: '花篮抽成一千', d: '花篮钱里落下一千洋' },
+    { id: 'p69', g: 'park', k: 'pseason', goal: 2, cu: 30, n: '走过一季', d: '开满三十夜、进第二季' },
+    { id: 'p70', g: 'park', k: 'pmoneyrank50', goal: 1, cu: 12, n: '赚洋榜前五十', d: '全服赚洋榜进过前 50' },
+    { id: 'p71', g: 'park', k: 'pmoneyrank10', goal: 1, cu: 30, n: '赚洋榜前十', d: '全服赚洋榜进过前 10' },
+    { id: 'p72', g: 'park', k: 'plandrank10', goal: 1, cu: 25, n: '分店榜前十', d: '全服分店榜进过前 10' },
+
+    /* 两头打通 */
+    { id: 'x01', g: 'link', k: 'lopwin', goal: 1, cu: 10, n: '两头都沾', d: '开过包，也开过锣' },
+    { id: 'x02', g: 'link', k: 'lpair',  goal: 1, cu: 20, n: '台上有对，园里有客', d: '合璧 5 对，园子开满 10 夜' },
+    { id: 'x03', g: 'link', k: 'lland',  goal: 1, cu: 25, n: '藏卡也置地', d: '收满 50 张卡，手上 3 块地' },
+    { id: 'x04', g: 'link', k: 'lur',    goal: 1, cu: 30, n: '捧的是泰斗', d: '集齐 3 张 UR，并捧出一个六级名气' },
+    { id: 'x05', g: 'link', k: 'lpoachmed', goal: 1, cu: 20, n: '又捧又撬', d: '捧过人，也撬过人' },
+    { id: 'x06', g: 'link', k: 'lbetyue', goal: 1, cu: 25, n: '赌运压过越了', d: '押底三连中，且越了还赚钱', hid: 1 },
+    { id: 'x07', g: 'link', k: 'ltrade', goal: 1, cu: 25, n: '买卖都做过', d: '换卡台成交 5 单，地市也卖过地' },
+    { id: 'x08', g: 'link', k: 'lg3top', goal: 1, cu: 35, n: '两段群口还满堂', d: '一晚两段群口，五场还全兜四角', hid: 1 },
+    { id: 'x09', g: 'link', k: 'lcomeback', goal: 1, cu: 40, n: '死过一回', d: '关张过，又从关张里爬回 5 万洋', hid: 1 },
+    { id: 'x10', g: 'link', k: 'pren', goal: 1, cu: 10, n: '换个招牌', d: '给园子改过名' },
+    { id: 'x11', g: 'link', k: 'lcloudland', goal: 1, cu: 15, n: '云上也有分号', d: '传过云存档，手上有 2 块地' },
+    { id: 'x12', g: 'link', k: 'lweek', goal: 1, cu: 20, n: '七天不断', d: '签到 7 天，园子也开满 7 夜' },
+
+    /* 藏着的：触发之前只写「？？？」 */
+    { id: 'h01', g: 'hid', k: 'pbroke', goal: 1, cu: 15, n: '关张', d: '欠到撑不住，园子关了一回', hid: 1 },
+    { id: 'h02', g: 'hid', k: 'ppress10', goal: 10, cu: 20, n: '十夜压底', d: '倒二压了攒底十回', hid: 1 },
+    { id: 'h03', g: 'hid', k: 'pbetcold', goal: 1, cu: 15, n: '十押十空', d: '押满十把，一把没中', hid: 1 },
+    { id: 'h04', g: 'hid', k: 'pindebt', goal: 1, cu: 20, n: '欠着开锣', d: '账上是负数，锣还开了', hid: 1 },
+    { id: 'h05', g: 'hid', k: 'pback5', goal: 5, cu: 15, n: '回场五回', d: '回场回满五回', hid: 1 },
+    { id: 'h06', g: 'hid', k: 'pallbad', goal: 1, cu: 12, n: '砸了满堂', d: '一夜五场全在闭住了以下', hid: 1 }
   ];
+
 
   /* ---------- 索引 ---------- */
   for (var ri = CARDS.length - 1; ri >= 0; ri--) if (RETIRED[CARDS[ri].i]) CARDS.splice(ri, 1);
@@ -266,6 +380,8 @@
     }
   }
   window.__close = closeSheet;
+  /* 园子每演完一夜叫一次：隐藏成就触发就现形，不等到翻成就页 */
+  window.__achAuto = function () { return autoHiddenAch(); };
   /* 园子里那些「看榜」都往这走：跳到榜单页并定到那一段 */
   window.__goRank = function (kind) {
     RANK_KIND = kind === 'land' ? 'land' : kind === 'pair' ? 'pair' : 'money';
@@ -1548,6 +1664,7 @@
       var me = r.me || null;
       /* 认自己那行用名次对，不靠 uid：万一客户端 uid 和云端传的对不上，也还能标出来 */
       var myRk = me ? me.rk : 0;
+      if (myRk) { if (!S.st.pairRank || myRk < S.st.pairRank) S.st.pairRank = myRk; }
       $('#rankTip').textContent = arr.length + ' 人上榜' + (me ? ' · 你第 ' + me.rk : '');
       if (!arr.length) { $('#rankList').innerHTML = '<div class="empty">还没人合璧过<br>第一个合璧的就是榜首</div>'; return; }
       var rows = arr.map(function (x, i) {
@@ -1661,20 +1778,91 @@
     Object.keys(S.pk || {}).forEach(function (k) { n += (S.pk[k] || 0); });
     return n;
   }
+  /* 园子的计数现取现算：成就只认 PARK.stats() 这一份，不另存一套。 */
+  function parkS() {
+    try {
+      var P = window.PARK;
+      return P && P.stats ? P.stats() : {};
+    } catch (e) { return {}; }
+  }
   function achCur(a) {
+    var ps = parkS();
+    var st = S.st || {};
     switch (a.k) {
       case 'hb': return pairFullN();
       case 'op': return openTimes();
-      case 'of': return S.st.of || 0;
-      case 'sw': return S.st.sw || 0;
-      case 'sd': return S.st.sd || 0;
+      case 'of': return st.of || 0;
+      case 'sw': return st.sw || 0;
+      case 'sd': return st.sd || 0;
       case 'half': return Object.keys(S.halfs).length;
       case 'gt': return gotCount();
       case 'ur': return urCount();
       case 'sv': return S.sv ? 1 : 0;
       case 'lg': return S.fulls[LEGEND_ID] ? 1 : 0;
-      case 'how': return S.st.how ? 1 : 0;
-      case 'gd': return S.st.gd ? 1 : 0;
+      case 'how': return st.how ? 1 : 0;
+      case 'gd': return st.gd ? 1 : 0;
+
+      case 'pwin': return ps.win || 0;
+      case 'ptotal': return ps.total || 0;
+      case 'pbest': return ps.best || 0;
+      case 'pocc': return ps.occ || 0;
+      case 'pfull': return ps.full || 0;
+      case 'pstreak': return ps.streakMax || 0;
+      case 'pback': return ps.back || 0;
+      case 'pbetw': return ps.betW || 0;
+      case 'pbetn': return ps.betN || 0;
+      case 'pbetbest': return ps.betBest || 0;
+      case 'pbetnet': return ps.betNet || 0;
+      case 'psign': return ps.sign || 0;
+      case 'plevel': return ps.level || 0;
+      case 'pmed': return ps.med || 0;
+      case 'pfam6': return ps.fam6 || 0;
+      case 'ppoach': return ps.poach || 0;
+      case 'ppoachfame': return ps.poachFame || 0;
+      case 'pride': return ps.ride || 0;
+      case 'priderclean': return ps.rideClean || 0;
+      case 'pkept': return ps.kept || 0;
+      case 'plands': return ps.lands || 1;
+      case 'plandbuy': return ps.landBuy || 0;
+      case 'plandsell': return ps.landSell || 0;
+      case 'plandlist': return ps.landList || 0;
+      case 'planddeal': return ps.landDeal || 0;
+      case 'plandgot': return ps.landGot || 0;
+      case 'pg3n': return ps.g3n || 0;
+      case 'pyue': return ps.yue || 0;
+      case 'ppress': return ps.press || 0;
+      case 'palltop': return ps.allTop || 0;
+      case 'pallbad': return ps.allBad || 0;
+      case 'ppairopen': return ps.pairOpen || 0;
+      case 'psoloopen': return ps.soloOpen || 0;
+      case 'pcashmax': return ps.cashMax || 0;
+      case 'ppalbest': return ps.palBest || 0;
+      case 'penc': return ps.enc || 0;
+      case 'pencmine': return ps.encMine || 0;
+      case 'pseason': return ps.season || 1;
+      case 'ppairrank': return (st.pairRank && st.pairRank <= 10) ? 1 : 0;
+      case 'pmoneyrank50': return (ps.moneyRank && ps.moneyRank <= 50) ? 1 : 0;
+      case 'pmoneyrank10': return (ps.moneyRank && ps.moneyRank <= 10) ? 1 : 0;
+      case 'plandrank10': return (ps.landRank && ps.landRank <= 10) ? 1 : 0;
+      case 'pren': return ps.name && ps.name !== '笑林园' ? 1 : 0;
+      case 'pbroke': return ps.broke || 0;
+      case 'ppress10': return ps.press || 0;
+      case 'pbetcold': return (ps.betN >= 10 && ps.betW === 0) ? 1 : 0;
+      case 'pindebt': return ps.inDebt || 0;
+      case 'pback5': return ps.back || 0;
+
+      /* 两头打通：都到位才算一条 */
+      case 'lopwin': return (openTimes() >= 1 && (ps.win || 0) >= 1) ? 1 : 0;
+      case 'lpair': return (pairFullN() >= 5 && (ps.win || 0) >= 10) ? 1 : 0;
+      case 'lland': return (gotCount() >= 50 && (ps.lands || 1) >= 3) ? 1 : 0;
+      case 'lur': return (urCount() >= 3 && (ps.fam6 || 0) >= 1) ? 1 : 0;
+      case 'lpoachmed': return ((ps.med || 0) >= 1 && (ps.poach || 0) >= 1) ? 1 : 0;
+      case 'lbetyue': return ((ps.betBest || 0) >= 3 && (ps.yueWin || 0) >= 1) ? 1 : 0;
+      case 'ltrade': return ((st.sw || 0) >= 5 && (ps.landDeal || 0) >= 1) ? 1 : 0;
+      case 'lg3top': return ((ps.g3x2 || 0) >= 1 && (ps.allTop || 0) >= 1) ? 1 : 0;
+      case 'lcomeback': return ((ps.broke || 0) >= 1 && (ps.comeback || 0) >= 1) ? 1 : 0;
+      case 'lcloudland': return (S.sv && (ps.lands || 1) >= 2) ? 1 : 0;
+      case 'lweek': return ((st.sd || 0) >= 7 && (ps.win || 0) >= 7) ? 1 : 0;
     }
     return 0;
   }
@@ -1711,20 +1899,40 @@
   }
   function achRowHtml(a) {
     var cur = achCur(a), got = achGot(a), ok = cur >= a.goal;
+    if (a.hid && !got) {
+      return '<div class="arow hide">'
+        + '<div class="ai">？</div>'
+        + '<div class="at"><b>？？？</b><span>触发了才知道是什么</span></div>'
+        + '<div class="ab"><span class="pr">藏</span></div></div>';
+    }
     var flag = (a.k === 'how' || a.k === 'gd' || a.k === 'sv' || a.k === 'lg');
     var prog = flag ? (ok ? '已达成' : '未达成') : (Math.min(cur, a.goal) + ' / ' + a.goal);
     var right = got ? '<span class="ok">已领</span>'
       : ok ? '<button data-claim="' + a.id + '">领 ' + a.cu + '</button>'
         : '<span class="pr">' + prog + '</span>';
-    return '<div class="arow' + (a.id.charAt(0) === 'm' ? ' mile' : '')
+    return '<div class="arow' + (a.g === 'mile' ? ' mile' : '')
       + (got ? ' done' : (ok ? ' ready' : '')) + '">'
-      + '<div class="ai">' + (got ? '已' : (a.id.charAt(0) === 'm' ? '奖' : '成')) + '</div>'
+      + '<div class="ai">' + (got ? '已' : (a.hid ? '隐' : '成')) + '</div>'
       + '<div class="at"><b>' + esc(a.n) + '</b><span>' + esc(a.d) + '</span>'
       + '<i>+' + a.cu + ' 杵</i></div>'
       + '<div class="ab">' + right + '</div></div>';
   }
+  /* 隐藏成就：条件一到就自己进账，不等玩家来点 */
+  function autoHiddenAch() {
+    var n = 0;
+    ACHS.forEach(function (a) {
+      if (!a.hid || S.ach[a.id]) return;
+      if (achOk(a)) {
+        S.ach[a.id] = 1;
+        addCu(a.cu, '隐藏成就 · ' + a.n);
+        n++;
+      }
+    });
+    return n;
+  }
   function renderAch() {
     var box = $('#achBody'); if (!box) return;
+    autoHiddenAch();
     var ready = achReadyN(), done = achDoneN();
     var all = ACHS.reduce(function (s, a) { return s + a.cu; }, 0);
     $('#achStat').innerHTML = '已领 <b>' + done + '</b> / ' + ACHS.length
@@ -1732,12 +1940,20 @@
     var btn = $('#achClaimAll');
     btn.textContent = ready ? '一键领 ' + ready + ' 条' : '一键领';
     btn.disabled = !ready;
-    var h = '<div class="grpTitle">合璧里程碑 · 每档 ' + CU_MERGE + ' 杵</div>';
-    ACHS.forEach(function (a) { if (a.id.charAt(0) === 'm') h += achRowHtml(a); });
-    h += '<div class="grpTitle">成就</div>';
-    ACHS.forEach(function (a) { if (a.id.charAt(0) !== 'm') h += achRowHtml(a); });
-    h += '<p class="achTip">成就是一次性的，领过就没了。合璧里程碑按<b>累计合璧对数</b>算，'
-      + '交换码互换的也算。进度存在本机，换设备要先把存档备份搬过去。</p>';
+    var h = '';
+    [['mile', '合璧里程碑 · 每档 30 杵'],
+     ['card', '卡 池'],
+     ['park', '园 子'],
+     ['link', '两 头 通'],
+     ['hid', '藏 着 的（触发才现形）']].forEach(function (g) {
+      var rows = ACHS.filter(function (a) { return a.g === g[0]; });
+      if (!rows.length) return;
+      h += '<div class="grpTitle">' + g[1] + '</div>';
+      rows.forEach(function (a) { h += achRowHtml(a); });
+    });
+    h += '<p class="achTip">成就是一次性的，领过就没了。园子那几条读的是园子里的真账'
+      + '（开过几夜、赚过多少、捧过谁、撬过谁），不是另记一套。'
+      + '<b>藏着的</b>不写条件——触发了才告诉你是什么，也会自动进账。</p>';
     box.innerHTML = h;
     box.querySelectorAll('[data-claim]').forEach(function (b) {
       b.addEventListener('click', function () { claimAch(b.dataset.claim); });
@@ -2314,24 +2530,26 @@
   setTimeout(payMaybe, 3 * 60 * 1000);
 
   /* ---------- 公告 ---------- */
-  var ANN_KEY = 'ann-v31';
+  var ANN_KEY = 'ann-v32';
   function showAnn(manual) {
     var m = $('#mask');
-    var allCu = ACHS.reduce(function (s, a) { return s + a.cu; }, 0);
     m.innerHTML = '<div class="dlg ann">'
       + '<button class="x" onclick="__close()">×</button>'
-      + '<h3>榜 单 归 到 一 处</h3>'
-      + '<div class="sub">2026-12-15 · v31</div>'
+      + '<h3>成 就 与 花 篮</h3>'
+      + '<div class="sub">2026-12-15 · v32</div>'
       + '<div class="annBody">'
-      + '<p><b>一、榜都搬到「榜单」页了。</b>上面三个口：<b>搭档</b>是手里几张搭档整卡，'
-      + '<b>赚洋</b>是园子攒下的累计净利，<b>分店</b>是手上有几块地。点哪本看哪本，'
-      + '只列前 50 名，<b>你自己的名次固定挂在下面</b>。</p>'
-      + '<p><b>二、园子里不再单开一份榜。</b>戏单页顶上那一条只写你排第几，点一下就到榜单；'
-      + '园子页最底下也只留你两本账的名次和一个入口——一份数，两处看，不改两遍。</p>'
-      + '<p><b>三、园子页把地盘提到设施前头了。</b>开地、切地、挂牌、卖地一进园子就看见。'
-      + '班子里捧过的人，名字后面挂着他的名气。</p>'
-      + '<p style="color:#8a7a5e"><b>注意：</b>分店数从这一版起才开始记，'
-      + '头一天大家都按 1 块算。</p>'
+      + '<p><b>一、成就铺开了。</b>一共一百二十二条，分四路：<b>卡池</b>（开包、合璧、换卡、签到）、'
+      + '<b>园子</b>（开锣、赚洋、名气、分店、地市、群口、越了、返场）、'
+      + '<b>两头通</b>（两边都做到才给）、还有一路<b>藏着的</b>——不写条件，触发了才现形，'
+      + '当场自动进账。园子那几条读的是真账，不是另记一套。</p>'
+      + '<p><b>二、返场改成送花篮。</b>攒底到<b>山崩地</b>以上，台下不走，往台上送花篮：'
+      + '一对 100 洋。<b>园子只抽三成台费</b>，七成当场分给攒底那几位——那是演员挣的，'
+      + '不进你的账。唱得越响、名气越大，越可能一次上来好几对。嗓子照样哑，明晚那一场少 2 点。</p>'
+      + '<p><b>三、倒二压底换了算法。</b>以前比五维相加，谁的活路全谁赢；现在比的是'
+      + '<b>两场真能落下来的发挥</b>，按倍数比。倒二得比攒底高出一成，才算真压住；'
+      + '底本来就比倒二响，就不再冤枉它。押底面板上的区间也跟着这个走。</p>'
+      + '<p style="color:#8a7a5e"><b>说明：</b>成就里有些要别的玩家搭手（地市成交、撬人），'
+      + '人少的时段会慢一些，不是坏了。</p>'
       + '</div>'
       + '<button class="btn" onclick="__close()">知道了</button>'
       + '</div>';
