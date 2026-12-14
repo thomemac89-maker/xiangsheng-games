@@ -576,7 +576,7 @@
       }
       h += '<div class="p2-plate' + (sl ? '' : ' empty') + (i === 4 ? ' key' : '') + '" data-slot="' + i + '">'
         + '<span class="p2-pno">' + (i + 1) + '</span>'
-        + '<span class="p2-ppos">' + POSNAME[i] + '<br>' + POSSUB[i] + '</span>'
+        + '<span class="p2-ppos">' + POSNAME[i] + '<i>·</i>' + POSSUB[i] + '</span>'
         + '<div class="p2-pwho">' + inner + '</div>'
         + (sl ? dvBars(sl) + '<span class="p2-px" data-clear="' + i + '">×</span>' : '')
         + '</div>';
@@ -746,7 +746,17 @@
   function vBook() {
     var h = '<div class="p2-cap"><h4>这 一 季 的 流 水</h4><span>最近 ' + Math.min(12, S.history.length) + ' 夜</span></div>';
     if (!S.history.length) {
-      h += '<div class="p2-notice">还没开过锣。排满五场，回来看这一夜的账。</div>';
+      h += '<div class="p2-notice">还没开过锣。排满五场，回来看这一夜的账。</div>'
+        + '<div class="p2-cap" style="margin-top:14px"><h4>一 夜 的 账 怎 么 算</h4><span>开锣时也给你列一遍</span></div>'
+        + '<div class="p2-bk">'
+        + '<div class="p2-row"><span class="d">毛票房</span><span class="t">座位分池子 / 雅座 / 单间，各卖各价</span></div>'
+        + '<div class="p2-row"><span class="d">抽头</span><span class="t">票房里扣掉 5%</span></div>'
+        + '<div class="p2-row"><span class="d">工钱</span><span class="t">五场各付一份，人越多越贵</span></div>'
+        + '<div class="p2-row"><span class="d">场租</span><span class="t">座越多越贵，开场就欠着</span></div>'
+        + '<div class="p2-row"><span class="d">单间开启</span><span class="t">每开一间先垫茶水钱</span></div>'
+        + '</div>'
+        + '<div class="p2-notice" style="margin-top:10px">押底是另外一本：押中了按赔率另算一笔，押空了这一夜只剩票钱。'
+        + '排好五场，在戏单页点「开锣」能先看一眼估算。</div>';
     } else {
       var tot = 0, backs = 0, best = -1e9, worst = 1e9, occSum = 0, n = 0;
       S.history.forEach(function (r) {
@@ -928,7 +938,7 @@
       '最贵、最挑。开一间要 ' + openStart() + ' 洋茶水伙计'];
     for (var i = 0; i < 3; i++) {
       h += '<div class="p2-seat"><div><div class="n">' + sn[i] + '<small>' + sp[i] + ' 洋</small></div>'
-        + '<div class="d">' + sd[i] + '　<span style="color:#7d6f5c">估卖 ' + Math.round(pre.u[i]) + ' 个</span></div></div>'
+        + '<div class="d">' + sd[i] + '<span class="est">估卖 ' + Math.round(pre.u[i]) + ' 个</span></div></div>'
         + '<div class="p2-step">'
         + '<button data-seat="' + i + '" data-v="-1"' + (S.mix[i] <= 0 ? ' disabled' : '') + '>−</button>'
         + '<em>' + S.mix[i] + '</em>'
@@ -1292,13 +1302,8 @@
 
     var slot = t.closest('[data-slot]');
     if (slot) {
-      var idx = +slot.dataset.slot;
-      if (S.lineup[idx]) {
-        S.lineup[idx] = null;
-        if (idx === 4) G.bet = null;
-        persist(); render();
-      }
-      openPick(idx);
+      /* 点场次就是进这一场挑人：原排的还在，选中才覆盖；要清空点右上角 × */
+      openPick(+slot.dataset.slot);
       return;
     }
   });

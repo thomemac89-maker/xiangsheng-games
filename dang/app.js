@@ -12,7 +12,7 @@
 */
 (function () {
   'use strict';
-  window.__APP_VER = '15';
+  window.__APP_VER = '16';
   var $ = function (s) { return document.querySelector(s); };
   var main = $('#main');
   var LS = 'DANG_HJ_V3';
@@ -589,14 +589,11 @@
     $('#cuNum').textContent = S.cu;
     var tabs = document.querySelectorAll('#tabs button');
     for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('on', tabs[i].dataset.t === view.tab);
-    if (view.tab !== 'park') document.body.classList.remove('p2-on');
     if (view.tab === 'pack') renderPacks();
     else if (view.tab === 'half') renderHalf();
     else if (view.tab === 'swap') renderSwap();
     else if (view.tab === 'rank') renderRank();
     else if (view.tab === 'park') {
-      /* 园子是夜场，进去时整个壳子跟着变深，别让米白的头压着黑台口 */
-      document.body.classList.add('p2-on');
       if (window.PARK) window.PARK.mount(main); else renderMore();
     }
     else renderMore();
