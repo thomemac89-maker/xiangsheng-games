@@ -439,6 +439,28 @@ var DANG_CLOUD = (function () {
       .catch(function () { return { ok: false, code: 'off' }; });
   }
 
+  /* 淤了的人：放到街上（全服小表），别家便宜可收；收走即删行 */
+  function parkLetgo(actor, price) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_park_letgo_put_v1', {
+      p_uid: uid, p_nick: nick, p_actor: String(actor || ''), p_price: Math.round(+price || 0)
+    }).then(function (d) { return d || { ok: false }; })
+      .catch(function () { return { ok: false, code: 'off' }; });
+  }
+  function parkLetgoList() {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_park_letgo_list_v1', { p_uid: uid })
+      .then(function (d) { return d || { ok: false }; })
+      .catch(function () { return { ok: false, code: 'off' }; });
+  }
+  function parkLetgoTake(actor) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_park_letgo_take_v1', {
+      p_uid: uid, p_nick: nick, p_actor: String(actor || '')
+    }).then(function (d) { return d || { ok: false }; })
+      .catch(function () { return { ok: false, code: 'off' }; });
+  }
+
   return {
     conf: CONF,
     get uid() { return uid; },
@@ -459,6 +481,7 @@ var DANG_CLOUD = (function () {
     parkLandOffer: parkLandOffer, parkLandTake: parkLandTake, parkLandDeny: parkLandDeny,
     parkLandDrop: parkLandDrop,
     parkLandBuy: parkLandBuy, parkLandClaim: parkLandClaim,
+    parkLetgo: parkLetgo, parkLetgoList: parkLetgoList, parkLetgoTake: parkLetgoTake,
     block: block, blocks: blocks,
     reviewList: reviewList, review: review
   };

@@ -12,7 +12,7 @@
 */
 (function () {
   'use strict';
-  window.__APP_VER = '32';
+  window.__APP_VER = '33';
   var $ = function (s) { return document.querySelector(s); };
   var main = $('#main');
   var LS = 'DANG_HJ_V3';
@@ -158,6 +158,12 @@
     { id: 'p70', g: 'park', k: 'pmoneyrank50', goal: 1, cu: 12, n: '赚洋榜前五十', d: '全服赚洋榜进过前 50' },
     { id: 'p71', g: 'park', k: 'pmoneyrank10', goal: 1, cu: 30, n: '赚洋榜前十', d: '全服赚洋榜进过前 10' },
     { id: 'p72', g: 'park', k: 'plandrank10', goal: 1, cu: 25, n: '分店榜前十', d: '全服分店榜进过前 10' },
+    { id: 'p73', g: 'park', k: 'pgift', goal: 1,  cu: 10, n: '添份子',   d: '头一回掏钱添份子' },
+    { id: 'p74', g: 'park', k: 'pgift', goal: 10, cu: 25, n: '拢人心',   d: '添过 10 回份子' },
+    { id: 'p75', g: 'park', k: 'pwalk', goal: 1,  cu: 15, n: '散了',     d: '有个铁了心的人走了' },
+    { id: 'p76', g: 'park', k: 'prehire', goal: 1, cu: 25, n: '请回来',   d: '花两倍身价把走了的人请回来' },
+    { id: 'p77', g: 'park', k: 'pfire', goal: 1,  cu: 12, n: '淤了',     d: '把人踢出园子' },
+    { id: 'p78', g: 'park', k: 'pchase', goal: 1, cu: 10, n: '赶场',     d: '同一夜让一个人赶了两个场子' },
 
     /* 两头打通 */
     { id: 'x01', g: 'link', k: 'lopwin', goal: 1, cu: 10, n: '两头都沾', d: '开过包，也开过锣' },
@@ -179,7 +185,8 @@
     { id: 'h03', g: 'hid', k: 'pbetcold', goal: 1, cu: 15, n: '十押十空', d: '押满十把，一把没中', hid: 1 },
     { id: 'h04', g: 'hid', k: 'pindebt', goal: 1, cu: 20, n: '欠着开锣', d: '账上是负数，锣还开了', hid: 1 },
     { id: 'h05', g: 'hid', k: 'pback5', goal: 5, cu: 15, n: '回场五回', d: '回场回满五回', hid: 1 },
-    { id: 'h06', g: 'hid', k: 'pallbad', goal: 1, cu: 12, n: '砸了满堂', d: '一夜五场全在闭住了以下', hid: 1 }
+    { id: 'h06', g: 'hid', k: 'pallbad', goal: 1, cu: 12, n: '砸了满堂', d: '一夜五场全在闭住了以下', hid: 1 },
+    { id: 'h07', g: 'hid', k: 'pmis', goal: 1, cu: 12, n: '误场', d: '赶场没赶上，误了一场', hid: 1 }
   ];
 
 
@@ -1850,6 +1857,12 @@
       case 'pbetcold': return (ps.betN >= 10 && ps.betW === 0) ? 1 : 0;
       case 'pindebt': return ps.inDebt || 0;
       case 'pback5': return ps.back || 0;
+      case 'pgift': return ps.gift || 0;
+      case 'pwalk': return ps.walk || 0;
+      case 'prehire': return ps.rehire || 0;
+      case 'pfire': return ps.fire || 0;
+      case 'pchase': return ps.chase || 0;
+      case 'pmis': return ps.mis || 0;
 
       /* 两头打通：都到位才算一条 */
       case 'lopwin': return (openTimes() >= 1 && (ps.win || 0) >= 1) ? 1 : 0;
@@ -2530,26 +2543,25 @@
   setTimeout(payMaybe, 3 * 60 * 1000);
 
   /* ---------- 公告 ---------- */
-  var ANN_KEY = 'ann-v32';
+  var ANN_KEY = 'ann-v33';
   function showAnn(manual) {
     var m = $('#mask');
     m.innerHTML = '<div class="dlg ann">'
       + '<button class="x" onclick="__close()">×</button>'
-      + '<h3>成 就 与 花 篮</h3>'
-      + '<div class="sub">2026-12-15 · v32</div>'
+      + '<h3>人 心 与 赶 场</h3>'
+      + '<div class="sub">2026-12-15 · v33</div>'
       + '<div class="annBody">'
-      + '<p><b>一、成就铺开了。</b>一共一百二十二条，分四路：<b>卡池</b>（开包、合璧、换卡、签到）、'
-      + '<b>园子</b>（开锣、赚洋、名气、分店、地市、群口、越了、返场）、'
-      + '<b>两头通</b>（两边都做到才给）、还有一路<b>藏着的</b>——不写条件，触发了才现形，'
-      + '当场自动进账。园子那几条读的是真账，不是另记一套。</p>'
-      + '<p><b>二、返场改成送花篮。</b>攒底到<b>山崩地</b>以上，台下不走，往台上送花篮：'
-      + '一对 100 洋。<b>园子只抽三成台费</b>，七成当场分给攒底那几位——那是演员挣的，'
-      + '不进你的账。唱得越响、名气越大，越可能一次上来好几对。嗓子照样哑，明晚那一场少 2 点。</p>'
-      + '<p><b>三、倒二压底换了算法。</b>以前比五维相加，谁的活路全谁赢；现在比的是'
-      + '<b>两场真能落下来的发挥</b>，按倍数比。倒二得比攒底高出一成，才算真压住；'
-      + '底本来就比倒二响，就不再冤枉它。押底面板上的区间也跟着这个走。</p>'
-      + '<p style="color:#8a7a5e"><b>说明：</b>成就里有些要别的玩家搭手（地市成交、撬人），'
-      + '人少的时段会慢一些，不是坏了。</p>'
+      + '<p><b>一、铁了心真不上台了。</b>人心掉到最后一档「铁了心要走」，他就再也不登台。'
+      + '点开他，掏钱<b>添份子</b>能把人心抬一档——到了这一步价最贵，台上演得好、押底押中、'
+      + '照实派出去都不作数。过了明晚还不收心，人就走了；请回来得去<b>人市</b>掏<b>两倍身价</b>，'
+      + '回来时人心带怨气。</p>'
+      + '<p><b>二、淤了。</b>点开人最下面多了一个<b>淤了</b>：把人踢出园子，往后永远不能再选他上台。'
+      + '被淤的人会落到街上，别家园子在人市里收他价便宜些；你自己淤过的人，永远不能再收。</p>'
+      + '<p><b>三、赶场。</b>开了几块地，同一个人一夜里能两边赶场，一个场子演完赶到另一个场子。'
+      + '赶得及赶不及，自己排排看——排得太紧误了场，票钱得退给观众，演员会倒贴一点，'
+      + '可抵不上你赔的。</p>'
+      + '<p style="color:#8a7a5e"><b>说明：</b>成就里多了几条人心、淤了、赶场的账，'
+      + '还是读园子里那份真账，不另记一套。</p>'
       + '</div>'
       + '<button class="btn" onclick="__close()">知道了</button>'
       + '</div>';
