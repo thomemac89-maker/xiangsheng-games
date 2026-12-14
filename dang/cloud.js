@@ -370,6 +370,65 @@ var DANG_CLOUD = (function () {
     return rename(n);
   }
 
+  /* ---------- 地市：同行之间收地、议价 ---------- */
+  function parkLandPage() {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_park_land_page_v1', { p_uid: uid })
+      .then(function (d) { return d || { ok: false }; })
+      .catch(function () { return { ok: false, code: 'off' }; });
+  }
+  function parkLandPut(landId, title, price, floor, spot) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_park_land_put_v1', {
+      p_uid: uid, p_nick: nick, p_land_id: String(landId || ''), p_title: String(title || ''),
+      p_price: Math.round(+price || 0), p_floor: Math.round(+floor || 0), p_spot: spot
+    }).then(function (d) { return d || { ok: false }; })
+      .catch(function () { return { ok: false, code: 'off' }; });
+  }
+  function parkLandPull(key) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_park_land_pull_v1', { p_uid: uid, p_key: String(key || '') })
+      .then(function (d) { return d || { ok: false }; })
+      .catch(function () { return { ok: false, code: 'off' }; });
+  }
+  function parkLandOffer(key, price) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_park_land_offer_v1', {
+      p_uid: uid, p_nick: nick, p_key: String(key || ''), p_price: Math.round(+price || 0)
+    }).then(function (d) { return d || { ok: false }; })
+      .catch(function () { return { ok: false, code: 'off' }; });
+  }
+  function parkLandTake(id) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_park_land_take_v1', { p_uid: uid, p_id: Math.round(+id || 0) })
+      .then(function (d) { return d || { ok: false }; })
+      .catch(function () { return { ok: false, code: 'off' }; });
+  }
+  function parkLandDeny(id) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_park_land_deny_v1', { p_uid: uid, p_id: Math.round(+id || 0) })
+      .then(function (d) { return d || { ok: false }; })
+      .catch(function () { return { ok: false, code: 'off' }; });
+  }
+  function parkLandDrop(key) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_park_land_drop_v1', { p_uid: uid, p_key: String(key || '') })
+      .then(function (d) { return d || { ok: false }; })
+      .catch(function () { return { ok: false, code: 'off' }; });
+  }
+  function parkLandBuy(key) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_park_land_buy_v1', { p_uid: uid, p_nick: nick, p_key: String(key || '') })
+      .then(function (d) { return d || { ok: false }; })
+      .catch(function () { return { ok: false, code: 'off' }; });
+  }
+  function parkLandClaim(id) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_park_land_claim_v1', { p_uid: uid, p_id: Math.round(+id || 0) })
+      .then(function (d) { return d || { ok: false }; })
+      .catch(function () { return { ok: false, code: 'off' }; });
+  }
+
   return {
     conf: CONF,
     get uid() { return uid; },
@@ -386,6 +445,10 @@ var DANG_CLOUD = (function () {
     apply: apply, applyMine: applyMine, pairs: pairs,
     parkPut: parkPut, parkStreet: parkStreet, parkBoard: parkBoard,
     parkHolds: parkHolds, parkHire: parkHire, parkPoach: parkPoach, parkNews: parkNews,
+    parkLandPage: parkLandPage, parkLandPut: parkLandPut, parkLandPull: parkLandPull,
+    parkLandOffer: parkLandOffer, parkLandTake: parkLandTake, parkLandDeny: parkLandDeny,
+    parkLandDrop: parkLandDrop,
+    parkLandBuy: parkLandBuy, parkLandClaim: parkLandClaim,
     block: block, blocks: blocks,
     reviewList: reviewList, review: review
   };

@@ -1733,3 +1733,27 @@
 .p2-med button em { display: block; margin-top: 5px; font: 700 11px/1 var(--kai, serif); font-style: normal; color: #ffd76a; }
 .p2-med button:disabled { opacity: .45; }
 .p2-buy.poach { border-color: #b98e4c; color: #ffd76a; background: linear-gradient(180deg, #2c3d4c, #16222c); }
+
+/* ---------- 地市：挂牌 / 还价 两个数格子 ---------- */
+.p2-num {
+  display: flex; align-items: center; gap: 10px;
+  margin: 9px 0; padding: 9px 12px;
+  border-radius: 10px;
+  background: #fbf6e8;
+  border: 1px solid #ddd0b2;
+}
+.p2-num span {
+  font: 700 12px/1 var(--kai, serif);
+  color: #6b5c46; letter-spacing: 1px; flex: none;
+}
+.p2-num input {
+  flex: 1; min-width: 0;
+  text-align: right;
+  border: 0; background: none; outline: none;
+  font: 800 16px/1 var(--kai, serif);
+  color: #8a2f22;
+  -moz-appearance: textfield;
+}
+.p2-num input::-webkit-outer-spin-button,
+.p2-num input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.p2-lnd .a button[disabled] { opacity: .4; cursor: default; }

@@ -51,15 +51,11 @@
   /* 群口：三个人一台活，火更旺，可台下记的是"这一套"——
      上到第三夜就见乏，掉得也比一对狠。 */
   var FRESH_G_WARM = 3, FRESH_G_STEP = 0.10, FRESH_G_FLOOR = 0.50, FRESH_G_REST = 4;
-  /* 撞活：前后两场抓着同一块活使，后一场就白瞎。概率压得很低，撞上了很疼 */
-  var DUP_PEN = 7, DUP_P = 0.03;
-  var DUP_WHOLE = 0.92;      /* 一场里两段以上群口，整场也散 */
-  var PIECES = [
-    '报菜名', '八扇屏', '地理图', '大保镖', '论捧逗', '拴娃娃', '白事会', '卖布头',
-    '开粥厂', '黄鹤楼', '汾河湾', '捉放曹', '学电台', '学歌曲', '学四省', '五红图',
-    '百兽图', '歪批三国', '文章会', '大上寿', '找堂会', '反七口', '六口人', '怯大鼓',
-    '山东二黄', '口吐莲花', '金刚腿', '打灯谜', '绕口令', '怯洗澡'
-  ];
+  /* 越了：前后两场撞上同一路数——垫话、包袱、活的路子，后一场就白使。
+     不点名是哪块活：观众只听得出一件事，"这块刚使过"。概率压得很低，撞上了疼。 */
+  var YUE_PEN = 7, YUE_P = 0.03;
+  var YUE_WHY = ['垫话', '包袱', '活的路数'];
+  var G3_WHOLE = 0.92;      /* 一场里两段以上群口，整场也散 */
   /* 地盘：第一块新地一万，往后每块两万；卖回系统只值三成。 */
   var LAND_FIRST = 10000, LAND_NEXT = 20000, LAND_BACK = 0.3;
   /* 历练：上台一次记一点，攒够 EXP_NEED 补最弱那一维。
@@ -454,6 +450,11 @@
       S.spots = [vSnap()];
       S.spots[0].nm = '总号';
     }
+    /* 每块地一个固定编号：地市上认的是这个，不是页上的第几号 */
+    if (typeof S.landSeq !== 'number') S.landSeq = 0;
+    S.spots.forEach(function (sp) {
+      if (!sp.id) { S.landSeq++; sp.id = 'L' + S.landSeq; }
+    });
     if (typeof S.cur !== 'number' || !S.spots[S.cur]) S.cur = 0;
     S.seats = LEVELS[S.level].seats;
     if (!S.mix || S.mix.length !== 3) S.mix = defaultMix();
@@ -569,7 +570,9 @@
     stash();
     S.cash -= price;
     var nm = '第 ' + (S.spots.length + 1) + ' 号';
+    S.landSeq++;
     S.spots.push({
+      id: 'L' + S.landSeq,
       level: 0, sign: Math.max(80, Math.round(S.sign * 0.25)),
       seats: LEVELS[0].seats,
       up: { face: 0, tea: 0, back: 0, school: 0 },
@@ -603,6 +606,174 @@
     useSpot(target);
     toast('卖了 ' + num(back) + ' 洋');
     render();
+  }
+
+  /* ---------- 地市：同行之间收地、议价 ----------
+     一块地挂出去就等于交出去：本地先从册上撤掉（它不能再开锣），
+     服务端存一份场地快照（字号、座位、设施，不带班子）。
+     下架或者没人要，快照原样退回来；有人买了，快照进他信箱，他来接。 */
+  var LAND = {
+    list: [], mine: [], got: [], offers: [], deals: [], box: [],
+    at: 0, off: false
+  };
+
+  function landSnap(sp) {
+    var lv = clamp(sp.level | 0, 0, LEVELS.length - 1);
+    return {
+      level: lv, sign: Math.max(0, Math.round(sp.sign || 0)), seats: LEVELS[lv].seats,
+      up: sp.up || { face: 0, tea: 0, back: 0, school: 0 },
+      mix: (sp.mix && sp.mix.length === 3 ? sp.mix : defaultMix(LEVELS[lv].seats)),
+      lineup: [null, null, null, null, null],
+      nm: sp.nm || '', paid: Math.max(0, Math.round(sp.paid || 0))
+    };
+  }
+  /* 一块地进册：地市买来的、下架拿回来的，都走这一道 */
+  function landAdd(sp, title, paid) {
+    var lv = clamp((sp && sp.level) | 0, 0, LEVELS.length - 1);
+    var seats = LEVELS[lv].seats;
+    var mix = (sp && sp.mix && sp.mix.length === 3 && sp.mix[0] + sp.mix[1] + sp.mix[2] === seats)
+      ? sp.mix : defaultMix(seats);
+    stash();
+    S.landSeq = (S.landSeq || 0) + 1;
+    S.spots.push({
+      id: 'L' + S.landSeq,
+      level: lv, sign: Math.max(0, Math.round((sp && sp.sign) || 0)), seats: seats,
+      up: (sp && sp.up) || { face: 0, tea: 0, back: 0, school: 0 },
+      lineup: [null, null, null, null, null], mix: mix,
+      streak: 0, bestStreak: 0, fresh: {}, done: 0,
+      nm: title || (sp && sp.nm) || ('第 ' + (S.spots.length + 1) + ' 号'),
+      paid: Math.max(0, Math.round(paid || (sp && sp.paid) || 0))
+    });
+    persist(); render();
+  }
+  function pullLand(cb) {
+    var C = window.DANG_CLOUD;
+    if (!C || !C.parkLandPage) { LAND.off = true; if (cb) cb(); return; }
+    C.parkLandPage().then(function (d) {
+      if (!d || !d.ok) { LAND.off = true; if (cb) cb(); return; }
+      LAND.off = false;
+      LAND.list = d.list || []; LAND.mine = d.mine || []; LAND.got = d.got || [];
+      LAND.offers = d.offers || []; LAND.deals = d.deals || []; LAND.box = d.box || [];
+      LAND.at = Date.now();
+      if (root) render();
+      landTakeBox();
+      if (cb) cb();
+    });
+  }
+  /* 付过钱的地先搁在信箱里，人手摊得开就自动接进来 */
+  function landTakeBox(manual) {
+    var C = window.DANG_CLOUD, b = (LAND.box || [])[0];
+    if (!b || !C || !C.parkLandClaim) return;
+    if (!manual && !landRoom().ok) return;
+    if (manual && !landRoom().ok) {
+      toast('人手不够：这块地接进来也排不满五场，先卖一块或者等人');
+      return;
+    }
+    C.parkLandClaim(b.id).then(function (d) {
+      if (!d || !d.ok) { pullLand(); return; }
+      LAND.box = (LAND.box || []).filter(function (x) { return x.id !== b.id; });
+      landAdd(d.spot, d.title, d.price);
+      toast('「' + (d.title || '一块地') + '」到手了，班子自己配');
+      /* 信箱里可能不止一块：接完这块接着接下一块 */
+      if ((LAND.box || []).length) setTimeout(function () { landTakeBox(manual); }, 60);
+    });
+  }
+  function listLand(i, price, floor) {
+    var C = window.DANG_CLOUD;
+    if (!C || !C.parkLandPut) { toast('云端没连上，地市开不了'); return; }
+    if (!S.spots || S.spots.length <= 1) { toast('只剩这一块地了，挂出去就没地方开锣'); return; }
+    stash();
+    var sp = S.spots[i];
+    if (!sp) return;
+    var nm = spotName(i);
+    if (!sp.id) { S.landSeq = (S.landSeq || 0) + 1; sp.id = 'L' + S.landSeq; }
+    C.parkLandPut(sp.id, nm, price, floor, landSnap(sp)).then(function (d) {
+      if (!d || !d.ok) {
+        toast(d && d.code === 'full' ? '最多同时挂三块地，先等一块出手' : '没挂上，待会儿再试');
+        return;
+      }
+      stash();
+      S.spots.splice(i, 1);
+      var t = S.cur;
+      if (t > i) t--;
+      if (t >= S.spots.length) t = S.spots.length - 1;
+      if (t < 0) t = 0;
+      S.cur = -1;
+      useSpot(t);
+      toast('「' + nm + '」挂到市上了');
+      pullLand();
+    });
+  }
+  function unlistLand(key, title) {
+    var C = window.DANG_CLOUD;
+    if (!C || !C.parkLandPull) { toast('云端没连上，地市开不了'); return; }
+    C.parkLandPull(key).then(function (d) {
+      if (!d || !d.ok) { toast('这块已经不在市上了'); pullLand(); return; }
+      landAdd(d.spot, d.title || title, 0);
+      toast('「' + (d.title || title || '一块地') + '」拿回来了');
+      pullLand();
+    });
+  }
+  function offerLand(key, price) {
+    var C = window.DANG_CLOUD;
+    if (!C || !C.parkLandOffer) { toast('云端没连上，地市开不了'); return; }
+    C.parkLandOffer(key, price).then(function (d) {
+      if (!d || !d.ok) {
+        var m = { gone: '这块刚被人收了', own: '这是你自己的地', locked: '已经许给别人了' };
+        toast(m[d && d.code] || '价没递上去');
+        pullLand(); return;
+      }
+      toast('出价 ' + num(price) + ' 洋，等他点头');
+      pullLand();
+    });
+  }
+  function takeOffer(id) {
+    var C = window.DANG_CLOUD;
+    if (!C || !C.parkLandTake) return;
+    C.parkLandTake(id).then(function (d) {
+      if (!d || !d.ok) {
+        toast(d && d.code === 'stale' ? '这个价已经处理过了' : '没应成');
+        pullLand(); return;
+      }
+      toast('应了 ' + (d.nick || '同行') + ' 的 ' + num(d.price) + ' 洋，等他来付');
+      pullLand();
+    });
+  }
+  function denyOffer(id) {
+    var C = window.DANG_CLOUD;
+    if (!C || !C.parkLandDeny) return;
+    C.parkLandDeny(id).then(function () { pullLand(); });
+  }
+  function dropOffer(key) {
+    var C = window.DANG_CLOUD;
+    if (!C || !C.parkLandDrop) return;
+    C.parkLandDrop(key).then(function (d) {
+      if (!d || !d.ok) { toast(d && d.code === 'taken' ? '他已经应了价，撤不回来了' : '没撤成'); }
+      pullLand();
+    });
+  }
+  function buyLandAt(key) {
+    var C = window.DANG_CLOUD;
+    if (!C || !C.parkLandBuy) { toast('云端没连上，地市开不了'); return; }
+    if (!landRoom().ok) {
+      toast('人手摊不开：再多一块地就排不满五场，先去集卡');
+      return;
+    }
+    var row = null;
+    (LAND.list || []).concat(LAND.deals || []).forEach(function (x) { if (x.key === key) row = x; });
+    var price = row ? row.price : 0;
+    if (price && S.cash < price) { toast('洋不够：这块要 ' + num(price) + ' 洋'); return; }
+    C.parkLandBuy(key).then(function (d) {
+      if (!d || !d.ok) {
+        var m = { gone: '这块刚被人收了', own: '这是你自己的地', locked: '已经许给别人了' };
+        toast(m[d && d.code] || '没买成');
+        pullLand(); return;
+      }
+      S.cash -= (d.price || price);
+      persist();
+      toast('收了「' + (d.title || '一块地') + '」，' + num(d.price || price) + ' 洋');
+      pullLand();
+    });
   }
 
   function renOf(n) { return (S.cast[n] && S.cast[n].ren) || 0; }
@@ -861,20 +1032,15 @@
     v *= freshMul(sl);
     return { v: v, t: tierOf(v) };
   }
-  /* 一块活：一场里五段各抓一块，一般不重样。
-     偶尔（DUP_P）后场抓到前场那块——撞了，这一场就白瞎几分。 */
-  function pickPiece(used, idx) {
-    if (used.length && Math.random() < DUP_P) {
-      var k = (Math.random() * used.length) | 0;
-      return { n: used[k].n, dup: used[k].i + 1 };
-    }
-    var free = PIECES.filter(function (p) {
-      return !used.some(function (u) { return u.n === p; });
-    });
-    var n = free.length ? free[(Math.random() * free.length) | 0]
-      : PIECES[(Math.random() * PIECES.length) | 0];
-    used.push({ n: n, i: idx });
-    return { n: n, dup: 0 };
+  /* 越了：一场五段，偶尔（YUE_P）后头某一场跟前头的段子撞了同一路数。
+     不落到具体活名上——可能是垫话、可能是包袱、也可能整个类型走重了，
+     面板上只说"撞了垫话/包袱/活的路数"，扣的是那一场的发挥。 */
+  function rollYue(idx) {
+    if (idx <= 0 || Math.random() >= YUE_P) return null;
+    return {
+      dup: 1 + ((Math.random() * idx) | 0),
+      why: YUE_WHY[(Math.random() * YUE_WHY.length) | 0]
+    };
   }
 
   /* 押底命中率：发挥是 lo~hi 的均匀分布，直接解析，不采样
@@ -907,7 +1073,7 @@
       };
     }
 
-    var acts = [], i, g3 = 0, g3i = [], used = [];
+    var acts = [], i, g3 = 0, g3i = [];
     for (i = 0; i < 5; i++) {
       var r = act(S.lineup[i]);
       /* 开场上一对：圆粘子不如单口，打九折 */
@@ -915,12 +1081,12 @@
         r.v = Math.max(1, r.v * 0.9);
         r.t = tierOf(r.v);
       }
-      var pc = pickPiece(used, i);
-      if (pc.dup) {
-        r.v = Math.max(1, r.v - DUP_PEN);
+      var yue = rollYue(i);
+      if (yue) {
+        r.v = Math.max(1, r.v - YUE_PEN);
         r.t = tierOf(r.v);
       }
-      acts.push({ t: r.t, v: r.v, pc: pc.n, dup: pc.dup });
+      acts.push({ t: r.t, v: r.v, dup: yue ? yue.dup : 0, why: yue ? yue.why : '' });
       if (S.lineup[i].c) { g3++; g3i.push(i); }
     }
     /* 一场里两段以上群口：台下要看的是"对儿"，群口一晚上来两回就散了 */
@@ -940,7 +1106,7 @@
     var bot = COEF[acts[4].t];
     var others = (COEF[acts[0].t] + COEF[acts[1].t] + COEF[acts[2].t] + COEF[acts[3].t]) / 4;
     var whole = (bot * 0.6 + others * 0.4) * (1 + 0.04 * (S.up.back || 0));
-    if (g3 >= 2) whole *= DUP_WHOLE;
+    if (g3 >= 2) whole *= G3_WHOLE;
     var encore = acts[4].t >= 6 ? 0.12 : 0;
     var real = pre.gross * (whole + encore);
     /* 返场不是白来的：另付一份钱，攒底明天嗓子是哑的 */
@@ -1186,6 +1352,7 @@
       + '<button data-tab="bill">戏 单</button>'
       + '<button data-tab="troupe">班 子</button>'
       + '<button data-tab="house">园 子</button>'
+      + '<button data-tab="land">地 市</button>'
       + '<button data-tab="book">账 房</button>'
       + '</div>'
       + '<div class="p2-body" id="p2Body"></div>'
@@ -1196,6 +1363,7 @@
     pullBoard();
     pullHolds();
     pullNews();
+    pullLand();
     if ((S.guide || 0) < GUIDE.length) showGuide();
     /* 上次跨了档却没来得及弹（关页 / 换设备），进园子补一次 */
     else {
@@ -1224,6 +1392,7 @@
     if (G.tab === 'bill') { vBill(); }
     else if (G.tab === 'troupe') { el('p2Body').innerHTML = vTroupe(); el('p2Foot').innerHTML = footTroupe(); }
     else if (G.tab === 'house') { el('p2Body').innerHTML = vHouse(); el('p2Foot').innerHTML = footHouse(); }
+    else if (G.tab === 'land') { el('p2Body').innerHTML = vLand(); el('p2Foot').innerHTML = footLand(); }
     else { el('p2Body').innerHTML = vBook(); el('p2Foot').innerHTML = footBook(); }
     if (keep) {
       var kk = el(keep.id);
@@ -2046,8 +2215,8 @@
     h += '<div class="p2-cap" style="margin-top:18px"><h4>地 盘</h4><span>'
       + (S.spots || []).length + ' 块地 · 每天每块都要开锣</span></div>';
     h += '<div class="p2-notice">一块地一套班子、一份水牌。开了新地，<b>每天每块地都得开锣</b>，'
-      + '都开过才翻夜；一个人一夜只能在一处上台。卖地卖给系统只值三成——'
-      + '<b>同行之间收地、议价</b>要等地市，下回开。</div>';
+      + '都开过才翻夜；一个人一夜只能在一处上台。卖回系统只值三成；'
+      + '要卖给同行，去<b>地市</b>挂牌、等还价——地一挂出去就交出去，不能再开锣。</div>';
     (S.spots || []).forEach(function (sp, i) {
       var paid = sp.paid || (i === 0 ? 0 : LAND_FIRST);
       var back = Math.max(800, Math.round(paid * LAND_BACK));
@@ -2059,6 +2228,8 @@
         + (sp.done === dayKey() ? '今夜已开锣' : '今夜未开锣') + '</div></div>'
         + '<div class="a">'
         + (i === S.cur ? '' : '<button data-land="' + i + '">切 过 去</button>')
+        + ((S.spots.length > 1)
+          ? '<button data-llist="' + i + '">挂 牌</button>' : '')
         + ((S.spots.length > 1)
           ? '<button class="sell" data-sell="' + i + '">卖 ' + num(back) + '</button>' : '')
         + '</div></div>';
@@ -2079,6 +2250,184 @@
   function footHouse() {
     return '<div class="p2-forecast" style="margin:0"><span>洋 <b>' + num(S.cash) + '</b></span>'
       + '<span>招牌 <b>' + num(S.sign) + '</b> · ' + LEVELS[S.level].n + '</span></div>';
+  }
+
+  /* ---------- 地市 ---------- */
+  function landRow(x) {
+    var sp = x.spot || {};
+    var lv = clamp(sp.level | 0, 0, LEVELS.length - 1);
+    var up = sp.up || {};
+    /* 设施都是 0 的就不提：一行字留给"字号 / 招牌 / 座" */
+    var fac = '';
+    [['face', '门脸'], ['tea', '茶房'], ['back', '后台'], ['school', '科班']].forEach(function (p) {
+      if (up[p[0]]) fac += ' ' + p[1] + up[p[0]];
+    });
+    return '<div class="p2-lnd">'
+      + '<div><div class="t">' + esc(x.title || '一块地')
+      + '<i>' + esc(x.nick || '同行') + '</i></div>'
+      + '<div class="s">' + LEVELS[lv].n + ' · 招牌 ' + num(sp.sign || 0)
+      + ' · ' + LEVELS[lv].seats + ' 座' + (fac ? ' ·' + fac : '')
+      + '</div></div>'
+      + '<div class="a"><button data-lbuy="' + esc(x.key) + '"'
+      + (S.cash >= x.price ? '' : ' disabled') + '>' + num(x.price) + '</button>'
+      + '<button class="sell" data-loffer="' + esc(x.key) + '">还 价</button></div>'
+      + '</div>';
+  }
+
+  function vLand() {
+    if (LAND.off) {
+      return '<div class="p2-cap"><h4>地 市</h4><span>没开张</span></div>'
+        + '<div class="p2-notice">地市要连上云端才开张——现在离线。离线也能卖地，'
+        + '卖给系统只值三成。</div>';
+    }
+    var h = '<div class="p2-cap"><h4>地 市</h4><span>' + (LAND.list || []).length + ' 块在售</span></div>'
+      + '<div class="p2-notice">同行之间收地：<b>地带着字号、座位、设施走，班子自己配</b>。'
+      + '价能当面议——你出个数，他应了，这块地先给你留着，等你回来付钱。'
+      + '一块地挂上去就交出去了，不能再开锣。</div>';
+
+    if ((LAND.box || []).length) {
+      h += '<div class="p2-cap"><h4>新 到 手</h4><span>钱已经付过</span></div>';
+      LAND.box.forEach(function (b) {
+        h += '<div class="p2-lnd on"><div><div class="t">' + esc(b.title)
+          + '<i>' + num(b.price) + ' 洋</i></div>'
+          + '<div class="s">人手够就自动接进来；不够就先搁着</div></div>'
+          + '<div class="a"><button data-lget="' + b.id + '">接 进 来</button></div></div>';
+      });
+    }
+    if ((LAND.deals || []).length) {
+      h += '<div class="p2-cap"><h4>应 了 你 的 价</h4><span>付了钱才算成交</span></div>';
+      LAND.deals.forEach(function (d) {
+        h += '<div class="p2-lnd on"><div><div class="t">' + esc(d.title)
+          + '<i>' + esc(d.nick || '同行') + ' 应了</i></div>'
+          + '<div class="s">' + num(d.price) + ' 洋 · 别人这会儿买不走</div></div>'
+          + '<div class="a"><button data-lbuy="' + esc(d.key) + '"'
+          + (S.cash >= d.price ? '' : ' disabled') + '>付 ' + num(d.price) + '</button></div></div>';
+      });
+    }
+    if ((LAND.got || []).length) {
+      h += '<div class="p2-cap"><h4>上 门 还 价</h4><span>' + LAND.got.length + ' 个</span></div>';
+      LAND.got.forEach(function (o) {
+        h += '<div class="p2-lnd"><div><div class="t">' + esc(o.nick || '同行')
+          + '<i>' + esc(o.title) + '</i></div>'
+          + '<div class="s">出 ' + num(o.price) + ' 洋 · 应了他就来付</div></div>'
+          + '<div class="a"><button data-ltake="' + o.id + '">应 这 个 价</button>'
+          + '<button class="sell" data-ldeny="' + o.id + '">回 绝</button></div></div>';
+      });
+    }
+
+    if ((LAND.list || []).length) {
+      h += '<div class="p2-cap"><h4>在 售</h4><span>点价钱就买，点还价自己出数</span></div>';
+      LAND.list.forEach(function (x) { h += landRow(x); });
+    } else {
+      h += '<div class="p2-cap"><h4>在 售</h4><span>0 块</span></div>'
+        + '<div class="p2-notice">市上这会儿没别家的地。等等看，或者把自己的挂上去。</div>';
+    }
+
+    var live = (LAND.offers || []).filter(function (o) { return o.state === 'open'; });
+    if (live.length) {
+      h += '<div class="p2-cap"><h4>你 出 的 价</h4><span>等人点头</span></div>';
+      live.forEach(function (o) {
+        h += '<div class="p2-lnd"><div><div class="t">' + esc(o.title)
+          + '<i>' + esc(o.nick || '同行') + '</i></div>'
+          + '<div class="s">你出 ' + num(o.price) + ' · 他要 ' + num(o.ask) + ' · 等着</div></div>'
+          + '<div class="a"><button class="sell" data-ldrop="' + esc(o.key) + '">撤 价</button></div></div>';
+      });
+    }
+
+    h += '<div class="p2-cap"><h4>我 的 地</h4><span>' + (S.spots || []).length + ' 块</span></div>';
+    (S.spots || []).forEach(function (sp, i) {
+      var lv = clamp(sp.level | 0, 0, LEVELS.length - 1);
+      h += '<div class="p2-lnd' + (i === S.cur ? ' on' : '') + '">'
+        + '<div><div class="t">' + esc(spotName(i))
+        + (i === S.cur ? '<i>正在这</i>' : '') + '</div>'
+        + '<div class="s">' + LEVELS[lv].n + ' · 招牌 ' + Math.round(sp.sign || 0)
+        + ' · ' + LEVELS[lv].seats + ' 座</div></div>'
+        + '<div class="a">' + (S.spots.length > 1
+          ? '<button data-llist="' + i + '">挂 牌</button>' : '')
+        + '</div></div>';
+    });
+
+    /* 挂出去的已经不在册上了：单开一段，免得人以为地丢了 */
+    if ((LAND.mine || []).length) {
+      h += '<div class="p2-cap"><h4>挂 出 去 的</h4><span>等你下架或者有人买</span></div>';
+      LAND.mine.forEach(function (m) {
+        var deal = m.state === 'deal';
+        h += '<div class="p2-lnd"><div><div class="t">' + esc(m.title)
+          + '<i>' + (deal ? '有人应了 ' + num(m.deal_price) : '在售 ' + num(m.price)) + '</i></div>'
+          + '<div class="s">要价 ' + num(m.price) + ' · 底价 ' + num(m.floor)
+          + (deal ? ' · 等他来付款' : ' · 还没人买') + '</div></div>'
+          + '<div class="a">' + (deal ? ''
+            : '<button class="sell" data-lpull="' + esc(m.key) + '">下 架</button>')
+          + '</div></div>';
+      });
+    }
+    h += '<p class="p2-tip">挂牌写个要价，还能写个底价（只你自己知道）。'
+      + '挂出去的地不用你开锣，也不能再开锣——直到下架或者卖出去。'
+      + '卖回系统只给三成，市上能多收几倍。</p>';
+    return h;
+  }
+  function footLand() {
+    return '<div class="p2-forecast" style="margin:0"><span>洋 <b>' + num(S.cash) + '</b></span>'
+      + '<span>市上 <b>' + (LAND.list || []).length + '</b> 块 · 我挂 <b>'
+      + (LAND.mine || []).length + '</b> 块</span></div>';
+  }
+
+  function showListLand(i) {
+    var sp = S.spots && S.spots[i];
+    if (!sp) return;
+    var lv = clamp(sp.level | 0, 0, LEVELS.length - 1);
+    var def = Math.max(1200, Math.round((sp.paid || LAND_FIRST) * 0.7));
+    var low = Math.max(800, Math.round(def * 0.6));
+    sheet('<div class="p2-sh-hd"><b>挂 牌</b><button class="p2-sh-x" data-pclose="1">撤</button></div>'
+      + '<div class="p2-sh-bd">'
+      + '<div class="p2-notice">「' + esc(spotName(i)) + '」' + LEVELS[lv].n + ' · '
+      + LEVELS[lv].seats + ' 座。挂上去就交出去，不能再开锣；'
+      + '下架或者没人买，地原样退回来。</div>'
+      + '<label class="p2-num"><span>要价</span>'
+      + '<input id="p2LP" type="number" inputmode="numeric" value="' + def + '"></label>'
+      + '<label class="p2-num"><span>底价</span>'
+      + '<input id="p2LF" type="number" inputmode="numeric" value="' + low + '"></label>'
+      + '<p class="p2-tip">底价只你自己知道：同行还的价低于它，你可以不应。'
+      + '卖回系统只值三成，市上能多收几倍。</p>'
+      + '<button class="p2-buy" id="p2LGo" style="width:100%;padding:10px">挂 出 去</button>'
+      + '</div>', function () {
+        var go = el('p2LGo');
+        if (!go) return;
+        go.onclick = function () {
+          var p = Math.round(+el('p2LP').value || 0);
+          var f = Math.round(+el('p2LF').value || 0);
+          if (p < 100) { toast('要价至少 100 洋'); return; }
+          if (f > p) f = p;
+          closeSheet();
+          listLand(i, p, f);
+        };
+      });
+  }
+  function showOffer(key) {
+    var x = null;
+    (LAND.list || []).forEach(function (r) { if (r.key === key) x = r; });
+    if (!x) { toast('这块已经不在了'); pullLand(); return; }
+    var def = Math.max(100, Math.round(x.price * 0.8));
+    sheet('<div class="p2-sh-hd"><b>还 个 价</b><button class="p2-sh-x" data-pclose="1">撤</button></div>'
+      + '<div class="p2-sh-bd">'
+      + '<div class="p2-notice">「' + esc(x.title) + '」' + esc(x.nick || '同行')
+      + ' 要 ' + num(x.price) + ' 洋。你出个数，他应了这块地就给你留着，'
+      + '等你回来付钱；不应也不亏什么。</div>'
+      + '<label class="p2-num"><span>你出</span>'
+      + '<input id="p2ON" type="number" inputmode="numeric" value="' + def + '"></label>'
+      + '<p class="p2-tip">出得离谱他不会理你。他要是点了头，别拖着——'
+      + '地一直留着，你的价也不能再改。</p>'
+      + '<button class="p2-buy" id="p2OGo" style="width:100%;padding:10px">递 个 价</button>'
+      + '</div>', function () {
+        var go = el('p2OGo');
+        if (!go) return;
+        go.onclick = function () {
+          var p = Math.round(+el('p2ON').value || 0);
+          if (p < 100) { toast('至少出 100 洋'); return; }
+          closeSheet();
+          offerLand(key, p);
+        };
+      });
   }
 
   /* ---------- 账房 ---------- */
@@ -2540,8 +2889,7 @@
       for (var k = 0; k < 8; k++) {
         cells += '<i' + (k <= t ? ' class="on"' : '') + ' style="transition-delay:' + (k * 34) + 'ms"></i>';
       }
-      var note = a.pc ? '《' + a.pc + '》' : '';
-      if (a.dup) note += '　撞了' + POSNAME[a.dup - 1];
+      var note = a.dup ? '越了 · ' + esc(a.why || '一路') : '';
       if (a.gv) note += '　群口多了';
       h += '<div class="p2-lv' + (i === 4 ? ' key' : '') + '" data-i="' + i + '">'
         + '<div class="p2-lvh"><span class="pos">' + POSNAME[i]
@@ -2652,14 +3000,15 @@
       var fn = freshOfSl(sq), fpc = freshPct(sq);
       if (fpc > 0 && (!worst || fpc > worst.p)) worst = { n: whoSl(sq, true), d: fn, p: fpc };
     }
-    /* 撞活与群口排多了：两处都是当场就能看见的错，写清楚，别让人猜 */
-    var dups = [];
+    /* 越了与群口排多了：两处都是当场就能看见的错，写清楚，别让人猜 */
+    var yues = [];
     for (var dq = 0; dq < 5; dq++) {
-      if (r.acts[dq].dup) dups.push(POSNAME[dq] + '又使了' + POSNAME[r.acts[dq].dup - 1] + '那块的活');
+      var ay = r.acts[dq];
+      if (ay.dup) yues.push(POSNAME[dq] + '跟' + POSNAME[ay.dup - 1] + '撞了' + (ay.why || '一路'));
     }
-    if (dups.length) {
-      h += '<div class="p2-ban"><b>撞了</b>：' + esc(dups.join('；'))
-        + '。前后两场一块活，后一场怎么使都是白使，扣 ' + DUP_PEN + ' 点发挥。</div>';
+    if (yues.length) {
+      h += '<div class="p2-ban"><b>越了</b>：' + esc(yues.join('；'))
+        + '。前后两场是同一套路数，后一场怎么使都是白使，扣 ' + YUE_PEN + ' 点发挥。</div>';
     }
     if (r.g3 >= 2) {
       h += '<div class="p2-ban"><b>群口排多了</b>：一晚 ' + r.g3
@@ -3215,17 +3564,19 @@
       + '群口是<b>三个人一台</b>：一对搭档加一个人，或者三个都能单口的人。'
       + '火比一对旺，可它占三个人、也腻得快——连着上两三夜就要换。'
       + '一晚最多排一段，排两段台下就接不住了（结算里会告诉你）。</div>'
-      + '<div class="p2-rule"><b>十七、撞活</b>五段活各是一块活。前场使过的，后场再撞上同一块，'
-      + '后一场怎么使都是白使，扣发挥。结算里会点名是哪一场撞了哪一场——'
-      + '看懂了就知道换一块活，或者把两对调个位。</div>'
+      + '<div class="p2-rule"><b>十七、越了</b>五段连着使，偶尔会<b>越了</b>：后头某一场跟前头的段子撞了同一路数——'
+      + '也许是垫话，也许是包袱，也许是整块活的路子重了。'
+      + '越了的那一场怎么使都是白使，扣发挥。结算里会点名「第几场跟第几场撞了垫话」，'
+      + '看懂了就把两对调个位、或者换一段路数。</div>'
       + '<div class="p2-rule"><b>十八、开分店</b>园子页最底下是<b>地盘</b>：一块地一套班子、一份水牌。'
       + '第一块新地 <b>1 万</b>、往后每块 <b>2 万</b>，新地摆地 40 座、沾总号两成半招牌。'
       + '开了几块地，<b>每天每块都要开锣</b>，都开过才翻夜；一个人一夜只能在一处上台。'
-      + '卖地只卖给系统，值三成——同行之间收地、议价要等地市。</div>'
+      + '卖地：卖回系统只值三成；<b>地市</b>上卖给同行能自己报价、当面议价——'
+      + '地一挂出去就交出去了，不能再开锣，直到下架或者被人买走。</div>'
       + '<div class="p2-rule"><b>十九、名气与撬</b>点开一个人，能把他送上<b>电台 / 短视频 / 电视台</b>，'
       + '一级一级捧，最多六级。名气抬<b>发挥</b>，也抬<b>身价</b>：'
       + '别人要撬他，得按新价出 <b>1.5 倍</b>；真被撬走，这身名气跟着人走。'
-      + '人市里行尾写着<b>「撬」</b>的，点了就是撬；点开那个人，也有一个<b>撬过来</b>的按钮。</div>'
+      + '人市里行尾写着<b>「撬」</b>的，点开就是撬价：先看清他现在的身价、撬价、给原主多少，再按<b>撬过来</b>。</div>'
       + '<div class="p2-rule" style="color:#6f6152">欠到 −2000 洋就关张，园子从摆地重来，收藏和杵一分不动。</div>'
       + '</div>');
   }
@@ -3394,6 +3745,23 @@
       if (useSpot(+ldB.dataset.land)) { G.tab = 'bill'; render(); }
       return;
     }
+    /* 地市：买、还价、挂牌、下架、应价、回绝、撤价、取地 */
+    var ldB2 = t.closest('[data-lbuy]');
+    if (ldB2) { if (!ldB2.disabled) buyLandAt(ldB2.dataset.lbuy); return; }
+    var ldO = t.closest('[data-loffer]');
+    if (ldO) { showOffer(ldO.dataset.loffer); return; }
+    var ldL = t.closest('[data-llist]');
+    if (ldL) { showListLand(+ldL.dataset.llist); return; }
+    var ldP = t.closest('[data-lpull]');
+    if (ldP) { if (!ldP.disabled) unlistLand(ldP.dataset.lpull); return; }
+    var ldT = t.closest('[data-ltake]');
+    if (ldT) { takeOffer(+ldT.dataset.ltake); return; }
+    var ldD = t.closest('[data-ldeny]');
+    if (ldD) { denyOffer(+ldD.dataset.ldeny); return; }
+    var ldR = t.closest('[data-ldrop]');
+    if (ldR) { dropOffer(ldR.dataset.ldrop); return; }
+    var ldG = t.closest('[data-lget]');
+    if (ldG) { landTakeBox(true); return; }
     var pmB = t.closest('[data-pmode]');
     if (pmB) {
       G.pmode = pmB.dataset.pmode === 'g3' ? 'g3' : 'pair';
