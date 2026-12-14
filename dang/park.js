@@ -42,6 +42,14 @@
   var POT_K = 520;          /* 街市总客源的刻度：招牌到这个数，客流刚好坐满同级座位 */
   var NEI_C = 0.70;         /* 邻居的权重系数（玩家的 lineup 系数在 0.6~1.1 之间浮动） */
   var MIL = 10000;          /* 累计净利每跨这个数，提一次打赏；同一档只提一次 */
+  /* 骑一道：把角儿支到外头使活，跟他说一个价，差的那点自己留着（捂杵）。
+     一夜最多派两个——外头也吃不下更多，再多就成白刷了 */
+  var RIDE_MAX = 2;
+  var RIDE_TIER = [
+    { k: 'honest', n: '照 实 说', cut: 0, risk: 0, say: '他拿全额', f: '实' },
+    { k: 'light', n: '留 两 成', cut: 0.20, risk: 0.10, say: '跟他说八成', f: '两' },
+    { k: 'deep', n: '留 四 成', cut: 0.40, risk: 0.26, say: '跟他说六成', f: '四' }
+  ];
 
   var LEVELS = [
     { n: '摆地', sign: 0, seats: 40, plaque: 0 },
@@ -179,7 +187,8 @@
   function autoLineup() {
     var ps = allPairs().map(function (p) {
       return { a: p[0], b: p[1], sc: pairScore(p[0], p[1]) };
-    }).sort(function (x, y) { return y.sc - x.sc; });
+    }).filter(function (q) { return !isOut(q.a) && !isOut(q.b); })
+      .sort(function (x, y) { return y.sc - x.sc; });
     var chosen = [], used = {}, i;
     for (i = 0; i < ps.length && chosen.length < 4; i++) {
       var q = ps[i];
@@ -194,7 +203,7 @@
     var arr = [null, rest[0] || null, rest[1] || null, chosen[1] || null, chosen[0] || null];
 
     /* 开场：单活里最压得住的，且没被上面用掉 */
-    var solos = roster().filter(function (n) { return D[n].s && !used[n]; });
+    var solos = roster().filter(function (n) { return D[n].s && !used[n] && !isOut(n); });
     solos.sort(function (a, b) { var A = dims(a), B = dims(b); return (B[3] + B[2] + B[4]) - (A[3] + A[2] + A[4]); });
     if (solos.length) arr[0] = { a: solos[0], b: null };
 
@@ -235,6 +244,7 @@
       lineup: [null, null, null, null, null],
       mix: [32, 6, 2], quota: 0, guide: 0, broke: 0, market: null,
       streak: 0, bestStreak: 0, poach: 0, news: 0,
+      out: {}, sus: {}, ride: 0, kept: 0,
       history: []
     };
   }
@@ -247,6 +257,10 @@
     if (!S.mo) S.mo = {};
     if (!S.train) S.train = {};
     if (!S.bought) S.bought = {};
+    if (!S.out) S.out = {};
+    if (!S.sus) S.sus = {};
+    if (typeof S.ride !== 'number') S.ride = 0;
+    if (typeof S.kept !== 'number') S.kept = 0;
     if (typeof S.quota !== 'number') S.quota = 0;
     if (typeof S.total !== 'number') S.total = 0;
     if (typeof S.name !== 'string' || !S.name) S.name = DEF_NAME;
@@ -920,6 +934,15 @@
       + '还得有另一半，才排得进戏单。'
       + (lack.length ? '下面 <b>' + lack.length + '</b> 个人缺搭档——去集卡。' : '') + '</div>';
 
+    /* 闲着的人就是外活：不点开他，玩家不会知道能支出去 */
+    var idle = list.filter(function (n) {
+      return !isOut(n) && !S.lineup.some(function (sl) { return sl && (sl.a === n || sl.b === n); });
+    });
+    if (idle.length) {
+      h += '<div class="p2-notice">闲着 <b>' + idle.length + '</b> 个人。点开他，能支到外头<b>骑一道</b>——'
+        + '外头开一个价，你跟他说一个价。他今夜就不在园子了。</div>';
+    }
+
     h += '<div class="p2-cap"><h4>能 上 台</h4><span>柱子从左到右：活 · 量 · 底 · 稳 · 火</span></div>';
     h += '<div class="p2-roster">';
     solo.forEach(function (n) { h += manRow(n, '开场单干'); });
@@ -947,6 +970,8 @@
     if (D[n].s) tags += '<span class="tag g">单活</span>';
     if (D[n].p.length > 1) tags += '<span class="tag">' + D[n].p.length + ' 条线</span>';
     if (tr && sum(tr) > 0) tags += '<span class="tag">练 +' + sum(tr) + '</span>';
+    if (isOut(n)) tags += '<span class="tag">今夜在外</span>';
+    else if ((S.sus && S.sus[n]) > 0) tags += '<span class="tag">记着一笔</span>';
     var off = !D[n].s && !partnersInHand(n).length;
     return '<div class="p2-man' + (off ? ' off' : '') + '" data-man="' + esc(n) + '">'
       + '<div class="p2-ava">' + esc(n.charAt(0)) + '</div>'
@@ -1216,6 +1241,145 @@
     });
   }
 
+  /* ---------- 骑一道 ----------
+     外头来请人，报一个价；你跟他说另一个价，差的自己留着。
+     钱不多不少，够疼：他今夜不在园子，戏单上那一场就得换人。
+     蔓越旺越有人给他递话——所以"捂"这件事，越大的角儿越捂不住。 */
+  function isOut(n) { return !!(S.out && S.out[n] === S.day); }
+  function rideOutToday() {
+    var c = 0;
+    Object.keys(S.out || {}).forEach(function (n) { if (S.out[n] === S.day) c++; });
+    return c;
+  }
+  function rideQuote(n) {
+    var v = dims(n), s = sum(v);
+    var base = 40 + v[4] * 5 + s * 1.1;
+    /* 字号大的园子，外头来请的价也高一分 */
+    var lv = 1 + 0.10 * (S.level || 0);
+    /* 被他记过账的，得抬价才请得动 */
+    var sus = 1 + 0.15 * ((S.sus && S.sus[n]) || 0);
+    return Math.round(base * lv * sus / 5) * 5;
+  }
+  function rideRisk(n, tier) {
+    if (!tier.risk) return 0;
+    var v = dims(n);
+    /* 火越旺越有人递话；稳的自己也听得出行情 */
+    var mul = 1 + Math.max(0, v[4] - 12) / 32 + Math.max(0, v[3] - 12) / 40;
+    return clamp(tier.risk * mul, 0, 0.8);
+  }
+  /* 把某个人支走之后，班子还凑不凑得出四对 + 一个单活（五场满） */
+  function rideRoom(excl) {
+    var ps = allPairs().filter(function (p) {
+      return p[0] !== excl && p[1] !== excl && !isOut(p[0]) && !isOut(p[1]);
+    }).map(function (p) {
+      return { a: p[0], b: p[1], sc: pairScore(p[0], p[1]) };
+    }).sort(function (x, y) { return y.sc - x.sc; });
+    var used = {}, c = 0;
+    ps.forEach(function (q) {
+      if (used[q.a] || used[q.b]) return;
+      used[q.a] = 1; used[q.b] = 1; c++;
+    });
+    var solo = roster().some(function (x) { return D[x].s && x !== excl && !isOut(x); });
+    return c >= 4 && solo;
+  }
+  function showRide(n) {
+    if (!D[n]) return;
+    var R = rideQuote(n), left = RIDE_MAX - rideOutToday();
+    var h = '<div class="p2-sh-hd"><b>骑 一 道</b><button class="p2-sh-x" data-pclose="1">撤</button></div>'
+      + '<div class="p2-sh-bd">'
+      + '<div class="p2-notice">' + esc(n) + ' 今夜去外头使活，外头开到 <b>' + num(R) + ' 洋</b>。'
+      + '你跟他报多少，差的那点你自己留着——这叫<b>捂杵</b>。</div>';
+    if (isOut(n)) {
+      h += '<div class="p2-notice">他今夜已经在外头了。</div>';
+    } else if (!rideRoom(n) && S.lineup.some(function (sl) { return sl && (sl.a === n || sl.b === n); })) {
+      h += '<div class="p2-notice">他今夜在水牌上，走了就少一场——班子里没人顶得上，'
+        + '得先去集卡或人市添一个人。</div>'
+        + '<button class="p2-buy" id="p2Market" style="width:100%;padding:10px;margin-top:8px">去 人 市 添 一 个</button>';
+    } else if (left <= 0) {
+      h += '<div class="p2-notice">今夜已经派了 <b>' + RIDE_MAX + '</b> 个出去，再多外头也吃不下。</div>';
+    } else {
+      h += '<div class="p2-pick">';
+      RIDE_TIER.forEach(function (t) {
+        var keep = Math.round(R * t.cut / 5) * 5, say = R - keep;
+        var p = rideRisk(n, t);
+        h += '<div class="p2-pi' + (t.cut === 0 ? ' hot' : '') + '" data-rwho="' + esc(n)
+          + '" data-rtier="' + t.k + '">'
+          + '<div class="p2-ava">' + esc(t.f) + '</div>'
+          + '<div><div class="p2-mn">' + t.n + '</div>'
+          + '<div class="p2-msub">跟他报 <b>' + num(say) + '</b> 洋 · 你留 <b>'
+          + (keep ? num(keep) : '0') + '</b></div></div>'
+          + '<span class="st dim">' + (t.cut === 0 ? '人心 +1' : '听出来 ' + Math.round(p * 100) + '%') + '</span>'
+          + '</div>';
+      });
+      h += '</div>';
+      h += '<div class="p2-notice">蔓越旺，越有人给他递话。真被听出来，钱得当场补回去，人心也掉一档。'
+        + '他今夜不在园子，戏单上他那场得换人。今夜还能派 <b>' + left + '</b> 个人。</div>';
+    }
+    sheet(h + '</div>');
+  }
+  function doRide(n, tk) {
+    if (!D[n]) return;
+    if (roster().indexOf(n) < 0) { toast('他不在你班子里'); return; }
+    if (isOut(n)) { toast('他今夜已经在外头了'); return; }
+    if (rideOutToday() >= RIDE_MAX) { toast('今夜已经派了 ' + RIDE_MAX + ' 个，外头也吃不下'); return; }
+    var tier = null;
+    RIDE_TIER.forEach(function (x) { if (x.k === tk) tier = x; });
+    if (!tier) return;
+
+    var R = rideQuote(n);
+    var keep = Math.round(R * tier.cut / 5) * 5;
+    var say = R - keep;
+    /* 他今夜不在园子：占着的那一场先撤下来。撤了排不满就不让派——不能把水牌弄成死局 */
+    var vac = -1;
+    S.lineup.forEach(function (sl, i) { if (sl && (sl.a === n || sl.b === n)) vac = i; });
+    if (vac >= 0 && !rideRoom(n)) {
+      toast('他这一走，水牌就排不满了——先添一个人');
+      return;
+    }
+    S.out[n] = S.day;
+    if (vac >= 0) { S.lineup[vac] = null; if (vac === 4) G.bet = null; }
+
+    var p = rideRisk(n, tier);
+    var caught = keep > 0 && Math.random() < p;
+    var got = caught ? 0 : keep;
+    S.cash += got;
+    S.total = (S.total || 0) + got;
+    S.ride = (S.ride || 0) + 1;
+    S.kept = (S.kept || 0) + got;
+    if (caught) {
+      S.sus[n] = (S.sus[n] || 0) + 1;
+      if (S.cast[n]) S.cast[n].ren = clamp(S.cast[n].ren - 1, -2, 2);
+    } else if (!tier.cut) {
+      if (S.cast[n]) S.cast[n].ren = clamp(S.cast[n].ren + 1, -2, 2);
+      S.sign += 3;
+    }
+    persist(); render(); pushStreet(null);
+    showRideOut({ n: n, R: R, say: say, keep: keep, got: got, caught: caught, p: p, vac: vac, cut: tier.cut });
+  }
+  function showRideOut(x) {
+    var h = '<div class="p2-sh-hd"><b>' + (x.caught ? '被 听 出 来 了' : '骑 完 一 道')
+      + '</b><button class="p2-sh-x" data-pclose="1">收</button></div>'
+      + '<div class="p2-sh-bd">'
+      + line('外头给的', num(x.R) + ' 洋')
+      + line('你跟他报的', num(x.say) + ' 洋')
+      + line('你留下的', x.got ? '+' + num(x.got) + ' 洋' : '0 洋', x.got ? 'good' : 'bad');
+    if (x.caught) {
+      h += '<div class="p2-ban bad"><b>他回来就问</b>：外头给的是 ' + num(x.R) + ' 洋，你跟他说的只有 '
+        + num(x.say) + '。这 <b>' + num(x.keep) + ' 洋</b>当场补给他，人心掉一档。他心里记下了这笔账——'
+        + '下回再请他出去，价得往上抬。</div>';
+    } else if (x.cut) {
+      h += '<div class="p2-ban good">他拿着 ' + num(x.say) + ' 洋走了，没多问。差的 <b>'
+        + num(x.keep) + ' 洋</b>进了你的账。</div>';
+    } else {
+      h += '<div class="p2-ban good">照实给的。他记你这份情——人心 +1，招牌 +3。</div>';
+    }
+    if (x.vac >= 0) {
+      h += '<div class="p2-ban"><b>' + POSNAME[x.vac] + ' 空出来了</b>：他今夜不在园子，开锣前得另找人顶上。</div>';
+    }
+    h += '<button class="p2-go" data-pclose="1" style="margin-top:12px">收 好</button></div>';
+    sheet(h);
+  }
+
   /* ---------- 园子 ---------- */
   function vHouse() {
     var lv = levelOf(S.sign), cur = LEVELS[lv], nxt = LEVELS[lv + 1];
@@ -1307,6 +1471,7 @@
           ? (S.bets.n + ' 押 ' + S.bets.w + ' 中（' + Math.round(S.bets.w / S.bets.n * 100) + '%）· '
             + (S.bets.net >= 0 ? '+' : '−') + num(Math.abs(S.bets.net)) + ' 洋')
           : '还没押过')
+        + (S.ride ? line('骑一道', S.ride + ' 道 · 捂着 ' + num(S.kept || 0) + ' 洋') : '')
         + line('场均上座', n ? Math.round(occSum / n) + ' 位' : '—')
         + line('连演', (S.streak || 0) + ' 夜 · 最长 ' + (S.bestStreak || 0)
           + (S.streak ? '（票价 +' + Math.round(STREAK_STEP * Math.min(S.streak, STREAK_MAX) * 100) + '%）' : ''))
@@ -1390,10 +1555,14 @@
     var h = '<div class="p2-sh-hd"><b>' + (i === 0 ? '开场 · 只能一个人' : POSNAME[i] + ' · 挑一对')
       + '</b><button class="p2-sh-x" data-pclose="1">撤</button></div><div class="p2-sh-bd">';
 
+    var outs = roster().filter(isOut);
+    var outTip = outs.length ? '<div class="p2-notice">今夜在外头的：<b>' + outs.map(esc).join(' / ')
+      + '</b>——支出去的人上不了台，明晚才回来。</div>' : '';
+
     if (i === 0) {
-      var solos = roster().filter(function (n) { return D[n].s && !used[n]; });
+      var solos = roster().filter(function (n) { return D[n].s && !used[n] && !isOut(n); });
       h += '<div class="p2-notice">开场是<b>圆粘子</b>——先把人聚住。只有单口、快板、评书这类一个人使得动的活。'
-        + '</div><div class="p2-pick">';
+        + '</div>' + outTip + '<div class="p2-pick">';
       if (!solos.length) h += '<div class="p2-notice">班子里的单活都排上了。要么换下来，要么去集卡。</div>';
       solos.forEach(function (n) { h += piRow(n, '单活', '一个人撑一场'); });
       h += '</div>';
@@ -1403,11 +1572,11 @@
 
     if (!G.first) {
       var cands = roster().filter(function (n) {
-        if (used[n] || D[n].s) return false;
+        if (used[n] || D[n].s || isOut(n)) return false;
         return partnersInHand(n, used).length > 0;
       });
       h += '<div class="p2-notice">先点一个人，再点他<b>搭过的那一半</b>。搭不了的人不在这个列表里——'
-        + '你手上没那一半，就搭不成。</div><div class="p2-pick">';
+        + '你手上没那一半，就搭不成。</div>' + outTip + '<div class="p2-pick">';
       if (!cands.length) {
         h += '<div class="p2-notice">班子里的对子都排上了。你可以把别的场次换下来，或者去集卡添人。</div>';
       }
@@ -1700,6 +1869,15 @@
     }
     h += '<div class="p2-sec-t"><b>人 心</b><span>' + RENNAME[renOf(n) + 2] + '</span></div>';
 
+    /* 外活：这一条旧的"人市/撬人"之外的第二条现金流——人是能借出去的 */
+    var outc = isOut(n), sus = (S.sus && S.sus[n]) || 0;
+    h += '<div class="p2-sec-t"><b>外 活</b><span>'
+      + (outc ? '今夜在外头' : '外头开到 ' + num(rideQuote(n)) + ' 洋')
+      + (sus ? ' · 他记着一笔' : '') + '</span></div>'
+      + '<button class="p2-buy" data-ride="' + esc(n) + '" style="width:100%;padding:10px"'
+      + (outc ? ' disabled' : '') + '>'
+      + (outc ? '今 夜 已 在 外 头' : '骑 一 道 · 让 他 出 去 使 活') + '</button>';
+
     var q = S.quota || 0;
     var weakest = 99;
     for (var w = 0; w < 5; w++) if (v[w] < weakest) weakest = v[w];
@@ -1796,6 +1974,9 @@
       + '后台抬整场系数，科班每夜发练功券——练谁你自己挑。</div>'
       + '<div class="p2-rule"><b>九、洋只在这里花</b>洋兑不成杵。洋的三个去向：挂匾、升设施、<b>人市买断</b>。'
       + '人市买来的人进班子、不占收藏，能跟你手上的人搭——只要真搭过。</div>'
+      + '<div class="p2-rule"><b>十、骑一道</b>班子页点开一个人，能把他支到外头使活。外头开一个价，'
+      + '你跟他说一个价，差的那点你自己留着——这叫捂杵。钱来得比开锣轻，但他今夜不在园子，'
+      + '戏单上他那场就得换人；蔓越旺越有人给他递话，被听出来得当场补回去，人心也掉。一夜最多派两个。</div>'
       + '<div class="p2-rule" style="color:#6f6152">欠到 −2000 洋就关张，园子从摆地重来，收藏和杵一分不动。</div>'
       + '</div>');
   }
@@ -1897,6 +2078,11 @@
     var hire = t.closest('[data-hire]');
     if (hire) { buyMan(hire.dataset.hire); return; }
 
+    var rt = t.closest('[data-rtier]');
+    if (rt) { doRide(rt.dataset.rwho, rt.dataset.rtier); return; }
+    var rd = t.closest('[data-ride]');
+    if (rd) { if (!rd.disabled) showRide(rd.dataset.ride); return; }
+
     var nav = t.closest('[data-tab]');
     if (nav && nav.parentNode && nav.parentNode.id === 'p2Nav') {
       G.tab = nav.dataset.tab;
@@ -1973,6 +2159,7 @@
     /* 调试/校验用：赔率口径必须和实演对得上 */
     bet: betChance, range: rangeOf, act: act, TH: TH, TIER: TIERNAME,
     mil: showMilestone,
+    ride: doRide, rideQuote: rideQuote, rideRisk: rideRisk,
     holds: function () { return HOLD.list; }
   };
 })();
