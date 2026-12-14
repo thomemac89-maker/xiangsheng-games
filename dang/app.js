@@ -1507,7 +1507,11 @@
   var RK_TITLE = { pair: '搭档榜', money: '赚洋榜', land: '分店榜' };
   function rkSum(n) {
     n = Math.round(+n || 0);
-    if (Math.abs(n) >= 10000) return (n / 10000).toFixed(Math.abs(n) >= 100000 ? 0 : 1) + ' 万';
+    if (Math.abs(n) >= 10000) {
+      var v = (n / 10000).toFixed(1);
+      if (v.slice(-2) === '.0') v = v.slice(0, -2);
+      return v + ' 万';
+    }
     return String(n);
   }
   function renderRank() {
