@@ -2198,8 +2198,9 @@
   function relName(a, b) {
     if (!window.TALK || !window.TALK.rel) return '';
     var r = window.TALK.rel(a, b);
+    /* 标签说的是被说的那个人：senior 是"我比他早"，他就是后辈 */
     return r === 'same' ? '同门' : r === 'mate' ? '搭档'
-      : r === 'senior' ? '前辈' : r === 'junior' ? '后辈' : '';
+      : r === 'senior' ? '后辈' : r === 'junior' ? '前辈' : '';
   }
   function gossipOne(g, i) {
     var txt = window.TALK ? window.TALK.gossip(g.a, g.b, ctxOf(), roster()) : '';
