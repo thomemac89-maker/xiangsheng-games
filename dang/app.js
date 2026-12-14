@@ -12,7 +12,7 @@
 */
 (function () {
   'use strict';
-  window.__APP_VER = '16';
+  window.__APP_VER = '17';
   var $ = function (s) { return document.querySelector(s); };
   var main = $('#main');
   var LS = 'DANG_HJ_V3';
@@ -1975,8 +1975,17 @@
     });
   }
 
+  /* 园子存档跟着收集进度一起备份：只裁流水和货架，人心/默契/训练全留 */
+  function parkLite(p) {
+    if (!p) return p;
+    var o = {}, k;
+    for (k in p) { if (Object.prototype.hasOwnProperty.call(p, k)) o[k] = p[k]; }
+    o.history = (p.history || []).slice(0, 12);
+    o.market = null;
+    return o;
+  }
   function saveData() {
-    return { fulls: S.fulls, halfs: S.halfs, ms: S.ms, cu: S.cu, pk: S.pk, dt: S.dt, park: S.park };
+    return { fulls: S.fulls, halfs: S.halfs, ms: S.ms, cu: S.cu, pk: S.pk, dt: S.dt, park: parkLite(S.park) };
   }
 
   function showSave() {
@@ -1989,7 +1998,7 @@
       + '<div class="row" style="margin-top:8px"><button class="btn ghost" id="expBtn">复制</button>'
       + '<button class="btn ghost" id="downBtn">从云端取回</button></div>'
       + '<button class="btn ghost" id="impBtn" style="margin-top:8px">贴入恢复</button>'
-      + '<p style="font-size:11px">云存档只存收集进度，不含照片。换设备时用它接上，也顺带够格抽全服唯一那张。</p>');
+      + '<p style="font-size:11px">云存档含收集进度与园子，不含照片。换设备时用它接上，也顺带够格抽全服唯一那张。</p>');
 
     $('#expBtn').addEventListener('click', function () {
       copyText(dump).then(function () { toast('复制好了'); });

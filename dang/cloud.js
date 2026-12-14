@@ -297,6 +297,34 @@ var DANG_CLOUD = (function () {
       .catch(function () { return { ok: false }; });
   }
 
+  /* ---------- 拾笑园街坊：只交换门面上的公开数字 ---------- */
+  function parkPut(snap) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    var s = snap || {};
+    return rpc('xs_dp_park_put_v1', {
+      p_uid: uid, p_nick: nick,
+      p_sign: Math.round(+s.sign || 0), p_lv: Math.round(+s.lv || 0),
+      p_seats: Math.round(+s.seats || 40), p_occ: Math.round(+s.occ || 0),
+      p_net: Math.round(+s.net || 0), p_nights: Math.round(+s.nights || 0),
+      p_total: Math.round(+s.total || 0),
+      p_pair: String(s.pair || '').slice(0, 24)
+    }).then(function (d) { return d || { ok: false }; })
+      .catch(function () { return { ok: false, code: 'off' }; });
+  }
+  function parkStreet(lv, sign) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_park_street_v1', {
+      p_uid: uid, p_lv: Math.round(+lv || 0), p_sign: Math.round(+sign || 0), p_n: 7
+    }).then(function (d) { return d || { ok: false }; })
+      .catch(function () { return { ok: false, code: 'off' }; });
+  }
+  function parkBoard(limit) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_park_board_v1', { p_limit: limit || 30 })
+      .then(function (d) { return d || { ok: false }; })
+      .catch(function () { return { ok: false, code: 'off' }; });
+  }
+
   /* ---------- 昵称 ---------- */
   function rename(n) {
     if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
@@ -328,6 +356,7 @@ var DANG_CLOUD = (function () {
     sync: sync, saveCloud: saveCloud, loadCloud: loadCloud,
     legend: legend, legendGet: legendGet,
     apply: apply, applyMine: applyMine, pairs: pairs,
+    parkPut: parkPut, parkStreet: parkStreet, parkBoard: parkBoard,
     block: block, blocks: blocks,
     reviewList: reviewList, review: review
   };

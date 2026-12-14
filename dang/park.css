@@ -546,7 +546,7 @@
 
 .p2-line {
   display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
-  padding: 7px 2px;
+  padding: 6px 2px;
   border-bottom: 1px dashed #e4d8bd;
   font: 400 12px/1.5 var(--song, serif);
   color: #6f6250;
@@ -658,7 +658,7 @@
 /* 分节标题 */
 .p2-sec-t {
   display: flex; align-items: baseline; justify-content: space-between;
-  margin: 14px 0 7px;
+  margin: 11px 0 6px;
 }
 .p2-sec-t:first-child { margin-top: 0; }
 .p2-sec-t b {
@@ -719,10 +719,10 @@
 .p2-bet { display: flex; flex-direction: column; gap: 6px; }
 .p2-brow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 7px;
   align-items: center;
-  padding: 8px 10px;
+  padding: 7px 10px;
   border-radius: 10px;
   background: #ffffff0d;
   border: 1px solid #ffffff1f;
@@ -915,3 +915,69 @@
 @media (prefers-reduced-motion: reduce) {
   .p2-sheet, .p2-guide, .p2-frow { animation: none !important; }
 }
+
+/* ============ 这条街：同字号七家，客是分着抢的 ============ */
+.p2-st {
+  background: #fbf6e8;
+  border: 1px solid #ddd0b2;
+  border-radius: 11px;
+  box-shadow: 0 2px 6px -4px #0008;
+  overflow: hidden;
+}
+.p2-st-hd {
+  display: grid;
+  grid-template-columns: 1fr 62px 52px;
+  gap: 6px;
+  padding: 6px 11px 5px;
+  border-bottom: 1px dashed #e2d6ba;
+  font: 400 9.5px/1 var(--kai, serif);
+  color: #a2947a;
+  letter-spacing: .1em;
+}
+.p2-st-hd span { text-align: right; }
+.p2-st-hd span:first-child { grid-column: 2; }
+.p2-st-row {
+  display: grid;
+  grid-template-columns: 1fr 62px 52px;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-top: 1px solid #f0e7d0;
+}
+.p2-st-row:first-of-type { border-top: 0; }
+.p2-st-row.me {
+  background: linear-gradient(180deg, #fffcf2, #f6ecd6);
+  box-shadow: inset 0 0 0 1.5px #ecd9ae;
+}
+.p2-st-row .nm {
+  font: 800 12.5px/1.2 var(--kai, serif);
+  color: #3a2a16;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.p2-st-row .sg {
+  text-align: right;
+  font: 800 12.5px/1 var(--kai, serif);
+  color: #8a5a1a;
+  font-variant-numeric: tabular-nums;
+}
+.p2-st-row .oc {
+  text-align: right;
+  font: 400 11px/1 var(--song, serif);
+  color: #8a7a62;
+  font-variant-numeric: tabular-nums;
+}
+.p2-st-row .tag {
+  display: inline-block;
+  margin-left: 5px;
+  font: 800 9px/1 var(--kai, serif);
+  color: #3a2500;
+  background: linear-gradient(120deg, #f5d98c, #d8a94e);
+  border-radius: 4px;
+  padding: 2px 4px;
+  vertical-align: 1px;
+}
+.p2-st-row .tag.dim { background: #e6dcc6; color: #8a7a62; }
+.p2-st-row .tag.me { background: linear-gradient(120deg, #ffe6a0, #c9963c); }
