@@ -1,4 +1,4 @@
-/* 园子经营 v18
+/* 园子经营 v19
    ────────────────────────────────────────────────
    一、班子只认真搭档卡
      能上台的一对，必须是卡池里真实存在过的搭档（马三立能配张庆森/王凤山/赵佩茹）。
@@ -228,6 +228,7 @@
       level: 0, seats: LEVELS[0].seats,
       up: { face: 0, tea: 0, back: 0, school: 0 },
       cast: cast, train: {}, mo: {}, bought: {},
+      bets: { n: 0, w: 0, net: 0 },
       lineup: [null, null, null, null, null],
       mix: [32, 6, 2], quota: 0, guide: 0, broke: 0, market: null,
       history: []
@@ -245,6 +246,7 @@
     if (typeof S.quota !== 'number') S.quota = 0;
     if (typeof S.total !== 'number') S.total = 0;
     if (typeof S.name !== 'string' || !S.name) S.name = DEF_NAME;
+    if (!S.bets || typeof S.bets.n !== 'number') S.bets = { n: 0, w: 0, net: 0 };
     if (!S.history) S.history = [];
     if (!S.up) S.up = { face: 0, tea: 0, back: 0, school: 0 };
     S.seats = LEVELS[S.level].seats;
@@ -389,6 +391,38 @@
     return ren * 5 + (moOf(n1, n2) - 50) / 10
       - Math.min(faOf(n1), n2 ? faOf(n2) : 99);
   }
+  function tierOf(v) {
+    var t = 0;
+    for (var k = 0; k < TH.length; k++) if (v >= TH[k]) t = k + 1;
+    return t;
+  }
+
+  /* 倒二盖底：倒二比攒底还火，攒底上台接不住，发挥要挨这一刀。
+     实演（runNight）和赔率（betChance）必须共用这一处，
+     v18 之前赔率没算它，公布的命中率虚高十几点——所以老觉得押不中。 */
+  function pressedOf() {
+    if (!S.lineup[3] || !S.lineup[4]) return 0;
+    var d2 = pairDims(S.lineup[3]), dc = pairDims(S.lineup[4]);
+    if (!d2 || !dc) return 0;
+    return Math.max(0, (d2.sum - dc.sum) / 3);
+  }
+
+  /* 这个攒底今晚能落到哪个区间（含倒二的那一刀） */
+  function rangeOf() {
+    var sl = S.lineup[4];
+    if (!sl) return null;
+    var d = pairDims(sl), bonus = bonusOf(sl);
+    var mul = !sl.b ? (D[sl.a].s ? 1.02 : 0.90) : 1;
+    var rawLo = 6 + d.wen * 2.0 + bonus;
+    var lo = clamp(rawLo, 1, 200);
+    var hi = clamp(Math.max(rawLo + 10, 20 + d.bao * 3.4 + bonus), 1, 240);
+    var pr = pressedOf();
+    return {
+      lo: lo * mul, hi: hi * mul, pr: pr,
+      tLo: tierOf(Math.max(1, lo * mul - pr)), tHi: tierOf(Math.max(1, hi * mul - pr))
+    };
+  }
+
   function act(sl) {
     var d = pairDims(sl);
     var bonus = bonusOf(sl);
@@ -396,25 +430,19 @@
     var hi = Math.max(lo + 10, 20 + d.bao * 3.4 + bonus);
     var v = rnd(clamp(lo, 1, 200), clamp(hi, 1, 240));
     if (!sl.b) v *= (D[sl.a].s ? 1.02 : 0.90);
-    var t = 0;
-    for (var k = 0; k < TH.length; k++) if (v >= TH[k]) t = k + 1;
-    return { v: v, t: t };
+    return { v: v, t: tierOf(v) };
   }
 
-  /* 押底：按 bonusOf 的同一口径算。发挥是 lo~hi 的均匀分布，直接解析，
-     不采样——采样会让赔率每次开弹层都抖，玩家能反复刷到最高点再押。 */
+  /* 押底命中率：发挥是 lo~hi 的均匀分布，直接解析，不采样
+     （采样会让赔率每次开弹层都抖，玩家能反复刷到最高点再押）。 */
   function betChance() {
-    var sl = S.lineup[4];
-    if (!sl) return [];
-    var d = pairDims(sl), bonus = bonusOf(sl);
-    var mul = !sl.b ? (D[sl.a].s ? 1.02 : 0.90) : 1;
-    var lo = clamp(6 + d.wen * 2.0 + bonus, 1, 200) * mul;
-    var hi = clamp(Math.max(6 + d.wen * 2.0 + bonus + 10, 20 + d.bao * 3.4 + bonus), 1, 240) * mul;
+    var rg = rangeOf();
+    if (!rg) return [];
     var out = [], k;
     for (k = 3; k <= 7; k++) {
       var p;
-      if (hi <= lo) p = lo >= TH[k - 1] ? 1 : 0;
-      else p = clamp((hi - TH[k - 1]) / (hi - lo), 0, 1);
+      if (rg.hi <= rg.lo) p = rg.lo - rg.pr >= TH[k - 1] ? 1 : 0;
+      else p = clamp((rg.hi - rg.pr - TH[k - 1]) / (rg.hi - rg.lo), 0, 1);
       out.push({ line: k, p: p });
     }
     return out;
@@ -441,14 +469,10 @@
       acts.push({ t: r.t, v: r.v });
     }
     /* 倒二不能盖攒底 */
-    var pressed = 0, d2 = pairDims(S.lineup[3]), dc = pairDims(S.lineup[4]);
-    if (d2 && dc) {
-      pressed = Math.max(0, (d2.sum - dc.sum) / 3);
-      if (pressed > 0) {
-        var v2 = Math.max(1, acts[4].v - pressed), t2 = 0;
-        for (i = 0; i < TH.length; i++) if (v2 >= TH[i]) t2 = i + 1;
-        acts[4].t = t2; acts[4].v = v2;
-      }
+    var pressed = pressedOf();
+    if (pressed > 0) {
+      var v2 = Math.max(1, acts[4].v - pressed);
+      acts[4].t = tierOf(v2); acts[4].v = v2;
     }
 
     var bot = COEF[acts[4].t];
@@ -496,7 +520,9 @@
     } else {
       S.sign += r.signGain;
       var t = r.acts[4].t;
-      var dRen = t <= 1 ? -2 : t === 2 ? -1 : t >= 7 ? 2 : t >= 5 ? 1 : 0;
+      /* 人心梯度：泥了/闭住了 −2，很温馨 −1，小呲牙 0，大咔嚓/山崩地 +1，兜四角/挑房盖 +2。
+         原来大咔嚓是 0，演得漂亮人心一动不动，看着像判负。 */
+      var dRen = t <= 1 ? -2 : t === 2 ? -1 : t === 3 ? 0 : t <= 5 ? 1 : 2;
       Object.keys(onStage).forEach(function (n) {
         if (!S.cast[n]) return;
         S.cast[n].ren = clamp(S.cast[n].ren + dRen, -2, 2);
@@ -517,10 +543,23 @@
     }
 
     /* 疲惫：先还昨夜的账，再记今夜的（顺序反了返场就罚不到人） */
+    var stageT = {};
+    S.lineup.forEach(function (sl, idx) {
+      if (!sl) return;
+      var tt = r.acts[idx] ? r.acts[idx].t : 0;
+      if (sl.a) stageT[sl.a] = Math.max(stageT[sl.a] === undefined ? -1 : stageT[sl.a], tt);
+      if (sl.b) stageT[sl.b] = Math.max(stageT[sl.b] === undefined ? -1 : stageT[sl.b], tt);
+    });
     roster().forEach(function (n) {
       var c = S.cast[n]; if (!c) return;
       c.fa = Math.max(0, (c.fa || 0) - 1);
-      if (c.ren >= 2 && Math.random() < 0.45) c.ren = 1;
+      if (c.ren < 2) return;
+      /* 满值回落只惩罚"没上台"和"没演好"（小呲牙及以下）；
+         演到 大咔嚓 以上就稳住——否则押中 +1 隔夜就被吃掉，押中了跟没押一样。 */
+      var tt = stageT[n];
+      if (tt === undefined || tt <= 3) {
+        if (Math.random() < 0.45) c.ren = 1;
+      }
     });
     /* 返场：嗓子哑到明晚，明晚那一场发挥要挨 2 点 */
     if (!r.back && r.acts[4].t >= 6) {
@@ -533,11 +572,17 @@
     /* 科班：每夜发练功券，练谁由你点（不再随机撒点） */
     S.quota = S.up.school || 0;
 
+    /* 押的是攒底那一对，红的是他们、丢人的也是他们——不连坐开场说单口的 */
     if (r.bet) {
       var dv = r.bet.win ? 1 : -1;
-      Object.keys(onStage).forEach(function (n) {
-        if (S.cast[n]) S.cast[n].ren = clamp(S.cast[n].ren + dv, -2, 2);
+      var sb = S.lineup[4];
+      if (sb) [sb.a, sb.b].forEach(function (n) {
+        if (n && S.cast[n]) S.cast[n].ren = clamp(S.cast[n].ren + dv, -2, 2);
       });
+      if (!S.bets) S.bets = { n: 0, w: 0, net: 0 };
+      S.bets.n++;
+      if (r.bet.win) S.bets.w++;
+      S.bets.net += Math.round(r.bet.delta);
     }
 
     S.total = (S.total || 0) + Math.round(r.net);
@@ -1088,6 +1133,10 @@
       h += '<div class="p2-cap" style="margin-top:16px"><h4>总 账</h4><span>全部 ' + S.nights + ' 夜</span></div>';
       h += line('累计净利', sgn(tot) + ' 洋', tot >= 0 ? 'good' : 'bad')
         + line('均夜', (S.nights ? Math.round(tot / S.nights) : 0) + ' 洋')
+        + line('押底战绩', S.bets.n
+          ? (S.bets.n + ' 押 ' + S.bets.w + ' 中（' + Math.round(S.bets.w / S.bets.n * 100) + '%）· '
+            + (S.bets.net >= 0 ? '+' : '−') + num(Math.abs(S.bets.net)) + ' 洋')
+          : '还没押过')
         + line('场均上座', n ? Math.round(occSum / n) + ' 位' : '—')
         + line('最好一晚', sgn(best) + ' 洋', 'good')
         + line('最惨一晚', sgn(worst) + ' 洋', worst < 0 ? 'bad' : '')
@@ -1269,19 +1318,35 @@
     }
 
     h += '<div class="p2-sec-t"><b>押 不 押 底</b><span>不押也能过夜</span></div>';
-    var cache = betChance().filter(function (x) { return x.p >= 0.02 && x.p <= 0.95; });
+    var rg = rangeOf();
+    var all = betChance();
+    var cache = all.filter(function (x) { return x.p >= 0.10 && x.p <= 0.85; });
+    if (cache.length > 3) cache = [cache[0], cache[Math.floor(cache.length / 2)], cache[cache.length - 1]];
+    if (!cache.length) cache = all.filter(function (x) { return x.p >= 0.03 && x.p <= 0.95; }).slice(-1);
     G.cache = cache;
+
+    if (rg) {
+      h += '<div class="p2-range"><span>这台底今晚能到</span>'
+        + '<b>' + TIERNAME[rg.tLo] + ' ~ ' + TIERNAME[rg.tHi] + '</b>'
+        + '<i>发挥 ' + Math.round(rg.lo) + '–' + Math.round(rg.hi)
+        + (rg.pr > 0.5 ? '　倒二盖底 −' + rg.pr.toFixed(0) : '') + '</i></div>';
+    }
+
     if (!cache.length) {
-      h += '<div class="p2-notice">这个攒底够不着开盘线，今晚没得押。</div>';
+      h += '<div class="p2-notice">这个攒底够不着开盘线，今晚没得押。换一对火高的来压。</div>';
     } else {
       h += '<div class="p2-bet">';
+      /* 金额先定，押注按钮直接写"这注中了能拿多少"，别让人心算赔率 */
+      var amtBase = (G.bet && G.bet.amount) || 100;
       cache.forEach(function (x) {
         var odds = (1 - 0.07) / x.p, on = G.bet && G.bet.line === x.line;
-        h += '<div class="p2-brow"><span class="l">押到「' + TIERNAME[x.line] + '」以上</span>'
-          + '<span class="p">' + Math.round(x.p * 100) + '%</span>'
-          + '<button data-line="' + x.line + '" class="' + (on ? 'on' : '') + '">赔 ' + odds.toFixed(1) + '</button></div>';
+        h += '<div class="p2-brow' + (on ? ' on' : '') + '">'
+          + '<span class="l">押到「' + TIERNAME[x.line] + '」以上</span>'
+          + '<span class="p">' + Math.round(x.p * 100) + '%<i>· 赔 ' + odds.toFixed(1) + '</i></span>'
+          + '<button data-line="' + x.line + '" class="' + (on ? 'on' : '') + '">中 +'
+          + num(Math.round(amtBase * (odds - 1))) + '</button></div>';
       });
-      var amt = (G.bet && G.bet.amount) || 100;
+      var amt = amtBase;
       h += '<div class="p2-amt">';
       [100, 500, 2000].forEach(function (a) {
         h += '<button data-amt="' + a + '" class="' + (amt === a ? 'on' : '') + '"'
@@ -1290,12 +1355,14 @@
       h += '</div>';
       if (G.bet) {
         var c2 = cache.filter(function (x) { return x.line === G.bet.line; })[0];
-        var win = Math.round(G.bet.amount * ((1 - 0.07) / c2.p - 1));
-        h += '<div class="p2-tip">押 <b>' + G.bet.amount + '</b> 洋，押中拿 <b>+' + num(win)
-          + '</b>，押空全赔。押中台上人心各 +1，押错 −1。</div>';
+        var odds2 = c2 ? (1 - 0.07) / c2.p : 2;
+        var win = Math.round(G.bet.amount * (odds2 - 1));
+        h += '<div class="p2-tip">押 <b>' + G.bet.amount + '</b> 洋押「' + TIERNAME[G.bet.line] + '」以上：'
+          + '<b class="good">中了 +' + num(win) + '</b>（连本带回 ' + num(G.bet.amount + win) + '），'
+          + '空了 −' + num(G.bet.amount) + '。押中攒底两位人心 +1，押空 −1。</div>';
       } else {
-        h += '<div class="p2-tip">赔率按他今晚的真实状态算——五维、默契、人心、疲劳都在里头，'
-          + '每局抽水 7%。上面那个百分比就是真概率，不会骗你。</div>';
+        h += '<div class="p2-tip">赔率按他今晚的真实状态算：五维、默契、人心、疲劳、倒二盖底都在里头，抽水 7%。'
+          + '左边那个百分比就是真实命中率，不掺水。</div>';
       }
       h += '</div>';
     }
@@ -1319,7 +1386,10 @@
     if (S.mix[0] + S.mix[1] + S.mix[2] !== S.seats) return;
     G.busy = true;
     var r = runNight();
-    var bet = G.bet;
+    /* 必须把 runNight 算出来的押注结果（含胜负）传下去。
+       v18 之前传的是 G.bet（只有 line/amount，没有 win），
+       于是不管押中押空，结算一律显示"押空"——押中了也以为没中。 */
+    var bet = r.bet || G.bet;
     G.bet = null;
     applyResult(r);
     persist();
@@ -1347,10 +1417,24 @@
       return;
     }
 
+    /* 押底结果放最上面：一进结算先看见中没中，不用翻到账目那头 */
+    if (bet) {
+      var got = TIERNAME[r.acts[4].t];
+      h += '<div class="p2-verdict ' + (bet.win ? 'win' : 'lose') + '">'
+        + '<span>' + (bet.win ? '押 中' : '押 空') + '</span>'
+        + '<b>' + (bet.win ? '+' + num(bet.delta) : '−' + num(bet.amount)) + '<i>洋</i></b>'
+        + '<em>' + (bet.win
+          ? '押「' + TIERNAME[bet.line] + '」以上，攒底给了「' + got + '」'
+          : '押「' + TIERNAME[bet.line] + '」以上，只到「' + got + '」')
+        + '　·　攒底两位人心 ' + (bet.win ? '+1' : '−1') + '</em>'
+        + '</div>';
+      try { if (navigator.vibrate) navigator.vibrate(bet.win ? [0, 50, 70, 50] : 35); } catch (e) {}
+    }
+
     h += '<div class="p2-flip">';
     for (var i = 0; i < 5; i++) {
       var t = r.acts[i].t;
-      h += '<div class="p2-frow" style="animation-delay:' + (i * 90) + 'ms">'
+      h += '<div class="p2-frow' + (i === 4 && bet && bet.win ? ' hit' : '') + '" style="animation-delay:' + (i * 90) + 'ms">'
         + '<span class="pos">' + POSNAME[i] + '</span>'
         + '<div><div class="tn t' + t + '">' + TIERNAME[t] + '</div>'
         + '<div class="bar"><i style="width:' + ((t + 1) / 8 * 100) + '%"></i></div></div>'
@@ -1377,18 +1461,12 @@
       + line('演员（五场散活）', '−' + num(r.wage))
       + line('场租水电', '−' + num(r.fixed));
     if (bet) {
-      h += line('押到「' + TIERNAME[bet.line] + '」',
-        bet.win ? '+' + num(bet.delta) : '−' + num(bet.amount),
-        bet.win ? 'good' : 'bad');
+      h += '<div class="p2-line betline ' + (bet.win ? 'win' : 'lose') + '">'
+        + '<span>押底「' + TIERNAME[bet.line] + '」以上</span>'
+        + '<b>' + (bet.win ? '+' + num(bet.delta) : '−' + num(bet.amount)) + '</b></div>';
     }
     h += line('今晚净利', sgn(r.net) + ' 洋', r.net >= 0 ? 'good' : 'bad')
       + line('招牌', '+' + r.signGain.toFixed(1) + '　共 ' + num(S.sign) + '（' + LEVELS[levelOf(S.sign)].n + '）');
-
-    if (bet) {
-      h += '<div class="p2-ban ' + (bet.win ? 'good' : 'bad') + '">'
-        + (bet.win ? '<b>押中了</b>。你当着满园子押他，他给你卖命，台上的人心各 +1。'
-          : '<b>押空了</b>。当着同行丢人，台上的人心各 −1。') + '</div>';
-    }
 
     var nxt = LEVELS[levelOf(S.sign) + 1];
     if (S.broke) {
@@ -1663,6 +1741,8 @@
   window.PARK = {
     mount: mount, paint: render, state: function () { return S; },
     runNight: runNight, apply: applyResult, reset: reset,
-    auto: autoLineup, pairs: allPairs
+    auto: autoLineup, pairs: allPairs,
+    /* 调试/校验用：赔率口径必须和实演对得上 */
+    bet: betChance, range: rangeOf, act: act, TH: TH, TIER: TIERNAME
   };
 })();
