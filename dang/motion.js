@@ -17,7 +17,7 @@
 
   /* ---------- ① 按下去的手感 ---------- */
   /* :active 在 iOS 上不可靠，统一用指针事件挂类。按下去立刻收，抬手慢慢弹回。 */
-  var pressSel = 'button,.pitem,.p2-mini,.p2-buy,.p2-go,.p2-q,.p2-sh-x,.cnl,.p2-seat,.p2-cheer-b,.tierRow .tp,.manRow';
+  var pressSel = 'button,.pitem,.p2-mini,.p2-buy,.p2-go,.p2-q,.p2-sh-x,.cnl,.p2-seat,.tierRow .tp,.manRow';
   doc.addEventListener('pointerdown', function (e) {
     var t = e.target;
     if (!t || !t.closest) return;

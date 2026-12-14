@@ -12,7 +12,7 @@
 */
 (function () {
   'use strict';
-  window.__APP_VER = '28';
+  window.__APP_VER = '29';
   var $ = function (s) { return document.querySelector(s); };
   var main = $('#main');
   var LS = 'DANG_HJ_V3';

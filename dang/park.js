@@ -100,7 +100,7 @@
   var STARTER = ['王玥波', '高晓攀', '尤宪超', '金霏', '陈曦',
     '张九龄', '王九龙', '高峰', '栾云平', '裘英俊'];
 
-  var G = { tab: 'bill', slot: -1, first: null, bet: null, busy: false, cache: [], milArm: 0, cheer: 0 };
+  var G = { tab: 'bill', slot: -1, first: null, bet: null, busy: false, cache: [], milArm: 0, gs: [] };
   var S = null, root = null;
 
   /* ---------- 工具 ---------- */
@@ -1077,6 +1077,7 @@
 
     h += '<div class="p2-tools">'
       + sBox('p2Q_troupe', SX.troupe, '搜人名 / 团体 / 搭档')
+      + '<button class="p2-tool" id="p2Gossip">闲 话<i>后 台</i></button>'
       + ((S.quota || 0) > 0
         ? '<button class="p2-tool" id="p2Train">练 功<i>剩 ' + S.quota + ' 张券</i></button>'
         : '')
@@ -2071,6 +2072,7 @@
     h += '</div>';
 
     /* 下台的人得说两句：最响的那个和最砸的那个，各自开口 */
+    var talkers = {};
     if (window.TALK && r.acts && r.acts.length === 5) {
       var bw = 0, ww = 0, a1;
       for (a1 = 1; a1 < 5; a1++) {
@@ -2087,6 +2089,7 @@
       if (na) say.push({ n: na, s: r.acts[bw].t >= 4 ? 'nightGood' : 'nightMid' });
       var nb = whoOf(ww);
       if (nb && nb !== na) say.push({ n: nb, s: r.acts[ww].t <= 2 ? 'nightBad' : 'nightMid' });
+      say.forEach(function (x) { talkers[x.n] = 1; });
       if (say.length) {
         h += '<div class="p2-tkq">';
         say.forEach(function (x) {
@@ -2094,6 +2097,25 @@
             + esc(window.TALK.line(x.n, x.s, ctxOf()).text) + '</span></div>';
         });
         h += '</div>';
+      }
+    }
+
+    /* 散场以后，后台有人嘀咕：同场这些人，一个说另一个 */
+    if (window.TALK && window.TALK.gossip) {
+      var ppl = [];
+      S.lineup.forEach(function (sl) { if (sl) { ppl.push(sl.a); if (sl.b) ppl.push(sl.b); } });
+      ppl = ppl.filter(function (x, i) { return x && ppl.indexOf(x) === i; });
+      /* 台词区已经开过口的人，闲话里换别人说，别一个人占两处 */
+      var quiet = ppl.filter(function (x) { return !talkers[x]; });
+      if (quiet.length >= 2) ppl = quiet;
+      if (ppl.length >= 2) {
+        var ga = ppl[(Math.random() * ppl.length) | 0], gb = ga;
+        for (var gi = 0; gi < 6 && gb === ga; gi++) gb = ppl[(Math.random() * ppl.length) | 0];
+        var gtx = (gb && gb !== ga) ? window.TALK.gossip(ga, gb, ctxOf(), ppl) : '';
+        if (gtx) {
+          h += '<div class="p2-gsq"><b>' + esc(ga) + '</b> 散场后说 <b>' + esc(gb)
+            + '</b>：' + esc(gtx) + '</div>';
+        }
       }
     }
 
@@ -2126,19 +2148,6 @@
       }).join('、') + '。上过台的人自己会长，攒 4 点补一维。</div>';
     }
 
-    /* 台下叫好：这晚攒底到什么份上，台下就只给几分面子 */
-    var cw = S.lineup[4];
-    var cheerWho = cw ? (cw.b && cw.dou === 'b' ? cw.b : cw.a) : '';
-    var cheerCap = r.acts[4].t >= 6 ? 5 : r.acts[4].t >= 4 ? 4 : r.acts[4].t >= 3 ? 3 : 2;
-    G.cheer = 0;
-    G.lastR = r;
-    h += '<div class="p2-cheer" id="p2Cheer" data-cap="' + cheerCap + '" data-who="' + esc(cheerWho) + '">'
-      + '<button class="p2-cheer-b" data-cheer="1">叫　好</button>'
-      + '<div class="p2-cheer-m"><i></i><i></i><i></i><i></i><i></i></div>'
-      + '<span class="p2-cheer-t">点几下，看台下认不认</span>'
-      + '<div class="p2-cheer-say" id="p2CheerSay"></div>'
-      + '</div>';
-
     h += line('来的观众', Math.round(r.occ) + ' 位')
       + line('毛票房', '+' + num(r.gross))
       + line('整场', '×' + r.whole.toFixed(2) + (r.encore ? ' ＋返场' : '') + '（基准 1.00）')
@@ -2163,8 +2172,7 @@
           + '票价一路顶到 +' + skPct + '%。断一晚就从头来。</div>';
       }
     }
-    h += '<div class="p2-line" id="p2SignLine"><span>招牌</span><b>+' + r.signGain.toFixed(1)
-      + '　共 <span id="p2SignTot">' + num(S.sign) + '</span>（' + LEVELS[levelOf(S.sign)].n + '）</b></div>';
+    h += line('招牌', '+' + r.signGain.toFixed(1) + '　共 ' + num(S.sign) + '（' + LEVELS[levelOf(S.sign)].n + '）');
 
     var nxt = LEVELS[levelOf(S.sign) + 1];
     if (S.broke) {
@@ -2185,69 +2193,71 @@
     sheet(h + '</div>');
   }
 
-  /* ---------- 台下叫好 ---------- */
-  /* 不是白给：攒底到哪一档，台下就只给几分面子。点满才算满堂彩，招牌记一笔；
-     点不满就是没人应，也给一句台阶话。语气、用词全走 TALK，不另编。 */
-  function doCheer(btn) {
-    var box = el('p2Cheer');
-    if (!box || box.dataset.done === '1' || btn.disabled) return;
-    var cap = clamp(+(box.dataset.cap || 5), 1, 5);
-    G.cheer = (G.cheer || 0) + 1;
-    var n = G.cheer;
-
-    var dots = box.querySelectorAll('.p2-cheer-m i');
-    for (var i = 0; i < dots.length; i++) dots[i].classList.toggle('on', i < n);
-
-    var f = document.createElement('span');
-    f.className = 'pFly';
-    f.textContent = ['好', '好', '嗵', '噫', '好！'][Math.min(n - 1, 4)];
-    var rb = btn.getBoundingClientRect(), bb = box.getBoundingClientRect();
-    f.style.left = (rb.left - bb.left + rb.width * (0.18 + Math.random() * 0.64)) + 'px';
-    f.style.top = (rb.top - bb.top + 4) + 'px';
-    box.appendChild(f);
-    setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 1050);
-    try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {}
-    if (n < cap) return;
-
-    box.dataset.done = '1';
-    btn.disabled = true;
-    var full = cap >= 5;
-    btn.textContent = full ? '满 堂 彩' : '没 人 应';
-    var tip = box.querySelector('.p2-cheer-t');
-    if (tip) tip.style.display = 'none';
-    var who = box.dataset.who || '';
-    var txt = '';
-    if (window.TALK && who) {
-      /* 叫好就是捧他：走 reply 的捧角池，比场景句贴合 */
-      txt = window.TALK.reply(who, full ? 'praise' : 'tease', ctxOf()).text;
+  /* ---------- 后台闲话 ---------- */
+  /* 一个人说另一个人。关系、语气、佐证都从现成池子里取，不另编。 */
+  function relName(a, b) {
+    if (!window.TALK || !window.TALK.rel) return '';
+    var r = window.TALK.rel(a, b);
+    return r === 'same' ? '同门' : r === 'mate' ? '搭档'
+      : r === 'senior' ? '前辈' : r === 'junior' ? '后辈' : '';
+  }
+  function gossipOne(g, i) {
+    var txt = window.TALK ? window.TALK.gossip(g.a, g.b, ctxOf(), roster()) : '';
+    var rn = relName(g.a, g.b);
+    return '<div class="p2-gs" data-gs="' + i + '">'
+      + '<div class="p2-gs-h"><b>' + esc(g.a) + '</b><span>说</span><b>' + esc(g.b) + '</b>'
+      + (rn ? '<i>' + rn + '</i>' : '') + '</div>'
+      + '<div class="p2-gs-t">' + esc(txt) + '</div></div>';
+  }
+  function gossipHTML() {
+    return (G.gs || []).map(gossipOne).join('');
+  }
+  function rollGossip() {
+    var list = roster(), out = [], used = {}, ca = {}, cb = {};
+    if (list.length < 2) { G.gs = []; return; }
+    for (var i = 0; i < 140 && out.length < 8; i++) {
+      var a = list[(Math.random() * list.length) | 0];
+      var b = list[(Math.random() * list.length) | 0];
+      if (a === b) continue;
+      if ((ca[a] || 0) >= 2 || (cb[b] || 0) >= 2) continue;
+      var k = a + '>' + b;
+      if (used[k]) continue;
+      used[k] = 1;
+      ca[a] = (ca[a] || 0) + 1;
+      cb[b] = (cb[b] || 0) + 1;
+      out.push({ a: a, b: b });
     }
-    var say = el('p2CheerSay');
-    if (say) {
-      say.innerHTML = (who && txt ? '<b>' + esc(who) + '</b>' + esc(txt) : '')
-        + (full ? '<i>满堂彩　招牌 +0.8</i>' : '<i>台下没接住</i>');
-      say.classList.add('on');
+    G.gs = out;
+  }
+  function showGossip() {
+    rollGossip();
+    if (!G.gs.length) {
+      sheet('<div class="p2-sh-hd"><b>后 台</b><button class="p2-sh-x" data-pclose="1">撤</button></div>'
+        + '<div class="p2-sh-bd"><div class="p2-notice">班子里得有两个人，才有闲话可听。</div></div>');
+      return;
     }
-    if (full) {
-      S.sign += 0.8;
-      /* 账目里那行招牌是这之后才渲染的，把彩头记进去，+x 和总数才对得上 */
-      if (G.lastR) {
-        G.lastR.signGain += 0.8;
-        var sl = el('p2SignLine');
-        if (sl) {
-          sl.innerHTML = '<span>招牌</span><b>+' + G.lastR.signGain.toFixed(1)
-            + '　共 ' + num(S.sign) + '（' + LEVELS[levelOf(S.sign)].n + '）</b>';
-        }
-      }
-      var fl = el('flash');
-      if (fl) {
-        fl.className = 'flash soft';
-        setTimeout(function () { fl.className = 'flash'; }, 820);
-      }
-      persist();
-      toast('满堂彩　招牌 +0.8');
-    } else {
-      toast('喊不起来');
+    sheet('<div class="p2-sh-hd"><b>后 台</b><button class="p2-sh-x" data-pclose="1">撤</button></div>'
+      + '<div class="p2-sh-bd">'
+      + '<div class="p2-notice">散场之后，后台这些话最真。<b>点一条，换个人说给你听</b>。</div>'
+      + '<div id="p2GsList">' + gossipHTML() + '</div>'
+      + '<button class="p2-buy" id="p2Gagain" style="width:100%;padding:10px;margin-top:12px">换 一 批</button>'
+      + '</div>');
+  }
+  function swapGossip(i) {
+    var g = (G.gs || [])[i];
+    if (!g) return;
+    var list = roster().filter(function (n) { return n !== g.a; });
+    if (!list.length) return;
+    var b = list[(Math.random() * list.length) | 0];
+    if (b === g.b && list.length > 1) {
+      b = list[(Math.random() * list.length) | 0];
+      if (b === g.b) b = list[0] === g.b ? list[1] : list[0];
     }
+    g.b = b;
+    var bx = el('p2GsList');
+    var node = bx && bx.querySelector('[data-gs="' + i + '"]');
+    if (node) node.outerHTML = gossipOne(g, i);
+    else if (bx) bx.innerHTML = gossipHTML();
   }
 
   /* ---------- 说话 ---------- */
@@ -2353,12 +2363,30 @@
   }
 
   /* ---------- 演员详情 ---------- */
+  /* 点开一个人，先听两句后台的：他怎么说人，人怎么说他 */
+  function gossipBlock(n) {
+    if (!window.TALK || !window.TALK.gossip) return '';
+    var list = roster().filter(function (x) { return x !== n; });
+    if (!list.length) return '';
+    var b = list[(Math.random() * list.length) | 0];
+    var a = list[(Math.random() * list.length) | 0];
+    for (var i = 0; i < 4 && a === b; i++) a = list[(Math.random() * list.length) | 0];
+    var one = window.TALK.gossip(n, b, ctxOf(), roster(), true);
+    var two = (a !== b) ? window.TALK.gossip(a, n, ctxOf(), roster(), true) : '';
+    if (!one && !two) return '';
+    return '<div class="p2-gsm">'
+      + (one ? '<div><i>他说 ' + esc(b) + '</i><span>' + esc(one) + '</span></div>' : '')
+      + (two ? '<div><i>' + esc(a) + ' 说他</i><span>' + esc(two) + '</span></div>' : '')
+      + '</div>';
+  }
+
   function showMan(n) {
     var v = dims(n), tr = S.train[n];
     var K = ['活', '量', '底', '稳', '火'];
     var h = '<div class="p2-sh-hd"><b>' + esc(n) + '</b><button class="p2-sh-x" data-pclose="1">撤</button></div>'
       + '<div class="p2-sh-bd">';
     h += talkBox(n);
+    h += gossipBlock(n);
     h += '<div class="p2-notice">' + esc(D[n].g || '') + '</div>';
     var pot = potOf(n);
     for (var i = 0; i < 5; i++) {
@@ -2499,6 +2527,11 @@
       + '打一个字就能筛：<b>名字 / 团体 / 他搭过的人</b>都认。'
       + '班子页搜索旁边那个<b>「练功」</b>把全班子摆成一排，谁还差几点、券够不够，点一下就练——不用再翻名单找人了。'
       + '人市搜的是<b>整条街</b>，不限于摆出来的那六个。</div>'
+      + '<div class="p2-rule"><b>十五、后台听闲话</b>班子页搜索旁边有个<b>「闲 话」</b>：'
+      + '散场以后，谁在背后怎么说谁。点一条就换个人说给你听，换一批就全重来。'
+      + '说法看两样：<b>两人什么关系</b>（同门、搭档、前辈、后辈、普通同行），'
+      + '<b>说话人是什么路子</b>（活好的人挑筋节，话密的人爱絮叨，底厚的人讲规矩，稳的人嫌浮，火旺的人只认掌声）。'
+      + '点开一个人也能听到两句：他怎么说别人，别人怎么说他。结算页散场那一条，只取当晚同台的人。</div>'
       + '<div class="p2-rule" style="color:#6f6152">欠到 −2000 洋就关张，园子从摆地重来，收藏和杵一分不动。</div>'
       + '</div>');
   }
@@ -2584,8 +2617,9 @@
       if (P) P.show(true); else showHelp();
       return;
     }
-    var ch = t.closest('[data-cheer]');
-    if (ch) { doCheer(ch); return; }
+    var ch = t.closest('[data-gs]');
+    if (ch) { swapGossip(+ch.dataset.gs); return; }
+    if (t.id === 'p2Gagain') { rollGossip(); return; }
     if (t.id === 'p2Help') { showHelp(); return; }
     if (t.closest('#p2Name')) { showRename(); return; }
     if (t.closest('#p2Rank')) { showBoard(); return; }
@@ -2627,6 +2661,7 @@
     }
     if (t.id === 'p2Plaque') { doPlaque(); return; }
     if (t.id === 'p2Market') { showMarket(); return; }
+    if (t.id === 'p2Gossip') { showGossip(); return; }
     if (t.id === 'p2Train') { showTrain(); return; }
 
     /* 清空搜索 */

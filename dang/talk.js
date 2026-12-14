@@ -5,10 +5,26 @@
    同一个名字连着点，最近四句不会重样。 */
 (function () {
   var TD = window.TALK_DATA || {};
+  var GS = window.GOSSIP || {};
   var P = window.PARK_DATA || {};
   var KEY = 'dang.talk.v1';
   var store = read();
   var LAST = {};
+
+  /* 续编的语料并进来，原来的文件不动 */
+  (function merge() {
+    var TM = window.TALK_MORE || {};
+    Object.keys(TM).forEach(function (k) {
+      var add = TM[k];
+      if (!add) return;
+      if (Array.isArray(TD[k])) { TD[k] = TD[k].concat(add); return; }
+      if (TD[k] && typeof TD[k] === 'object') {
+        Object.keys(add).forEach(function (kk) {
+          if (Array.isArray(add[kk])) TD[k][kk] = (TD[k][kk] || []).concat(add[kk]);
+        });
+      }
+    });
+  })();
 
   function read() {
     try {
@@ -177,16 +193,104 @@
     return { heard: store.heard, rare: store.rare, of: (store.by[n] || 0) };
   }
 
+  /* ---------- 后台闲话 ---------- */
+  /* 谁跟谁是什么关系，决定从哪个池子起头、拿什么佐证 */
+  function sum(v) { return v[0] + v[1] + v[2] + v[3] + v[4]; }
+
+  function relOf(a, b) {
+    var da = P[a] || {}, db = P[b] || {};
+    if (da.k && db.k && da.k === db.k) return 'same';
+    if (da.p && da.p.indexOf(b) >= 0) return 'mate';
+    var ta = sum(dims(a)), tb = sum(dims(b));
+    if (ta - tb >= 12) return 'senior';
+    if (tb - ta >= 12) return 'junior';
+    return 'plain';
+  }
+
+  /* 一个人说另一个人：起头 + 看法 + 佐证 +（第三个人）+ 收尾 */
+  function gossip(a, b, ctx, pool, opt) {
+    if (!a || !b || a === b || !GS.open) return '';
+    var short = opt === true || (opt && opt.short);
+    var rel = relOf(a, b), t = toneOf(a);
+    var op = GS.open[rel] || GS.open.plain || [];
+    var tk = (GS.take && GS.take[t]) || [];
+    var pf = (GS.proof && (GS.proof[rel] || GS.proof.plain)) || [];
+    var tl = GS.tail || [];
+    if (!op.length || !tk.length || !tl.length) return '';
+
+    var parts = [], used = [];
+    function add(s) {
+      if (!s || used.indexOf(s) >= 0) return;
+      used.push(s); parts.push(s);
+    }
+    if (!short && GS.lead && GS.lead.length && Math.random() < 0.42) add(pick(GS.lead, 'gl', used));
+    add(pick(op, 'go' + rel, used));
+    add(pick(tk, 'gt' + t, used));
+    if (Math.random() < (short ? 0.45 : 0.78)) add(pick(pf, 'gp' + rel, used));
+
+    /* 闲话没有不牵连人的：把第三个人拽进来（说自己搭档时不掺外人，口径对不上） */
+    if (rel !== 'mate' && Math.random() < 0.28 && GS.chain && GS.chain.length && pool && pool.length > 2) {
+      var cand = pool.filter(function (x) { return x && x !== a && x !== b; });
+      if (cand.length) {
+        var x = cand[(Math.random() * cand.length) | 0];
+        var ch = pick(GS.chain, 'gc', used);
+        if (ch) { used.push(ch); parts.push(ch.replace(/\{x\}/g, x)); }
+      }
+    }
+    if (!short && GS.mid && GS.mid.length && Math.random() < 0.34) add(pick(GS.mid, 'gm', used));
+    add(pick(tl, 'gtl', used));
+
+    var out = parts.map(function (s) {
+      return fill(String(s).replace(/\{o\}/g, b), a, ctx);
+    }).join('');
+    bump(a, false);
+    return out;
+  }
+
+  function gossipStat() {
+    if (!GS.open || !GS.tail) return null;
+    var rels = ['plain', 'same', 'mate', 'senior', 'junior'];
+    var tones = ['act', 'chat', 'senior', 'slow', 'hot'];
+    var combos = 0, frag = 0;
+    var lead = (GS.lead || []).length, mid = (GS.mid || []).length;
+    rels.forEach(function (r) {
+      var o = (GS.open[r] || []).length;
+      var p = ((GS.proof && GS.proof[r]) || []).length;
+      frag += o + p;
+      tones.forEach(function (t) {
+        var k = ((GS.take && GS.take[t]) || []).length;
+        combos += o * k * (p || 1) * GS.tail.length;
+      });
+    });
+    /* 垫话与转折是可选的，按出现概率折算 */
+    var mul = (1 + 0.42 * lead) * (1 + 0.34 * mid);
+    return {
+      frag: frag + GS.tail.length + ((GS.chain || []).length) + lead + mid,
+      combos: Math.round(combos * mul),
+      chain: (GS.chain || []).length
+    };
+  }
+
   window.TALK = {
     line: line, reply: reply, count: count, tone: toneOf,
+    gossip: gossip, rel: relOf,
     /* 调试：看池子多大 */
     pools: function () {
-      var n = 0, s = 0;
-      Object.keys(TD.scene || {}).forEach(function (k) { n += TD.scene[k].length; s++; });
+      var n = 0, s = 0, all = 0;
+      Object.keys(TD.scene || {}).forEach(function (k) {
+        n += TD.scene[k].length; s++; all += TD.scene[k].length;
+      });
+      ['greet', 'tail', 'rare', 'fact', 'extra', 'story'].forEach(function (k) {
+        all += (TD[k] || []).length;
+      });
+      Object.keys(TD.pad || {}).forEach(function (k) { all += TD.pad[k].length; });
+      Object.keys(TD.reply || {}).forEach(function (k) { all += TD.reply[k].length; });
       return {
         scenes: s, sceneLines: n, greet: TD.greet.length, tail: TD.tail.length,
         rare: TD.rare.length, fact: (TD.fact || []).length,
-        extra: (TD.extra || []).length, story: (TD.story || []).length
+        extra: (TD.extra || []).length, story: (TD.story || []).length,
+        lines: all,
+        gossip: gossipStat()
       };
     }
   };

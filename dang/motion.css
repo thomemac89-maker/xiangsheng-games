@@ -21,7 +21,6 @@ button,
 .cnl,
 .tab button,
 .p2-seat,
-.p2-cheer-b,
 .tierRow .tp,
 .hcell .btn,
 .manRow,
@@ -120,7 +119,7 @@ body.mScrolled .brand b { font-size: 14px; letter-spacing: 2px; }
 
 /* 弹层里新出来的几块，一块一块落定 */
 html.mReady .p2-sheet .p2-sh-bd > .p2-verdict,
-html.mReady .p2-sheet .p2-sh-bd > .p2-cheer,
+html.mReady .p2-sheet .p2-sh-bd > .p2-gsq,
 html.mReady .p2-sheet .p2-sh-bd > .p2-tkq,
 html.mReady .p2-sheet .p2-sh-bd > .p2-go {
   animation: mRise .42s var(--sp2) both;
@@ -130,7 +129,6 @@ html.mReady .p2-sheet .p2-sh-bd > .p2-go {
 /* ---------- ⑥ 数在走：等宽，不抖 ---------- */
 .cu i,
 .p2-hud-r b,
-.p2-cheer-t,
 #p2SignTot { font-variant-numeric: tabular-nums; }
 #cuNum.mBump { animation: mBump .42s var(--sp) both; }
 @keyframes mBump {
