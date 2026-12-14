@@ -12,7 +12,7 @@
 */
 (function () {
   'use strict';
-  window.__APP_VER = '21';
+  window.__APP_VER = '22';
   var $ = function (s) { return document.querySelector(s); };
   var main = $('#main');
   var LS = 'DANG_HJ_V3';
@@ -2191,7 +2191,7 @@
     m.innerHTML = '<div class="dlg ann">'
       + '<button class="x" onclick="__close()">×</button>'
       + '<h3>园 子 重 做 了</h3>'
-      + '<div class="sub">2026-12-14 · v21</div>'
+      + '<div class="sub">2026-12-14 · v22</div>'
       + '<div class="annBody">'
       + '<p><b>一、台上的一对，只能是真搭档。</b>侯宝林配郭启儒、马三立配张庆森 / 王凤山 / 赵佩茹，'
       + '都行；马三立配侯宝林，不行。手上有他的一半，还得有另一半，才排得进戏单——'
@@ -2219,6 +2219,9 @@
       + '上台仍然要有那一对搭档卡，这条没松。</p>'
       + '<p><b>十一、卡面补了五维与关系排版。</b>以前三块是裸文本挤在一起，现在分行排列、'
       + '关系那一行能认出是可点的。顺带把两处逗捧对调：裘英俊·高峰 改为裘英俊逗、高峰捧。</p>'
+      + '<p><b>十二、累计净利每过一万，收场时提一句。</b>'
+      + '园子里的服务器、域名是另外掏钱买的，就提一句，不想看随手撤掉——'
+      + '台上的卡一张不少。</p>'
       + '<p>园子里还是两个钱袋：<b>洋</b>只管园子，兑不成<b>杵</b>。摆知、对台还没开。</p>'
       + '<p style="color:#8a7a5e"><b>注意：</b>园子的存档结构整个换了，旧进度会重开一次；'
       + '收藏、半边、杵都不受影响。</p>'
@@ -2439,6 +2442,17 @@
     achs: function () { return ACHS; }, achCur: achCur,
     blk: showBlock, block: blockUid, unblock: unblockUid, blocks: function () { return BLOCK; },
     offer: onOffer, board: loadBoard
+  };
+
+  /* 打赏面板给园子用：#payMask 的 z-index 比 .p2-mask 低，从园子里开要抬到最上层 */
+  window.DANG_PAY = {
+    show: function (over) {
+      var m = $('#payMask');
+      if (!m) return;
+      if (over) m.classList.add('over'); else m.classList.remove('over');
+      payShow();
+    },
+    close: payClose
   };
 
   /* ---------- 启动兜底 ----------

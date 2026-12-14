@@ -1298,6 +1298,21 @@
 
 .p2-pi.poor .p2-msub b { color: #9a8f7e; }
 
+/* 破万：累计净利跨一万时提一次打赏。深墨弹层里用金数字，不另做主题 */
+.p2-mil { display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 14px 10px 12px; margin: 2px 0 12px; border-radius: 12px;
+  background: radial-gradient(130% 100% at 50% 0%, #2c3c4a, #16202a);
+  border: 1px solid #b98e4c55; }
+.p2-mil span { font: 400 10.5px/1.4 var(--kai, serif); color: #93a1ae; letter-spacing: 3px; }
+.p2-mil b { font: 800 30px/1.1 var(--kai, serif); color: #ffd76a; }
+.p2-mil b i { font: 400 11px/1 var(--kai, serif); color: #c8a86a; font-style: normal; margin-left: 4px; }
+.p2-mil em { font: 400 10.5px/1.4 var(--kai, serif); color: #f0dfb4; font-style: normal;
+  padding: 1px 8px; border-radius: 8px; background: #ffffff10; border: 1px solid #b98e4c55; }
+.p2-mil-t { margin: 0 0 8px; font: 12px/1.95 var(--kai, serif); color: #d9d2c4; text-align: left; }
+.p2-mil-t b { color: #ffd76a; }
+.p2-mil-s { margin: 0; font: 11px/1.75 var(--kai, serif); color: #93a1ae; text-align: left; }
+.p2-mil-n { margin-top: 10px; font: 10px/1.6 var(--kai, serif); color: #7d8b98; text-align: center; }
+
 /* 轻提示：不挡手，不打断 */
 .p2-toast {
   position: fixed;

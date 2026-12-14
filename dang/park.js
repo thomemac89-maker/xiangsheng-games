@@ -41,6 +41,7 @@
   var POS7 = ['东邻', '西邻', '对门', '南头', '北头', '巷口', '街尾'];
   var POT_K = 520;          /* 街市总客源的刻度：招牌到这个数，客流刚好坐满同级座位 */
   var NEI_C = 0.70;         /* 邻居的权重系数（玩家的 lineup 系数在 0.6~1.1 之间浮动） */
+  var MIL = 10000;          /* 累计净利每跨这个数，提一次打赏；同一档只提一次 */
 
   var LEVELS = [
     { n: '摆地', sign: 0, seats: 40, plaque: 0 },
@@ -85,7 +86,7 @@
   var STARTER = ['王玥波', '高晓攀', '尤宪超', '金霏', '陈曦',
     '张九龄', '王九龙', '高峰', '栾云平', '裘英俊'];
 
-  var G = { tab: 'bill', slot: -1, first: null, bet: null, busy: false, cache: [] };
+  var G = { tab: 'bill', slot: -1, first: null, bet: null, busy: false, cache: [], milArm: 0 };
   var S = null, root = null;
 
   /* ---------- 工具 ---------- */
@@ -655,7 +656,11 @@
       S.bestStreak = Math.max(S.bestStreak || 0, S.streak);
     }
 
-    S.total = (S.total || 0) + Math.round(r.net);
+    /* 累计净利每跨一万，收场时提一次打赏（同一档只提一次，记在 S.rwSeen） */
+    var t0 = S.total || 0;
+    S.total = t0 + Math.round(r.net);
+    var mNow = Math.floor(S.total / MIL), mOld = Math.floor(t0 / MIL);
+    if (mNow > mOld && mNow > (S.rwSeen || 0)) G.milArm = mNow;
     S.history.unshift({
       d: S.day + (S.season > 1 ? '/' + S.season : ''),
       net: Math.round(r.net), occ: Math.round(r.occ), back: !!r.back,
@@ -748,6 +753,11 @@
     pullHolds();
     pullNews();
     if ((S.guide || 0) < GUIDE.length) showGuide();
+    /* 上次跨了档却没来得及弹（关页 / 换设备），进园子补一次 */
+    else {
+      var mm = Math.floor((S.total || 0) / MIL);
+      if (mm > (S.rwSeen || 0)) showMilestone(mm);
+    }
   }
 
   function render() {
@@ -1347,6 +1357,25 @@
   function closeSheet() {
     var m = el('p2Mask');
     if (m) { m.classList.remove('on'); m.classList.remove('p2-gmask'); }
+    /* 收场之后才提打赏：不压着结算页，也不跟引导抢 */
+    if (G.milArm) { var k = G.milArm; G.milArm = 0; showMilestone(k); }
+  }
+
+  /* ---------- 破万：累计净利每过一万，提一次 ---------- */
+  function showMilestone(m) {
+    S.rwSeen = m; persist();
+    sheet('<div class="p2-sh-hd"><b>破 万</b><button class="p2-sh-x" data-pclose="1">撤</button></div>'
+      + '<div class="p2-sh-bd">'
+      + '<div class="p2-mil"><span>累计净利</span><b>' + num(S.total) + '<i>洋</i></b>'
+      + '<em>第 ' + m + ' 个一万</em></div>'
+      + '<p class="p2-mil-t">园子是几个人自己搭的。抽卡、谱系图那两摊，'
+      + '<b>服务器和域名都是另外掏钱买的</b>，往后还得按月续。'
+      + '没钱的捧个人场，有钱的捧个钱场，辛苦辛苦。</p>'
+      + '<p class="p2-mil-s">不赏也一样，台上的卡一张不少，该开的场照开。</p>'
+      + '<button class="p2-go" id="p2MILPay" style="margin-top:12px">赏 一 碗 茶</button>'
+      + '<button class="p2-buy" data-pclose="1" style="width:100%;padding:10px;margin-top:8px">不 了，接 着 开</button>'
+      + '<div class="p2-mil-n">打赏全凭心意 · 不换卡、不换概率、不换稀有度</div>'
+      + '</div>');
   }
 
   /* ---------- 选人 ---------- */
@@ -1834,6 +1863,12 @@
 
     if (t.id === 'p2Gnext') { nextGuide(); return; }
     if (t.closest('[data-pclose]')) { closeSheet(); return; }
+    if (t.id === 'p2MILPay') {
+      closeSheet();
+      var P = window.DANG_PAY;
+      if (P) P.show(true); else showHelp();
+      return;
+    }
     if (t.id === 'p2Help') { showHelp(); return; }
     if (t.closest('#p2Name')) { showRename(); return; }
     if (t.closest('#p2Rank')) { showBoard(); return; }
@@ -1939,6 +1974,7 @@
     auto: autoLineup, pairs: allPairs,
     /* 调试/校验用：赔率口径必须和实演对得上 */
     bet: betChance, range: rangeOf, act: act, TH: TH, TIER: TIERNAME,
+    mil: showMilestone,
     holds: function () { return HOLD.list; }
   };
 })();
