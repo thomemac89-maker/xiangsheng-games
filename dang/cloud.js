@@ -325,6 +325,33 @@ var DANG_CLOUD = (function () {
       .then(function (d) { return d || { ok: false }; })
       .catch(function () { return { ok: false, code: 'off' }; });
   }
+  /* 谁家的人：全服唯一，别人只能撬 */
+  function parkHolds() {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_park_holds_v1', {})
+      .then(function (d) { return d || { ok: false }; })
+      .catch(function () { return { ok: false, code: 'off' }; });
+  }
+  function parkHire(actor, price) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_park_hire_v1', {
+      p_uid: uid, p_nick: nick, p_actor: String(actor || ''), p_price: Math.round(+price || 0)
+    }).then(function (d) { return d || { ok: false }; })
+      .catch(function () { return { ok: false, code: 'off' }; });
+  }
+  function parkPoach(actor) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_park_poach_v1', { p_uid: uid, p_nick: nick, p_actor: String(actor || '') })
+      .then(function (d) { return d || { ok: false }; })
+      .catch(function () { return { ok: false, code: 'off' }; });
+  }
+  /* 自己被撬的信：让台费已经在服务端记进累计，这里只取回执 */
+  function parkNews() {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_park_news_v1', { p_uid: uid })
+      .then(function (d) { return d || { ok: false }; })
+      .catch(function () { return { ok: false, code: 'off' }; });
+  }
 
   /* ---------- 昵称 ---------- */
   function rename(n) {
@@ -358,6 +385,7 @@ var DANG_CLOUD = (function () {
     legend: legend, legendGet: legendGet,
     apply: apply, applyMine: applyMine, pairs: pairs,
     parkPut: parkPut, parkStreet: parkStreet, parkBoard: parkBoard,
+    parkHolds: parkHolds, parkHire: parkHire, parkPoach: parkPoach, parkNews: parkNews,
     block: block, blocks: blocks,
     reviewList: reviewList, review: review
   };

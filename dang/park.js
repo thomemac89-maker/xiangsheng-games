@@ -27,7 +27,9 @@
   var POSNAME = ['开场', '头场', '腰', '倒二', '攒底'];
   var POSSUB = ['一个人', '第一对', '第二对', '第三对', '压场'];
   var RENNAME = ['铁了心要走', '有怨气', '还行', '服你', '死心塌地'];
-  var WAGE = 50, START_CASH = 3000, CAP = 24;
+  var WAGE = 44, START_CASH = 3000, CAP = 24;
+  /* 连演：一夜不落地开门，票价往上走。断一晚归零——这是"天天开锣"的唯一硬回报 */
+  var STREAK_STEP = 0.02, STREAK_MAX = 15;
   var ENCORE_FEE = 30;      /* 返场另付的钱 */
   var BROKE_LINE = -2000;   /* 欠到这个数就关张 */
   var STREET_N = 7;         /* 真人不够时，用几家虚拟同行补位（只影响展示，客流按全服算） */
@@ -231,6 +233,7 @@
       bets: { n: 0, w: 0, net: 0 },
       lineup: [null, null, null, null, null],
       mix: [32, 6, 2], quota: 0, guide: 0, broke: 0, market: null,
+      streak: 0, bestStreak: 0, poach: 0, news: 0,
       history: []
     };
   }
@@ -249,6 +252,10 @@
     if (!S.bets || typeof S.bets.n !== 'number') S.bets = { n: 0, w: 0, net: 0 };
     if (!S.history) S.history = [];
     if (!S.up) S.up = { face: 0, tea: 0, back: 0, school: 0 };
+    if (typeof S.streak !== 'number') S.streak = 0;
+    if (typeof S.bestStreak !== 'number') S.bestStreak = 0;
+    if (typeof S.poach !== 'number') S.poach = 0;
+    if (typeof S.news !== 'number') S.news = 0;
     S.seats = LEVELS[S.level].seats;
     if (!S.mix || S.mix.length !== 3) S.mix = defaultMix();
     roster().forEach(function (n) { if (!S.cast[n]) S.cast[n] = { ren: 0, fa: 0 }; });
@@ -299,6 +306,53 @@
      所以第一个进游戏的人也永远有 7 个对手，不会自己一个人把客全吃了。 */
   var NEI = { lv: -1, sign: -1, at: 0, n: 0, avg: 0, list: [] };
   var BORD = { n: 0, list: [], me: null, at: 0 };   /* 全服榜 */
+  var HOLD = { list: [], at: 0 };                   /* 全服：谁家记着哪个角儿 */
+
+  function meUid() { return (window.DANG_CLOUD && window.DANG_CLOUD.uid) || ''; }
+  function holdOf(n) {
+    for (var i = 0; i < HOLD.list.length; i++) if (HOLD.list[i].actor === n) return HOLD.list[i];
+    return null;
+  }
+  function pullHolds(cb) {
+    var C = window.DANG_CLOUD;
+    if (!C || !C.parkHolds) { if (cb) cb(); return; }
+    C.parkHolds().then(function (d) {
+      if (d && d.ok && d.list) { HOLD.list = d.list; HOLD.at = Date.now(); }
+      if (cb) cb();
+    });
+  }
+  /* 被撬的回执：让台费已经在服务端记进累计，这里把它落到本机账上 */
+  function pullNews() {
+    var C = window.DANG_CLOUD;
+    if (!C || !C.parkNews) return;
+    C.parkNews().then(function (d) {
+      if (!d || !d.ok || !d.list || !d.list.length) return;
+      var amt = d.amt || 0;
+      if (amt) { S.cash += amt; S.total = (S.total || 0) + amt; }
+      S.news = (S.news || 0) + d.list.length;
+      persist();
+      if (root) render();
+      /* 引导还没走完就先不弹，免得两个弹层叠在一起；钱已经到账了 */
+      if ((S.guide || 0) < GUIDE.length) { toast('让台费到账 +' + num(amt)); return; }
+      sheet('<h3>有人撬你的人</h3><div class="sub">让台费已经记到你账上</div>'
+        + d.list.map(function (x) {
+          return '<div class="p2-line"><span>' + esc(x.txt) + '</span><b class="good">+'
+            + num(x.amt || 0) + '</b></div>';
+        }).join('')
+        + (amt ? '<p>合计 <b>+' + num(amt) + ' 洋</b>，直接进了你的账。</p>' : '')
+        + '<button class="btn" onclick="__close()">收好</button>');
+    });
+  }
+  function toast(t) {
+    var d = el('p2Toast');
+    if (!d) {
+      d = document.createElement('div'); d.id = 'p2Toast'; d.className = 'p2-toast';
+      document.body.appendChild(d);
+    }
+    d.textContent = t; d.classList.add('on');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { d.classList.remove('on'); }, 1800);
+  }
 
   function setStreet(list, lv, sign, n, avg) {
     NEI = {
@@ -357,13 +411,13 @@
   }
   function openStart() { return Math.max(1, OPENCOST[2] - (S.up.tea || 0)); }
   /* 字号越老，同样的座卖得越贵——这是字号真正的回报，不只是多几把椅子 */
-  function parkMul() { return 1 + 0.08 * S.level; }
+  function parkMul() { return (1 + 0.08 * S.level) * (1 + STREAK_STEP * Math.min(S.streak || 0, STREAK_MAX)); }
   /* 多大的棚子，吃得下多大的名声。摆地的摊子招牌再响，也就那么些人愿意来挤。 */
   function signCap() { var nx = LEVELS[S.level + 1]; return nx ? nx.sign : 3000; }
   function signEff() { return Math.min(S.sign, signCap()); }
   /* 茶房好，单间才卖得动：份额 0.06 → 0.09 / 0.12 / 0.15 */
   function shareOf(i) { return i === 2 ? SHARE[2] + 0.03 * (S.up.tea || 0) : SHARE[i]; }
-  function fixedCost() { return Math.round(60 + S.seats * 1.8); }
+  function fixedCost() { return Math.round(52 + S.seats * 1.6); }
 
   function seatCalc(Dm, cap) {
     var need = [Dm * shareOf(0), Dm * shareOf(1), Dm * shareOf(2)];
@@ -585,11 +639,19 @@
       S.bets.net += Math.round(r.bet.delta);
     }
 
+    /* 连演：开门就续上，回场就断。票价按它涨，账房记最长那一串 */
+    if (r.back) {
+      S.streak = 0;
+    } else {
+      S.streak = (S.streak || 0) + 1;
+      S.bestStreak = Math.max(S.bestStreak || 0, S.streak);
+    }
+
     S.total = (S.total || 0) + Math.round(r.net);
     S.history.unshift({
       d: S.day + (S.season > 1 ? '/' + S.season : ''),
       net: Math.round(r.net), occ: Math.round(r.occ), back: !!r.back,
-      t: r.back ? -1 : r.acts[4].t
+      t: r.back ? -1 : r.acts[4].t, sk: S.streak || 0
     });
     if (S.history.length > 50) S.history.length = 50;
 
@@ -675,6 +737,8 @@
     render();
     pullStreet();
     pullBoard();
+    pullHolds();
+    pullNews();
     if ((S.guide || 0) < GUIDE.length) showGuide();
   }
 
@@ -703,15 +767,40 @@
       + '  <button class="p2-q" id="p2Help">?</button>'
       + '</div>'
       + '<div class="p2-sign">'
-      + '  <div class="p2-sign-t"><span>招牌 <b>' + num(S.sign) + '</b></span>'
+      + '  <div class="p2-sign-t"><span>招牌 <b>' + num(S.sign) + '</b>'
+      + (S.streak ? '<i class="p2-sk">连演 ' + S.streak + ' 夜 · 票价 +'
+        + Math.round(STREAK_STEP * Math.min(S.streak, STREAK_MAX) * 100) + '%</i>' : '')
+      + '</span>'
       + '  <span>' + (nxt ? '到 ' + nxt.sign + ' 可挂匾「' + nxt.n + '」' : '已是最高字号') + '</span></div>'
       + '  <div class="p2-track"><i style="width:' + pct + '%"></i></div>'
       + '</div>';
   }
 
   /* ---------- 戏单 ---------- */
+  /* 一行「现在该干什么」：每次进来先看见它，不用自己找下一步 */
+  function nextTip() {
+    var empty = 0;
+    S.lineup.forEach(function (sl) { if (!sl) empty++; });
+    if (empty) return { t: '还差 <b>' + empty + ' 场</b>没人上，点空牌位选人', a: 'lineup' };
+    var lv = levelOf(S.sign), nxt = LEVELS[lv + 1];
+    if (nxt && S.sign >= nxt.sign && S.cash >= nxt.plaque)
+      return { t: '招牌够了，<b>可以挂匾「' + nxt.n + '」</b>', a: 'house' };
+    if (S.cash < fixedCost() * 2)
+      return { t: '账上紧了：<b>先开锣挣钱</b>，别急着扩座', a: 'play' };
+    if (S.streak >= 3)
+      return {
+        t: '<b>连演 ' + S.streak + ' 夜</b>，今晚别断（票价 +'
+          + Math.round(STREAK_STEP * Math.min(S.streak, STREAK_MAX) * 100) + '%）', a: 'play'
+      };
+    if (!S.streak) return { t: '排满了，<b>开锣</b>——连演从今天算起', a: 'play' };
+    return { t: '排满了，<b>开锣</b>', a: 'play' };
+  }
+  function todoBar() {
+    var tp = nextTip();
+    return '<div class="p2-todo" data-todo="' + tp.a + '"><span>' + tp.t + '</span><i>›</i></div>';
+  }
   function vBill() {
-    var h = rankBar()
+    var h = rankBar() + todoBar()
       + '<div class="p2-cap"><h4>今 夜 水 牌</h4><span>' + S.seats + ' 座 · 满 '
       + Math.floor(S.seats * 0.15) + ' 位开锣</span></div><div class="p2-plates" id="p2Plates">';
 
@@ -745,9 +834,8 @@
 
     if (!S.lineup.every(function (x) { return x; })) {
       var np = allPairs().length, ns = roster().filter(function (n) { return D[n].s; }).length;
-      h += '<div class="p2-notice">班子现在凑得出 <b>' + np + '</b> 对真搭档、'
-        + '<b>' + ns + '</b> 个单活' + (np < 4 ? '——<b>不够排四场，得去集卡</b>' : '') + '。'
-        + '<b>真搭过的一对才上得了台。</b>'
+      h += '<div class="p2-notice">班子能排 <b>' + np + '</b> 对 · 单活 <b>' + ns + '</b> 个'
+        + (np < 4 ? '——<b>不够排四场，去集卡</b>' : '')
         + '<button class="p2-buy" id="p2Auto" style="margin-left:8px">帮我排</button></div>';
     }
     h += '<div class="p2-venue">'
@@ -876,10 +964,12 @@
   /* 戏单页顶上那一条：一眼看到自己排第几 */
   function rankBar() {
     var me = BORD.me, rk = me && me.rank ? me.rank : 0, n = BORD.n || 0;
+    /* 没连上就别占一条：这一条本来就只是「我第几」 */
+    if (!n && !rk) return '';
     return '<button class="p2-rank" id="p2Rank">'
       + '<span>江 湖 榜</span>'
-      + '<b>' + (rk ? '第 ' + rk + ' 名' : (n ? '还没上' : '连不上')) + '</b>'
-      + '<i>' + (n ? '全服 ' + n + ' 家 · 按累计净利' : '未连上 · 点一下') + '</i>'
+      + '<b>' + (rk ? '第 ' + rk + ' 名' : '还没上') + '</b>'
+      + '<i>全服 ' + n + ' 家 · 按累计净利</i>'
       + '</button>';
   }
   function bdRow(rk, name, nick, total, me) {
@@ -1008,42 +1098,102 @@
     persist();
     return out;
   }
+  function holdTag(H, mine) {
+    if (mine) return '<span class="p2-own">你 的 人</span>';
+    if (H) return '<span class="p2-po">' + esc(String(H.nick || '同行').slice(0, 6)) + ' 的</span>';
+    return '';
+  }
   function showMarket() {
-    var list = rollMarket();
+    var list = rollMarket(), me = meUid();
     var h = '<div class="p2-sh-hd"><b>人 市</b><button class="p2-sh-x" data-pclose="1">撤</button></div>'
       + '<div class="p2-sh-bd">'
-      + '<div class="p2-notice">花钱把人买断进班子，不占收藏、不算集卡。五维越高越贵。'
-      + '买断的人能和你班子里的任何人搭——只要他们真搭过。</div>';
+      + '<div class="p2-notice">买断一个人进班子，不占收藏。角儿全服只有一份——被别家记住的，'
+      + '只能按 <b>1.5 倍</b>撬，撬价三成记到原主账上。</div>';
     if (!list.length) {
       h += '<div class="p2-notice">这条街上没有能挖的人了。</div>';
     } else {
       h += '<div class="p2-pick">';
       list.forEach(function (n) {
-        var p = priceOf(n), v = dims(n);
+        var p = priceOf(n), v = dims(n), H = holdOf(n), mine = !!(H && H.uid === me);
+        var cost = mine ? 0 : (H ? Math.ceil(H.price * 1.5) : p);
+        var can = S.cash >= cost;
         var ready = partnersInHand(n);
         var line2 = ready.length ? '能跟 ' + ready.join(' / ') + ' 搭'
           : D[n].s ? '一个人就能开场' : '搭档还没集到';
-        h += '<div class="p2-pi' + (S.cash >= p ? ' hot' : '') + '" data-hire="' + esc(n) + '">'
+        /* 右侧露出他最弱那一项：买谁不买谁，看短板比看总价快 */
+        var mv = Math.min.apply(null, v), mk = ['活', '量', '底', '稳', '火'][v.indexOf(mv)];
+        h += '<div class="p2-pi' + (can && !mine ? ' hot' : '') + (can ? '' : ' poor')
+          + '" data-hire="' + esc(n) + '">'
           + '<div class="p2-ava">' + esc(n.charAt(0)) + '</div>'
-          + '<div><div class="p2-mn">' + esc(n) + '</div>'
-          + '<div class="p2-msub">活 ' + v[0] + ' 量 ' + v[1] + ' 底 ' + v[2] + ' 稳 ' + v[3] + ' 火 ' + v[4]
-          + '　' + line2 + '</div></div>'
-          + '<span class="st' + (S.cash >= p ? '' : ' dim') + '">' + num(p) + '</span></div>';
+          + '<div><div class="p2-mn">' + esc(n) + holdTag(H, mine) + '</div>'
+          + '<div class="p2-msub">' + (H && !mine ? '撬价 ' : '买断 ')
+          + '<b>' + num(cost) + '</b> 洋 · ' + line2 + '</div></div>'
+          + (mine ? '<span class="st dim">在 班</span>'
+            : '<span class="st dim">' + mk + ' ' + mv + '</span>')
+          + '</div>';
       });
       h += '</div>';
       h += '<button class="p2-buy" id="p2Reroll" style="width:100%;padding:10px;margin-top:10px">换 一 批</button>';
     }
     sheet(h + '</div>');
   }
-  function buyMan(n) {
-    if (!D[n]) return;
-    var p = priceOf(n);
-    if (S.cash < p) return;
+  function doHire(n, p) {
     S.cash -= p;
     S.bought[n] = 1;
     S.market = null;
     bust(); persist(); render();
-    showMarket();
+    pullHolds(function () { showMarket(); });
+    toast('买断了 ' + n);
+  }
+  function buyMan(n) {
+    if (!D[n]) return;
+    var C = window.DANG_CLOUD, H = holdOf(n), mine = !!(H && H.uid === meUid());
+    if (mine) { toast('这已经是你的人了'); return; }
+    if (H) { poachMan(n); return; }
+
+    var p = priceOf(n);
+    if (S.cash < p) { toast('洋不够，先演几夜'); return; }
+    /* 先问服务端：这角儿有没有刚被别家记住，别本地白花一笔 */
+    if (C && C.parkHire) {
+      C.parkHire(n, p).then(function (r) {
+        if (r && r.code === 'held') {
+          pullHolds(function () { showMarket(); });
+          toast('刚被 ' + (r.nick || '同行') + ' 记住了，只能撬');
+          return;
+        }
+        if (r && r.code === 'full') { toast('最多记三个人，先放走一个'); return; }
+        doHire(n, p);
+      });
+      return;
+    }
+    doHire(n, p);
+  }
+  function poachMan(n) {
+    var C = window.DANG_CLOUD, H = holdOf(n);
+    var cost = H ? Math.ceil(H.price * 1.5) : priceOf(n);
+    if (S.cash < cost) { toast('撬价 ' + num(cost) + ' 洋，还差一点'); return; }
+    if (!C || !C.parkPoach) { toast('云端没连上，撬不动'); return; }
+    C.parkPoach(n).then(function (r) {
+      if (!r || !r.ok) {
+        var m = { cool: '刚被撬过，等一分钟', own: '这已经是你的人', gone: '人市上没这号了' };
+        toast(m[r && r.code] || '没撬成');
+        pullHolds(function () { showMarket(); });
+        return;
+      }
+      S.cash -= cost;
+      S.bought[n] = 1;
+      S.market = null;
+      S.poach = (S.poach || 0) + 1;
+      bust(); persist(); render();
+      pullHolds();
+      sheet('<h3>撬来了</h3><div class="sub">' + esc(n) + ' 现在在你这儿</div>'
+        + '<div class="p2-bk" style="margin-top:8px">'
+        + '<div class="p2-row"><span class="d">出手</span><span class="v bad">−' + num(cost) + '</span></div>'
+        + '<div class="p2-row"><span class="d">原主拿到让台费</span><span class="v">' + num(r.comp || 0) + '</span></div>'
+        + '</div>'
+        + '<p>下次别人想撬他，得先出 <b>' + num(r.price || 0) + ' 洋</b>。</p>'
+        + '<button class="btn" onclick="__close()">收好</button>');
+    });
   }
 
   /* ---------- 园子 ---------- */
@@ -1138,6 +1288,8 @@
             + (S.bets.net >= 0 ? '+' : '−') + num(Math.abs(S.bets.net)) + ' 洋')
           : '还没押过')
         + line('场均上座', n ? Math.round(occSum / n) + ' 位' : '—')
+        + line('连演', (S.streak || 0) + ' 夜 · 最长 ' + (S.bestStreak || 0)
+          + (S.streak ? '（票价 +' + Math.round(STREAK_STEP * Math.min(S.streak, STREAK_MAX) * 100) + '%）' : ''))
         + line('最好一晚', sgn(best) + ' 洋', 'good')
         + line('最惨一晚', sgn(worst) + ' 洋', worst < 0 ? 'bad' : '')
         + line('回场', backs + ' 次' + (backs ? '（白过 ' + backs + ' 夜）' : ''));
@@ -1466,6 +1618,16 @@
         + '<b>' + (bet.win ? '+' + num(bet.delta) : '−' + num(bet.amount)) + '</b></div>';
     }
     h += line('今晚净利', sgn(r.net) + ' 洋', r.net >= 0 ? 'good' : 'bad')
+
+    if (S.streak >= 2) {
+      var skPct = Math.round(STREAK_STEP * Math.min(S.streak, STREAK_MAX) * 100);
+      h += line('连演', S.streak + ' 夜 · 票价 +' + skPct + '%',
+        S.bestStreak === S.streak && S.streak >= 5 ? 'good' : '');
+      if ([5, 10, 20, 30].indexOf(S.streak) >= 0) {
+        h += '<div class="p2-ban good"><b>连演 ' + S.streak + ' 夜</b>：这条街认你了，'
+          + '票价一路顶到 +' + skPct + '%。断一晚就从头来。</div>';
+      }
+    }
       + line('招牌', '+' + r.signGain.toFixed(1) + '　共 ' + num(S.sign) + '（' + LEVELS[levelOf(S.sign)].n + '）');
 
     var nxt = LEVELS[levelOf(S.sign) + 1];
@@ -1657,8 +1819,17 @@
     if (nmb) { var nin = el('p2NameIn'); if (nin) nin.value = nmb.dataset.nm; return; }
     if (t.id === 'p2Auto') { autoLineup(); return; }
     if (t.id === 'p2Best') { bestMix(); return; }
-    if (t.id === 'p2Play') { paintPre(); return; }
-    if (t.id === 'p2Roll') { play(); return; }
+    var td = t.closest('[data-todo]');
+    if (td) {
+      var tdo = td.dataset.todo;
+      if (tdo === 'lineup') {
+        var pl = el('p2Plates');
+        if (pl) { try { pl.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { } }
+      } else if (tdo === 'house') { G.tab = 'house'; render(); }
+      else { paintPre(); }
+      return;
+    }
+    if (t.id === 'p2Play') { paintPre(); return; }    if (t.id === 'p2Roll') { play(); return; }
     if (t.id === 'p2Plaque') { doPlaque(); return; }
     if (t.id === 'p2Market') { showMarket(); return; }
     if (t.id === 'p2Reroll') { rollMarket(true); showMarket(); return; }
@@ -1743,6 +1914,7 @@
     runNight: runNight, apply: applyResult, reset: reset,
     auto: autoLineup, pairs: allPairs,
     /* 调试/校验用：赔率口径必须和实演对得上 */
-    bet: betChance, range: rangeOf, act: act, TH: TH, TIER: TIERNAME
+    bet: betChance, range: rangeOf, act: act, TH: TH, TIER: TIERNAME,
+    holds: function () { return HOLD.list; }
   };
 })();
