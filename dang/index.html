@@ -129,6 +129,20 @@ textarea{
 .pitem .rk.g{color:#3a2500;background:linear-gradient(180deg,#f6d67a,#c9963c);border-color:#b98e4c}
 .pitem .rk.s{color:#2a2a2a;background:linear-gradient(180deg,#e8e8e8,#b8b8b8);border-color:#9a9a9a}
 .pitem .rk.b{color:#3a2008;background:linear-gradient(180deg,#e0b184,#a87240);border-color:#8a5a30}
+.pitem .rkval{flex:none;padding-left:6px;font:800 15px/1 var(--kai);color:#8a2f22}
+/* 榜单三段（搭档 / 赚洋 / 分店） */
+.rktabs{display:flex;gap:8px;margin:2px 0 10px}
+.rktabs button{
+  flex:1;height:37px;border-radius:11px;cursor:pointer;
+  border:1px solid #cbb894;background:linear-gradient(180deg,#f8f0dc,#eadfc3);
+  color:#6a5a42;font:800 13px/1 var(--kai);letter-spacing:2px;
+  transition:transform .12s var(--ease),filter .2s;
+}
+.rktabs button:active{transform:scale(.975)}
+.rktabs button.on{
+  background:linear-gradient(180deg,#e8c078,#c99a4a);color:#3a2500;
+  border-color:#b8892f;box-shadow:0 3px 10px -4px #8a5a1a88,inset 0 1px 0 #fff8;
+}
 /* 更多菜单 */
 .menuList{display:grid;gap:8px}
 .menuRow{display:flex;align-items:center;gap:11px;padding:13px 14px;border-radius:14px;
@@ -328,10 +342,10 @@ textarea{
   color:#ffe6a0;font:11.5px/1.4 var(--kai);text-decoration:underline;border:1px solid #ffffff2e;border-radius:18px}
 
 </style>
-<link rel="stylesheet" href="pack.css?v=30">
-<link rel="stylesheet" href="park.css?v=30">
-<link rel="stylesheet" href="skin.css?v=30">
-<link rel="stylesheet" href="motion.css?v=30">
+<link rel="stylesheet" href="pack.css?v=31">
+<link rel="stylesheet" href="park.css?v=31">
+<link rel="stylesheet" href="skin.css?v=31">
+<link rel="stylesheet" href="motion.css?v=31">
 <style>
 /* ===== 覆盖层：必须写在两张旧站样式表之后，否则同权重的规则会被旧站盖回去 ===== */
 /* 半卡缺口：一块明显被撕走的暗区（左右撕也露出来，skin.css 原本把它藏了） */
@@ -664,19 +678,19 @@ textarea{
 <div class="flash" id="flash"></div>
 <div class="guide" id="guide"><div class="guideBox" id="guideBox"></div></div>
 <div class="toast" id="toast"></div>
-<script src="cloud-config.js?v=30"></script>
-<script src="auth-callback.js?v=30"></script>
-<script src="photos.js?v=30"></script>
-<script src="cards.js?v=30"></script>
-<script src="cloud.js?v=30"></script>
-<script src="app.js?v=30"></script>
-<script src="park-data.js?v=30"></script>
-<script src="talk-data.js?v=30"></script>
-<script src="talk-more.js?v=30"></script>
-<script src="gossip-data.js?v=30"></script>
-<script src="talk.js?v=30"></script>
-<script src="park-fix.js?v=30"></script>
-<script src="park.js?v=30"></script>
-<script src="motion.js?v=30"></script>
+<script src="cloud-config.js?v=31"></script>
+<script src="auth-callback.js?v=31"></script>
+<script src="photos.js?v=31"></script>
+<script src="cards.js?v=31"></script>
+<script src="cloud.js?v=31"></script>
+<script src="app.js?v=31"></script>
+<script src="park-data.js?v=31"></script>
+<script src="talk-data.js?v=31"></script>
+<script src="talk-more.js?v=31"></script>
+<script src="gossip-data.js?v=31"></script>
+<script src="talk.js?v=31"></script>
+<script src="park-fix.js?v=31"></script>
+<script src="park.js?v=31"></script>
+<script src="motion.js?v=31"></script>
 </body>
 </html>

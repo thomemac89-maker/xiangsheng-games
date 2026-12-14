@@ -308,7 +308,8 @@ var DANG_CLOUD = (function () {
       p_net: Math.round(+s.net || 0), p_nights: Math.round(+s.nights || 0),
       p_total: Math.round(+s.total || 0),
       p_name: String(s.name || '').slice(0, 16),
-      p_pair: String(s.pair || '').slice(0, 24)
+      p_pair: String(s.pair || '').slice(0, 24),
+      p_lands: Math.round(+s.lands || 1)
     }).then(function (d) { return d || { ok: false }; })
       .catch(function () { return { ok: false, code: 'off' }; });
   }
@@ -323,6 +324,15 @@ var DANG_CLOUD = (function () {
     if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
     return rpc('xs_dp_park_board_v1', { p_limit: limit || 30, p_uid: uid })
       .then(function (d) { return d || { ok: false }; })
+      .catch(function () { return { ok: false, code: 'off' }; });
+  }
+  /* 榜单页用这个：kind = money 按累计净利 / land 按地块数 */
+  function parkBoard2(kind, limit) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_park_board_v2', {
+      p_kind: kind === 'land' ? 'land' : 'money',
+      p_limit: limit || 50, p_uid: uid
+    }).then(function (d) { return d || { ok: false }; })
       .catch(function () { return { ok: false, code: 'off' }; });
   }
   /* 谁家的人：全服唯一，别人只能撬 */
@@ -443,7 +453,7 @@ var DANG_CLOUD = (function () {
     sync: sync, saveCloud: saveCloud, loadCloud: loadCloud,
     legend: legend, legendGet: legendGet,
     apply: apply, applyMine: applyMine, pairs: pairs,
-    parkPut: parkPut, parkStreet: parkStreet, parkBoard: parkBoard,
+    parkPut: parkPut, parkStreet: parkStreet, parkBoard: parkBoard, parkBoard2: parkBoard2,
     parkHolds: parkHolds, parkHire: parkHire, parkPoach: parkPoach, parkNews: parkNews,
     parkLandPage: parkLandPage, parkLandPut: parkLandPut, parkLandPull: parkLandPull,
     parkLandOffer: parkLandOffer, parkLandTake: parkLandTake, parkLandDeny: parkLandDeny,

@@ -128,7 +128,7 @@
 
   /* ---------- 找 人 ---------- */
   /* 班子一长，翻名字就翻不动了。统一一套：搜名字、搜团体、搜他搭过的人 */
-  var SX = { troupe: '', pick: '', market: '', board: '', train: '' };
+  var SX = { troupe: '', pick: '', market: '', train: '' };
   function hitQ(q, n) {
     if (!q) return true;
     var d = D[n] || {}, ps = d.p || [], i;
@@ -587,6 +587,7 @@
     autoLineup();
     toast('「' + nm + '」开张了');
     render();
+    pushStreet(null);
   }
   function sellLand(i) {
     if (!S.spots || S.spots.length <= 1) { toast('只剩这一块地了，卖了就没地方开锣'); return; }
@@ -606,6 +607,7 @@
     useSpot(target);
     toast('卖了 ' + num(back) + ' 洋');
     render();
+    pushStreet(null);
   }
 
   /* ---------- 地市：同行之间收地、议价 ----------
@@ -645,6 +647,7 @@
       paid: Math.max(0, Math.round(paid || (sp && sp.paid) || 0))
     });
     persist(); render();
+    pushStreet(null);
   }
   function pullLand(cb) {
     var C = window.DANG_CLOUD;
@@ -701,6 +704,8 @@
       S.cur = -1;
       useSpot(t);
       toast('「' + nm + '」挂到市上了');
+      render();
+      pushStreet(null);
       pullLand();
     });
   }
@@ -839,7 +844,7 @@
      不够的位子用"虚拟同行"补——虚拟同行的招牌跟着你等比长，
      所以第一个进游戏的人也永远有 7 个对手，不会自己一个人把客全吃了。 */
   var NEI = { lv: -1, sign: -1, at: 0, n: 0, avg: 0, list: [] };
-  var BORD = { n: 0, list: [], me: null, at: 0 };   /* 全服榜 */
+  var BORD = { n: 0, list: [], me: null, at: 0, land: null };   /* 全服榜：赚洋 + 分店 */
   var HOLD = { list: [], at: 0 };                   /* 全服：谁家记着哪个角儿 */
 
   function meUid() { return (window.DANG_CLOUD && window.DANG_CLOUD.uid) || ''; }
@@ -1298,7 +1303,8 @@
       sign: Math.round(tp.sign), lv: tp.level, seats: LEVELS[tp.level].seats,
       occ: Math.round((r || (S.history && S.history[0]) || {}).occ || 0),
       net: Math.round((r || (S.history && S.history[0]) || {}).net || 0),
-      nights: S.nights, total: S.total || 0, pair: who
+      nights: S.nights, total: S.total || 0, pair: who,
+      lands: Math.max(1, (S.spots || []).length)
     }).then(function (d) {
       if (d && d.ok && d.list) {
         setStreet(d.list, tp.level, Math.round(tp.sign), d.n, d.avg);
@@ -1308,10 +1314,19 @@
   }
   function pullBoard() {
     var C = window.DANG_CLOUD;
-    if (!C || !C.parkBoard) return;
-    C.parkBoard(50).then(function (d) {
+    if (!C || !C.parkBoard2) return;
+    C.parkBoard2('money', 50).then(function (d) {
       if (d && d.ok) {
-        BORD = { n: Math.max(0, +d.n || 0), list: d.list || [], me: d.me || null, at: Date.now() };
+        BORD = {
+          n: Math.max(0, +d.n || 0), list: d.list || [], me: d.me || null,
+          at: Date.now(), land: BORD.land
+        };
+        if (root) render();
+      }
+    });
+    C.parkBoard2('land', 50).then(function (d) {
+      if (d && d.ok) {
+        BORD.land = { n: Math.max(0, +d.n || 0), me: d.me || null, at: Date.now() };
         if (root) render();
       }
     });
@@ -1658,6 +1673,8 @@
     if (D[n].s) tags += '<span class="tag g">单活</span>';
     if (D[n].p.length > 1) tags += '<span class="tag">' + D[n].p.length + ' 条线</span>';
     if (tr && sum(tr) > 0) tags += '<span class="tag">练 +' + sum(tr) + '</span>';
+    var fm = fameOf(n);
+    if (fm > 0) tags += '<span class="tag g">名气 ' + fm + '</span>';
     if (isOut(n)) tags += '<span class="tag">今夜在外</span>';
     else if ((S.sus && S.sus[n]) > 0) tags += '<span class="tag">记着一笔</span>';
     var off = !D[n].s && !partnersInHand(n).length;
@@ -1676,89 +1693,30 @@
       + (q ? '<span>练功券 <b>' + q + '</b></span>' : '') + '</div>';
   }
 
-  /* ---------- 街上这几家 ---------- */
-  /* 累计净利是这条街的分数：钱花不完没关系，比谁多就行 */
-  function shortNum(n) {
-    n = Math.round(n || 0);
-    if (Math.abs(n) >= 10000) return (n / 10000).toFixed(n >= 100000 ? 0 : 1) + '万';
-    return num(n);
-  }
-  function stRow(nick, sign, me, extra) {
-    var tag = me ? '<span class="tag me">我</span>'
-      : extra && extra.real ? '<span class="tag">邻</span>' : '';
-    var tot = me ? (S.total || 0) : (extra ? extra.total : 0);
-    return '<div class="p2-st-row' + (me ? ' me' : '') + '">'
-      + '<div class="nm">' + esc(nick) + tag + '</div>'
-      + '<div class="sg">' + num(sign) + '</div>'
-      + '<div class="oc">' + (tot ? shortNum(tot) : '—') + '</div>'
-      + '</div>';
-  }
-  /* ---------- 江湖榜 ---------- */
-  /* 戏单页顶上那一条：一眼看到自己排第几 */
+  /* ---------- 榜：只在「榜单」页看（搭档 / 赚洋 / 分店） ---------- */
+  /* 园子里只留一行"你第几"，点一下跳过去 */
   function rankBar() {
     var me = BORD.me, rk = me && me.rank ? me.rank : 0, n = BORD.n || 0;
+    var lm = BORD.land && BORD.land.me, lrk = lm && lm.rank ? lm.rank : 0;
     /* 没连上就别占一条：这一条本来就只是「我第几」 */
     if (!n && !rk) return '';
     return '<button class="p2-rank" id="p2Rank">'
       + '<span>江 湖 榜</span>'
-      + '<b>' + (rk ? '第 ' + rk + ' 名' : '还没上') + '</b>'
-      + '<i>全服 ' + n + ' 家 · 按累计净利</i>'
+      + '<b>' + (rk ? '赚洋 第 ' + rk : '还没上') + (lrk ? ' · 分店 第 ' + lrk : '') + '</b>'
+      + '<i>全服 ' + n + ' 家 · 去榜单看</i>'
       + '</button>';
   }
-  function bdRow(rk, name, nick, total, me) {
-    return '<div class="p2-bd-row' + (me ? ' me' : '') + '">'
-      + '<span class="rk">' + rk + '</span>'
-      + '<div class="nm"><b>' + esc(name) + '</b>' + (nick ? '<i>' + esc(nick) + '</i>' : '') + '</div>'
-      + '<span class="tt">' + shortNum(total) + '</span>'
-      + '</div>';
-  }
-  function boardListHTML() {
-    var q = SX.board;
-    var myUid = (window.DANG_CLOUD && window.DANG_CLOUD.uid) || '';
-    var h = '', shown = {}, n = 0;
-    BORD.list.forEach(function (x) {
-      var nm = x.name || x.nick || '无名园';
-      if (q && String(nm).indexOf(q) < 0 && String(x.nick || '').indexOf(q) < 0) return;
-      shown[x.uid] = 1; n++;
-      h += bdRow(x.rank, nm, x.nick || '', x.total, x.uid === myUid);
-    });
-    var me = BORD.me;
-    if (me && !shown[me.uid] && (!q || String(me.name || me.nick || '').indexOf(q) >= 0)) {
-      if (h) h += '<div class="p2-bd-gap">⋯</div>';
-      h += bdRow(me.rank, me.name || me.nick || '我的园子', me.nick || '', me.total, true);
-    }
-    if (q) {
-      return '<div class="p2-sqh">搜「<b>' + esc(q) + '</b>」：榜上 <b>' + n + '</b> 家对上</div>'
-        + (h || '<div class="p2-notice">榜上没这个园子。搜的是前五十与你自己。</div>');
-    }
-    return '<div class="p2-bd-hd"><span>名次</span><span>园 子</span><span>累 计</span></div>' + h;
-  }
-
-  function paintBoardList() {
-    var b = el('p2BdList');
-    if (b) b.innerHTML = boardListHTML();
-  }
-
-  function showBoard() {
-    var h = '<div class="p2-sh-hd"><b>江 湖 榜</b><button class="p2-sh-x" data-pclose="1">撤</button></div>'
-      + '<div class="p2-sh-bd">';
-    if (!BORD.n) {
-      h += '<div class="p2-notice">还没连上云端，榜单没拉到。</div>'
-        + '<button class="p2-go" id="p2BoardRe" style="margin-top:12px">重 新 拉 一 次</button>';
-    } else {
-      h += sBox('p2Q_board', SX.board, '搜园名 / 昵称')
-        + '<div id="p2BdList">' + boardListHTML() + '</div>'
-        + '<div class="p2-notice">按累计净利排，全服 <b>' + BORD.n + '</b> 家；'
-        + '三十天没开锣的掉榜。改园名点顶上的名字。</div>';
-    }
-    sheet(h + '</div>');
+  /* 榜在「榜单」页：园子里只给一条跳过去的路，不再另开一份名单 */
+  function goBoard(kind) {
+    if (window.__goRank) { window.__goRank(kind || 'money'); return; }
+    toast('榜单页没打开，退出去再进一次');
   }
 
   /* ---------- 改名 ---------- */
   function showRename() {
     var h = '<div class="p2-sh-hd"><b>给 园 子 起 个 名</b><button class="p2-sh-x" data-pclose="1">撤</button></div>'
       + '<div class="p2-sh-bd">'
-      + '<div class="p2-notice">这名字挂在江湖榜上，全服都看得见。最多 ' + NAME_MAX + ' 个字。</div>'
+      + '<div class="p2-notice">这名字挂在榜单上，全服都看得见。最多 ' + NAME_MAX + ' 个字。</div>'
       + '<div class="p2-ren"><input id="p2NameIn" maxlength="' + NAME_MAX + '" value="'
       + esc(S.name) + '" placeholder="园子名"></div>'
       + '<div class="p2-nset">';
@@ -1781,34 +1739,30 @@
     pullBoard();
   }
 
-  /* 园子页底部：全服江湖榜（前八 + 我），不是只列隔壁几家 */
+  /* 园子页底部：你两本账的名次 + 去榜单的路 */
   function vStreet() {
     var sp = streetPot(), mine = crowd();
     var me = BORD.me, rk = me && me.rank ? me.rank : 0;
-    var myUid = (window.DANG_CLOUD && window.DANG_CLOUD.uid) || '';
+    var lm = BORD.land && BORD.land.me, lrk = lm && lm.rank ? lm.rank : 0;
 
     var h = '<div class="p2-cap" style="margin-top:16px"><h4>江 湖 榜</h4>'
-      + '<span>' + (BORD.n ? '全服 ' + BORD.n + ' 家' : '未连上') + (rk ? ' · 你第 ' + rk : '') + '</span></div>';
+      + '<span>' + (BORD.n ? '全服 ' + BORD.n + ' 家' : '未连上') + '</span></div>';
 
     if (!BORD.n) {
-      h += '<div class="p2-notice">榜单要联网才看得到。你今夜这条街约来 <b>' + Math.round(sp.pot)
+      h += '<div class="p2-notice">榜要联网才看得到。你今夜这条街约来 <b>' + Math.round(sp.pot)
         + '</b> 位，分到 <b>' + Math.round(mine.got) + '</b> 位。</div>';
       return h;
     }
 
-    var shown = {};
-    h += '<div class="p2-st"><div class="p2-st-hd"><span>招 牌</span><span>累 计</span></div>';
-    BORD.list.slice(0, 8).forEach(function (x) {
-      shown[x.uid] = 1;
-      h += stRow(x.name || x.nick || '同行', Math.round(x.sign), x.uid === myUid, x);
-    });
-    if (me && !shown[me.uid]) {
-      h += '<div class="p2-st-gap">⋯</div>';
-      h += stRow(me.name || me.nick || S.name, Math.round(me.sign), true, { total: me.total });
-    }
-    h += '</div>';
-    h += '<button class="p2-rank wide" id="p2Rank"><span>江 湖 榜</span>'
-      + '<b>看 全 部 ' + BORD.n + ' 家</b><i>点一下展开</i></button>';
+    /* 榜都搬到「榜单」页了：赚洋、分店、搭档三本账在那一边，这里只报你的名次 */
+    h += '<div class="p2-bk" style="margin-top:2px">'
+      + '<div class="p2-row"><span class="d">赚 洋</span><span class="v">'
+      + (rk ? '第 <b>' + rk + '</b> 名' : '还没上') + '</span></div>'
+      + '<div class="p2-row"><span class="d">分 店</span><span class="v">'
+      + (lrk ? '第 <b>' + lrk + '</b> 名 · ' + ((lm.lands | 0) || 1) + ' 块地' : '还没上') + '</span></div>'
+      + '</div>';
+    h += '<button class="p2-rank wide" id="p2Rank2" data-goboard="money"><span>榜 单</span>'
+      + '<b>赚 洋 · 分 店 · 搭 档</b><i>点一下看全服</i></button>';
     h += '<div class="p2-notice">今夜这条街约来 <b>' + Math.round(sp.pot) + '</b> 位，你分到 <b>'
       + Math.round(mine.got) + '</b> 位。全服同字号 <b>' + (sp.n || 1) + '</b> 家，'
       + '真正跟你抢客的是招牌最接近的十来家——榜是全服的，客是分街的。</div>';
@@ -2195,23 +2149,6 @@
     }
     h += '</div>';
 
-    h += '<div class="p2-cap"><h4>园 子 里 的 设 施</h4><span>花钱的地方都在这</span></div>';
-    FAC.forEach(function (f) {
-      var l = S.up[f.k] || 0, mx = f.cost.length;
-      var maxed = l >= mx;
-      var price = maxed ? 0 : f.cost[l];
-      h += '<div class="p2-up' + (maxed ? ' max' : '') + '">'
-        + '<div><h5>' + f.n + '<i>' + f.sub + '</i></h5>'
-        + '<div class="p2-lvl">';
-      for (var i = 0; i < mx; i++) h += '<i class="' + (i < l ? 'on' : '') + '"></i>';
-      h += '</div></div>'
-        + (maxed ? '<span class="p2-buy" style="border:0;background:none;color:#6d5f4e">满级</span>'
-          : '<button class="p2-buy" data-fac="' + f.k + '"' + (S.cash >= price ? '' : ' disabled') + '>'
-          + num(price) + ' 洋</button>')
-        + '<p class="tip">' + f.tip + '</p>'
-        + '<p class="now">' + f.now(l) + (maxed ? '' : '<span> → ' + f.nxt(l) + '</span>') + '</p>'
-        + '</div>';
-    });
     h += '<div class="p2-cap" style="margin-top:18px"><h4>地 盘</h4><span>'
       + (S.spots || []).length + ' 块地 · 每天每块都要开锣</span></div>';
     h += '<div class="p2-notice">一块地一套班子、一份水牌。开了新地，<b>每天每块地都得开锣</b>，'
@@ -2225,7 +2162,7 @@
         + (i === S.cur ? '<i>正在这</i>' : '') + '</div>'
         + '<div class="s">' + LEVELS[clamp(sp.level | 0, 0, 4)].n + ' · 招牌 ' + Math.round(sp.sign || 0)
         + ' · ' + LEVELS[clamp(sp.level | 0, 0, 4)].seats + ' 座 · '
-        + (sp.done === dayKey() ? '今夜已开锣' : '今夜未开锣') + '</div></div>'
+        + (sp.done === dayKey() ? '已开锣' : '未开锣') + '</div></div>'
         + '<div class="a">'
         + (i === S.cur ? '' : '<button data-land="' + i + '">切 过 去</button>')
         + ((S.spots.length > 1)
@@ -2243,6 +2180,23 @@
         + ' 对、' + room.ppl + ' 人，先去集卡。')
       + '</p>';
 
+    h += '<div class="p2-cap" style="margin-top:18px"><h4>园 子 里 的 设 施</h4><span>花钱的地方都在这</span></div>';
+    FAC.forEach(function (f) {
+      var l = S.up[f.k] || 0, mx = f.cost.length;
+      var maxed = l >= mx;
+      var price = maxed ? 0 : f.cost[l];
+      h += '<div class="p2-up' + (maxed ? ' max' : '') + '">'
+        + '<div><h5>' + f.n + '<i>' + f.sub + '</i></h5>'
+        + '<div class="p2-lvl">';
+      for (var i = 0; i < mx; i++) h += '<i class="' + (i < l ? 'on' : '') + '"></i>';
+      h += '</div></div>'
+        + (maxed ? '<span class="p2-buy" style="border:0;background:none;color:#6d5f4e">满级</span>'
+          : '<button class="p2-buy" data-fac="' + f.k + '"' + (S.cash >= price ? '' : ' disabled') + '>'
+          + num(price) + ' 洋</button>')
+        + '<p class="tip">' + f.tip + '</p>'
+        + '<p class="now">' + f.now(l) + (maxed ? '' : '<span> → ' + f.nxt(l) + '</span>') + '</p>'
+        + '</div>';
+    });
     h += vStreet();
     return h;
   }
@@ -3513,7 +3467,7 @@
   function showHelp() {
     sheet('<div class="p2-sh-hd"><b>' + esc(S.name) + ' 怎么玩</b><button class="p2-sh-x" data-pclose="1">撤</button></div>'
       + '<div class="p2-sh-bd">'
-      + '<div class="p2-ban"><b>你是穴头</b>，管一个园子，园名自己起。全服同字号的园子都在<b>江湖榜</b>上，'
+      + '<div class="p2-ban"><b>你是穴头</b>，管一个园子，园名自己起。全服同字号的园子都在<b>榜单</b>上（赚洋、分店两本），'
       + '按累计净利排；戏单页最上面那条就是你的名次，点开看前五十。'
       + '真正跟你抢客的是<b>招牌最接近的十来家</b>——榜是全服的，客是分街的。</div>'
       + '<div class="p2-rule"><b>一、班子只认真搭档</b>能上台的一对，必须是真搭过的一对。'
@@ -3550,7 +3504,7 @@
       + '说什么看他当下的处境：今晚上台、闲着、被支到外头、听腻了、刚练过、没搭档、账上紧，各说各的。'
       + '你可以<b>再 说 一 句</b>，也可以捧他、损他、问正事。'
       + '连着捧他会飘，连着损他会恼，他都记着。偶尔他还会讲一整段旧事。</div>'
-      + '<div class="p2-rule"><b>十四、找不到人就搜</b>班子页、选人、人市、江湖榜上面都有一格搜索。'
+      + '<div class="p2-rule"><b>十四、找不到人就搜</b>班子页、选人、人市上面都有一格搜索。'
       + '打一个字就能筛：<b>名字 / 团体 / 他搭过的人</b>都认。'
       + '班子页搜索旁边那个<b>「练功」</b>把全班子摆成一排，谁还差几点、券够不够，点一下就练——不用再翻名单找人了。'
       + '人市搜的是<b>整条街</b>，不限于摆出来的那六个。</div>'
@@ -3600,7 +3554,7 @@
     { t: '攒底最值钱', d: '攒底一个人占三分之一权重，他弱整场就弱；倒二要是比他强，他上台接不住。', sel: '#p2Plates .p2-plate.key' },
     { t: '开锣前分座位', d: '点「开锣」，先分池子 / 雅座 / 单间，想赌再押一把攒底。座位押错真会亏。', sel: '#p2Foot' },
     { t: '攒招牌，挂匾升字号', d: '招牌到了再花匾银挂匾，座位就涨。门脸、茶房、后台、科班都在园子页里。', sel: '#p2Nav' },
-    { t: '榜是全服的', d: '戏单页最上面那条是江湖榜，全服同字号按累计净利排。点顶上的园名能改名，名字会挂到榜上。', sel: '#p2Rank' }
+    { t: '榜都在榜单页', d: '戏单页最上面那条只写你排第几，点一下就跳到榜单：搭档、赚洋、分店三个榜都在这儿。点顶上的园名能改名，名字会挂到榜上。', sel: '#p2Rank' }
   ];
   function clearLit() {
     var all = document.querySelectorAll('.p2-lit');
@@ -3644,7 +3598,6 @@
     if (t.id === 'p2Q_troupe') { SX.troupe = v; paintTroupeLists(); }
     else if (t.id === 'p2Q_pick') { SX.pick = v; paintPickList(); }
     else if (t.id === 'p2Q_market') { SX.market = v; paintMarketList(); }
-    else if (t.id === 'p2Q_board') { SX.board = v; paintBoardList(); }
     else if (t.id === 'p2Q_train') { SX.train = v; paintTrainList(); }
   });
 
@@ -3668,9 +3621,10 @@
     if (t.id === 'p2Gagain') { rollGossip(); return; }
     if (t.id === 'p2Help') { showHelp(); return; }
     if (t.closest('#p2Name')) { showRename(); return; }
-    if (t.closest('#p2Rank')) { showBoard(); return; }
+    var gb = t.closest('[data-goboard]');
+    if (gb) { goBoard(gb.dataset.goboard); return; }
+    if (t.closest('#p2Rank')) { goBoard('money'); return; }
     if (t.id === 'p2NameOk') { saveName(); return; }
-    if (t.id === 'p2BoardRe') { pullBoard(); showBoard(); return; }
     var nmb = t.closest('[data-nm]');
     if (nmb) { var nin = el('p2NameIn'); if (nin) nin.value = nmb.dataset.nm; return; }
     if (t.id === 'p2Auto') { autoLineup(); return; }
@@ -3718,7 +3672,6 @@
       if (sid === 'p2Q_troupe') { SX.troupe = ''; paintTroupeLists(); }
       else if (sid === 'p2Q_pick') { SX.pick = ''; paintPickList(); }
       else if (sid === 'p2Q_market') { SX.market = ''; paintMarketList(); }
-      else if (sid === 'p2Q_board') { SX.board = ''; paintBoardList(); }
       else if (sid === 'p2Q_train') { SX.train = ''; paintTrainList(); }
       var sb = scl.classList;
       if (sb && sb.contains('p2-sx')) sb.add('hide');
@@ -3872,6 +3825,8 @@
     bet: betChance, range: rangeOf, act: act, TH: TH, TIER: TIERNAME,
     mil: showMilestone,
     ride: doRide, rideQuote: rideQuote, rideRisk: rideRisk,
-    holds: function () { return HOLD.list; }
+    holds: function () { return HOLD.list; },
+    board: function () { pullBoard(); return BORD; },
+    lands: function () { return (S.spots || []).length; }
   };
 })();

@@ -1665,13 +1665,13 @@
 .p2-lnd .t { font: 800 13px/1.2 var(--kai, serif); color: #3a2a16; }
 .p2-lnd .t i { font-style: normal; margin-left: 6px; font: 400 9px/1 var(--song, serif); color: #9e2b20; }
 .p2-lnd .s { margin-top: 3px; font: 400 10px/1.4 var(--song, serif); color: #8a7a62; }
-.p2-lnd .a { display: flex; gap: 5px; flex: none; }
+.p2-lnd .a { display: flex; gap: 5px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
 .p2-lnd .a button {
   height: 26px; padding: 0 9px;
   border-radius: 8px; border: 1px solid #d6c6a2;
   background: #f7f1e1; color: #6b5c46;
   font: 700 10.5px/1 var(--kai, serif);
-  cursor: pointer;
+  white-space: nowrap; cursor: pointer;
 }
 .p2-lnd .a button.sell { color: #2f7a5e; border-color: #bfd8cb; }
 

@@ -12,7 +12,7 @@
 */
 (function () {
   'use strict';
-  window.__APP_VER = '30';
+  window.__APP_VER = '31';
   var $ = function (s) { return document.querySelector(s); };
   var main = $('#main');
   var LS = 'DANG_HJ_V3';
@@ -266,6 +266,13 @@
     }
   }
   window.__close = closeSheet;
+  /* 园子里那些「看榜」都往这走：跳到榜单页并定到那一段 */
+  window.__goRank = function (kind) {
+    RANK_KIND = kind === 'land' ? 'land' : kind === 'pair' ? 'pair' : 'money';
+    view.tab = 'rank';
+    render();
+    try { window.scrollTo(0, 0); } catch (e) { }
+  };
   $('#mask').addEventListener('click', function (e) { if (e.target.id === 'mask') closeSheet(); });
 
   function copyText(t) {
@@ -1484,19 +1491,53 @@
       + '<button class="btn" onclick="__close()">收好</button>');
   }
 
-  /* ---------- 榜单 ---------- */
+  /* ---------- 榜单 ----------
+     三个榜并在一页：搭档（卡）/ 赚洋（园子累计净利）/ 分店（手上几块地）。
+     后两个读的是园子那本全服榜，园子里不再另开一份。 */
+  var RANK_KIND = 'pair';
+  var RK_TAB = [['pair', '搭 档'], ['money', '赚 洋'], ['land', '分 店']];
+  var RK_HINT = {
+    pair: '只比一样：<b>手里有几张搭档整卡</b>。普通卡再多也不上榜，整卡只能靠换——自己开不出两张。'
+      + '交换码互换的整卡进图鉴、不进榜；台阶上只列前 50 名，<b>你自己的名次固定挂在下面</b>。',
+    money: '园子里开锣攒下的<b>累计净利</b>，不是某一夜的高低。三十天没开锣的掉榜；'
+      + '开了分号也只按字号最好的那一处算。',
+    land: '手上有<b>几块地</b>。一块地一套班子、一份水牌，开了就得每天开锣；'
+      + '卖回系统只值三成，同行之间能挂牌议价。'
+  };
+  var RK_TITLE = { pair: '搭档榜', money: '赚洋榜', land: '分店榜' };
+  function rkSum(n) {
+    n = Math.round(+n || 0);
+    if (Math.abs(n) >= 10000) return (n / 10000).toFixed(Math.abs(n) >= 100000 ? 0 : 1) + ' 万';
+    return String(n);
+  }
   function renderRank() {
-    var h = '<p class="hint">只比一样：<b>手里有几张搭档整卡</b>。普通卡再多也不上榜，'
-      + '整卡只能靠换——自己开不出两张。交换码互换的整卡进图鉴、不进榜；'
-      + '台阶上只列前 50 名，<b>你自己的名次固定挂在下面</b>。</p>';
-    h += '<div class="sec"><h2>搭档榜</h2><span id="rankTip">—</span></div>'
+    var h = '<div class="rktabs" id="rkTabs">';
+    RK_TAB.forEach(function (k) {
+      h += '<button data-rk="' + k[0] + '"' + (RANK_KIND === k[0] ? ' class="on"' : '') + '>'
+        + k[1] + '</button>';
+    });
+    h += '</div>'
+      + '<p class="hint" id="rkHint">' + RK_HINT[RANK_KIND] + '</p>'
+      + '<div class="sec"><h2 id="rkTitle">' + RK_TITLE[RANK_KIND] + '</h2><span id="rankTip">—</span></div>'
       + '<div class="plist" id="rankList"><div class="empty">读取中…</div></div>';
     main.innerHTML = h;
+    document.querySelectorAll('#rkTabs button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (RANK_KIND === b.dataset.rk) return;
+        RANK_KIND = b.dataset.rk;
+        render();
+      });
+    });
     if (!DANG_CLOUD.isOn()) {
-      $('#rankList').innerHTML = '<div class="empty">云端没连上<br>榜单要连上才看得到</div>';
+      $('#rankList').innerHTML = '<div class="empty">云端没连上<br>榜要连上才看得到</div>';
       $('#rankTip').textContent = '离线';
       return;
     }
+    if (RANK_KIND === 'pair') loadPairRank(); else loadParkRank(RANK_KIND);
+  }
+
+  /* 搭档榜：一人几张搭档整卡 */
+  function loadPairRank() {
     DANG_CLOUD.rank().then(function (r) {
       if (!r || !r.ok) { $('#rankList').innerHTML = '<div class="empty">读不到榜单</div>'; return; }
       var arr = r.list || [];
@@ -1527,6 +1568,62 @@
         rows += '<div class="pitem me"><div class="rk">—</div>'
           + '<div class="pf"><b>' + esc(DANG_CLOUD.nick || '你') + '（你）</b>'
           + '<span>还没上榜 · 去换卡台成交一对就有名次</span></div></div>';
+      }
+      $('#rankList').innerHTML = rows;
+    });
+  }
+
+  /* 赚洋榜 / 分店榜：园子的全服榜 */
+  function loadParkRank(kind) {
+    var C = DANG_CLOUD;
+    if (!C.parkBoard2) { $('#rankList').innerHTML = '<div class="empty">这个版本读不到园子榜</div>'; return; }
+    C.parkBoard2(kind, 50).then(function (r) {
+      if (!r || !r.ok) { $('#rankList').innerHTML = '<div class="empty">读不到榜单</div>'; return; }
+      var arr = r.list || [], me = r.me || null;
+      var myUid = DANG_CLOUD.uid || '';
+      var myRk = me && me.rank ? me.rank : 0;
+      var land = kind === 'land';
+      var val = function (x) {
+        return land ? ((x.lands | 0) > 0 ? (x.lands | 0) : 1) : (+x.total || 0);
+      };
+      var sub = function (x) {
+        return (x.nick ? esc(x.nick) + ' · ' : '') + '招牌 ' + rkSum(x.sign || 0);
+      };
+      var tail = function (x) { return land ? val(x) + ' 块' : rkSum(x.total) + ' 洋'; };
+      $('#rankTip').textContent = (r.n || arr.length) + ' 家园子'
+        + (myRk ? ' · 你第 ' + myRk : '');
+      if (!arr.length) {
+        $('#rankList').innerHTML = '<div class="empty">榜上还没人<br>开过一夜锣就有名次</div>';
+        return;
+      }
+      var row = function (no, x, mine, extra) {
+        var cls = no <= 3 ? ['g', 's', 'b'][no - 1] : '';
+        return '<div class="pitem' + (mine ? ' me' : '') + '">'
+          + '<div class="rk ' + cls + '">' + (no || '—') + '</div>'
+          + '<div class="pf"><b>' + esc(x.name || x.nick || '无名园')
+          + (mine ? '（你）' : '') + '</b><span>' + sub(x) + (extra || '') + '</span></div>'
+          + '<div class="rkval">' + tail(x) + '</div>'
+          + '</div>';
+      };
+      var rows = arr.map(function (x, i) {
+        var no = x.rank || (i + 1);
+        var mine = myUid ? x.uid === myUid : (!!myRk && no === myRk);
+        return row(no, x, mine);
+      }).join('');
+      /* 自己不在前 50：单补一行，不然翻不到自己 */
+      var inTop = arr.some(function (x, i) {
+        return myUid ? x.uid === myUid : (!!myRk && (x.rank || (i + 1)) === myRk);
+      });
+      if (me && !inTop) {
+        rows += row(myRk || 0, {
+          name: me.name || DANG_CLOUD.nick || '我的园子', nick: me.nick || '',
+          sign: me.sign, total: me.total, lands: me.lands
+        }, true, ' · 在前 50 名之外');
+      }
+      if (!myRk) {
+        rows += '<div class="pitem me"><div class="rk">—</div>'
+          + '<div class="pf"><b>' + esc(DANG_CLOUD.nick || '你') + '（你）</b>'
+          + '<span>还没上榜 · 进园子开一夜锣就有名次</span></div></div>';
       }
       $('#rankList').innerHTML = rows;
     });
@@ -1769,7 +1866,9 @@
       + '高峰与栾云平是一张，与裘英俊又是一张；马三立既配赵佩茹，也配王凤山，各自独立算。</p>'
       + '<p><b>六、全服唯一一张。</b>马三立·张庆森，全服只有一张，藏在任意一个包里。'
       + '只有<b>上传过云存档</b>的人才够格抽；抽走之后全服都看得见是谁。</p>'
-      + '<p><b>七、榜。</b>榜上只数搭档整卡，普通卡不算；交换码互换来的整卡进图鉴，不上榜。</p>'
+      + '<p><b>七、榜。</b>榜在页签「榜单」里，三个口：<b>搭档</b>只数搭档整卡，普通卡不算，'
+      + '交换码互换来的整卡进图鉴、不上榜；<b>赚洋</b>比园子攒下的累计净利；'
+      + '<b>分店</b>比手上有几块地。都只列前 50 名，你自己的名次固定挂在下面。</p>'
       + '<p><b>八、可以自己申请搭档。</b>更多 → 申请一对搭档，填两边的名字、简介、传两张照片，'
       + '过了审查就会进卡池，大家都能开到。</p>'
       + '<p><b>九、可以拉黑。</b>换卡台上每单右边有「拉黑」。拉黑之后，你不再看到他的单，'
@@ -2211,39 +2310,24 @@
   setTimeout(payMaybe, 3 * 60 * 1000);
 
   /* ---------- 公告 ---------- */
-  var ANN_KEY = 'ann-v30';
+  var ANN_KEY = 'ann-v31';
   function showAnn(manual) {
     var m = $('#mask');
     var allCu = ACHS.reduce(function (s, a) { return s + a.cu; }, 0);
     m.innerHTML = '<div class="dlg ann">'
       + '<button class="x" onclick="__close()">×</button>'
-      + '<h3>园 子 又 长 了</h3>'
-      + '<div class="sub">2026-12-14 · v30</div>'
+      + '<h3>榜 单 归 到 一 处</h3>'
+      + '<div class="sub">2026-12-15 · v31</div>'
       + '<div class="annBody">'
-      + '<p><b>一、结算改成一场一场揭。</b>开锣之后，五块水牌一块一块亮：先滑出一道尺子，'
-      + '量到哪一格就停在哪一格，评级跟着落下来；五场量完才落整场、才落钱。'
-      + '嫌慢可以点右上角<b>跳过</b>。</p>'
-      + '<p><b>二、能排群口了。</b>选人那块上面多了「一对 / 群口」两个口子。'
-      + '群口是三个人一台——一对搭档加一个人，或者三个都能单口的人。'
-      + '它比一对旺，可它占三个人，也腻得比一对快。</p>'
-      + '<p><b>三、偶尔会「越了」。</b>五段连着使，后头某一场跟前头的段子撞了同一路数——'
-      + '也许是垫话，也许是包袱，也许是整块活的路子重了。'
-      + '越了的那一场怎么使都是白使，扣发挥，结算里会点名「第几场跟第几场撞了垫话」。'
-      + '把两对调个位，或者换一段路数，就绕开了。</p>'
-      + '<p><b>四、能开分店了，也有了地市。</b>园子页最底下是<b>地盘</b>：一块地一套班子、一份水牌，'
-      + '第一块新地 1 万、往后每块 2 万。开了几块地，<b>每天每块都要开锣</b>，都开过才翻夜；'
-      + '一个人一夜只能在一处上台。新开的<b>地市</b>页上，同行之间能收地：'
-      + '把自己的地挂出去、写个底价，买家按价买或者还个价；他应了价，你回来付钱，地就带着'
-      + '字号、座位、设施过去，班子自己配。地一挂出去就交出去了，不能再开锣。</p>'
-      + '<p><b>五、人能捧了。</b>点开一个人，能把他送上电台、短视频、电视台，一级一级往上捧，'
-      + '最多六级。名气抬发挥，也抬身价——别人撬他，得按新价出 1.5 倍；真被撬走，名气跟着人走。'
-      + '人市里行尾直接写着<b>「撬」</b>，点开是撬价明细，看清了再按<b>「撬过来」</b>。</p>'
-      + '<p><b>六、后台闲话只认同台。</b>没在一个台上站过的人，说不了人家的闲话。'
-      + '带人上几场，嘴就开了；人越多，闲话越厚。</p>'
-      + '<p><b>七、补了五对搭档。</b>马军·盛伟（这两人明明是一对，配对表却空着，一直上不了场）、'
-      + '刘春慧·庞军、马腾翔·李小龙、康达夫·李如刚、刘钊·孙超。</p>'
-      + '<p>园子里还是两个钱袋：<b>洋</b>只管园子，兑不成<b>杵</b>。摆知、对台还没开。</p>'
-      + '<p style="color:#8a7a5e"><b>注意：</b>旧进度会补一次地盘与同台记录，收藏、半边、杵不动。</p>'
+      + '<p><b>一、榜都搬到「榜单」页了。</b>上面三个口：<b>搭档</b>是手里几张搭档整卡，'
+      + '<b>赚洋</b>是园子攒下的累计净利，<b>分店</b>是手上有几块地。点哪本看哪本，'
+      + '只列前 50 名，<b>你自己的名次固定挂在下面</b>。</p>'
+      + '<p><b>二、园子里不再单开一份榜。</b>戏单页顶上那一条只写你排第几，点一下就到榜单；'
+      + '园子页最底下也只留你两本账的名次和一个入口——一份数，两处看，不改两遍。</p>'
+      + '<p><b>三、园子页把地盘提到设施前头了。</b>开地、切地、挂牌、卖地一进园子就看见。'
+      + '班子里捧过的人，名字后面挂着他的名气。</p>'
+      + '<p style="color:#8a7a5e"><b>注意：</b>分店数从这一版起才开始记，'
+      + '头一天大家都按 1 块算。</p>'
       + '</div>'
       + '<button class="btn" onclick="__close()">知道了</button>'
       + '</div>';
