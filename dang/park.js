@@ -1,16 +1,21 @@
-/* 拾笑园 · 园子经营（搭档江湖 v14）
-   五场：开场(单人)·头场·腰·倒二·攒底，权重 0.08/0.14/0.20/0.25/0.33
-   五维：活 量 底 稳 火 —— 稳定发挥下限，火定发挥上限（数据见 park-data.js）
-   班子：你收藏里出现过的每个人都能上；同一个人可以跟历史上搭过的任何一位重配（多搭档）
-   两本账：洋（园子流水，只在本园里花）/ 人心（五档，影响发挥与押底命中）
-*/
+/* 拾笑园 · 园子经营 v15
+   ────────────────────────────────────────────────
+   一、班子只认真搭档卡
+     能上台的一对，必须是卡池里真实存在过的搭档（马三立能配张庆森/王凤山/赵佩茹）。
+     你有卡的人越多，能排的戏越多——集卡直接决定你能开什么场。
+   二、四个子页，一页一件事
+     戏单（今晚怎么排）· 班子（我有谁、谁跟谁能搭）· 园子（花钱升级）· 账房（流水）
+   三、升级两条线
+     字号：招牌够了再花钱挂匾，座位跟着涨（40→60→80→120→200）
+     设施：门脸 / 茶房 / 后台 / 科班，各三级，全部真接进数值
+   ──────────────────────────────────────────────── */
 (function () {
   'use strict';
 
   if (!window.PARK_DATA) return;
   var D = window.PARK_DATA;
 
-  /* ---------- 常量（照定稿） ---------- */
+  /* ---------- 常量 ---------- */
   var PRICE = [15, 25, 40];
   var SHARE = [0.72, 0.22, 0.06];
   var PICKV = [0, 3, 8];
@@ -20,26 +25,55 @@
   var TH = [25, 40, 53, 65, 77, 87, 95];
   var WEIGHT = [0.08, 0.14, 0.20, 0.25, 0.33];
   var POSNAME = ['开场', '头场', '腰', '倒二', '攒底'];
+  var POSSUB = ['一个人', '第一对', '第二对', '第三对', '压场'];
   var RENNAME = ['铁了心要走', '有怨气', '还行', '服你', '死心塌地'];
+  var WAGE = 50, START_CASH = 3000, CAP = 24;
+
   var LEVELS = [
-    { n: '摆地', sign: 0, seats: 40 },
-    { n: '搭棚', sign: 200, seats: 60 },
-    { n: '小园子', sign: 600, seats: 80 },
-    { n: '正经园子', sign: 1400, seats: 120 },
-    { n: '老字号', sign: 2600, seats: 200 }
+    { n: '摆地', sign: 0, seats: 40, plaque: 0 },
+    { n: '搭棚', sign: 200, seats: 60, plaque: 1500 },
+    { n: '小园子', sign: 600, seats: 80, plaque: 5000 },
+    { n: '正经园子', sign: 1400, seats: 120, plaque: 15000 },
+    { n: '老字号', sign: 2600, seats: 200, plaque: 40000 }
   ];
-  var WAGE = 50, START_CASH = 3000;
-  /* 场租水电：园子越大越贵，升级不是白给 */
-  function fixedCost() { return Math.round(60 + S.seats * 0.9); }
-  var STREET = [1.1, 0.85, 1.3, 0.95, 1.15, 0.9, 1.05];
 
-  /* 开局班底：六对，都是池子里真有的搭档，评级中等——强的得自己去集 */
-  var STARTER = ['王玥波', '高晓攀', '尤宪超', '金霏', '陈曦', '张九龄', '王九龙',
-    '李寅飞', '叶蓬', '董建春', '李丁', '陈印泉', '侯振鹏'];
+  var FAC = [
+    {
+      k: 'face', n: '门脸', sub: '匾额 · 门前灯',
+      cost: [800, 2000, 5000],
+      now: function (l) { return '客流 +' + (6 * l) + '%　招牌涨 ' + (100 + 0) + '%'; },
+      nxt: function (l) { return '客流 +' + (6 * (l + 1)) + '%'; },
+      tip: '同一条街上八家园子抢人，门脸亮的先被看见。客流权重按比例往上加。'
+    },
+    {
+      k: 'tea', n: '茶房', sub: '茶水 · 小伙计',
+      cost: [800, 2000, 5000],
+      now: function (l) { return '单间开启 ' + (OPENCOST[2] - l) + ' 洋/间'; },
+      nxt: function (l) { return '单间开启 ' + (OPENCOST[2] - l - 1) + ' 洋/间'; },
+      tip: '单间最贵也最挑，每开一间得养一个伙计。茶房好了才敢多留单间——它会改掉最优配比。'
+    },
+    {
+      k: 'back', n: '后台', sub: '火炉 · 扮戏房',
+      cost: [800, 2000, 5000],
+      now: function (l) { return '整场系数 +' + (4 * l) + '%'; },
+      nxt: function (l) { return '整场系数 +' + (4 * (l + 1)) + '%'; },
+      tip: '后台顺，台口就顺：整场发挥按比例往上抬。越到后面场子越大，这 4% 越值钱。'
+    },
+    {
+      k: 'school', n: '科班', sub: '学徒 · 说功',
+      cost: [1200, 3000, 7000],
+      now: function (l) { return l ? '每晚练 ' + l + ' 人' : '不练人'; },
+      nxt: function (l) { return '每晚练 ' + (l + 1) + ' 人'; },
+      tip: '每晚挑一个人补最短的那一项，五维 +1。这是唯一能把庸才磨成角儿的路。'
+    }
+  ];
 
-  var G = { pickSlot: -1, pickFirst: null, bet: null, busy: false, cache: [] };
-  var S = null;          /* 引用存档里的 park 段 */
-  var root = null;
+  /* 开局班子：1 个单口 + 5 对真搭档（高峰手上两条线，一开局就能碰上"换搭档"） */
+  var STARTER = ['王玥波', '高晓攀', '尤宪超', '金霏', '陈曦',
+    '张九龄', '王九龙', '高峰', '栾云平', '裘英俊'];
+
+  var G = { tab: 'bill', slot: -1, first: null, bet: null, busy: false, cache: [] };
+  var S = null, root = null;
 
   /* ---------- 工具 ---------- */
   function el(id) { return document.getElementById(id); }
@@ -52,17 +86,18 @@
   function sgn(n) { return (n < 0 ? '−' : '+') + num(Math.abs(n)); }
   function rnd(a, b) { return a + Math.random() * (b - a); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-  function info(name) { return D[name]; }
+  function sum(v) { return v[0] + v[1] + v[2] + v[3] + v[4]; }
   function levelOf(sign) {
     var lv = 0;
     for (var i = 0; i < LEVELS.length; i++) if (sign >= LEVELS[i].sign) lv = i;
     return lv;
   }
 
-  /* ---------- 班子：收藏里的人都在这 ---------- */
-  function ownedNames() {
+  /* ---------- 班子：收藏 + 开局班底 ---------- */
+  function ownedSet() {
     var out = {}, st = window.__qa && window.__qa.state ? window.__qa.state() : null;
-    if (!st) return out;
+    STARTER.forEach(function (n) { if (D[n]) out[n] = 1; });
+    if (!st || !window.__qa.byId) return out;
     var BY = window.__qa.byId;
     Object.keys(st.fulls || {}).forEach(function (cid) {
       var c = BY(cid); if (!c) return;
@@ -78,40 +113,131 @@
     return out;
   }
 
+  /* 台上的一对：卡池里真有这对搭档才算 */
+  function legal(a, b) {
+    if (!a || !b || a === b) return false;
+    var A = D[a], B = D[b];
+    return !!(A && B && A.p && A.p.indexOf(b) >= 0);
+  }
+  function partnersInHand(n, pool) {
+    var have = ownedSet(), out = [];
+    ((D[n] && D[n].p) || []).forEach(function (p) {
+      if (!have[p] || !D[p]) return;
+      if (pool && pool[p]) return;
+      out.push(p);
+    });
+    return out;
+  }
+
+  var _roster = null;
   function roster() {
-    var have = ownedNames(), list = [];
-    STARTER.forEach(function (n) { if (D[n] && !have[n]) { have[n] = 2; } });
-    Object.keys(have).forEach(function (n) { if (D[n]) list.push(n); });
-    /* 单人活的排前面，方便你填开场 */
+    if (_roster) return _roster;
+    var have = ownedSet(), list = Object.keys(have).filter(function (n) { return !!D[n]; });
     list.sort(function (a, b) {
       var sa = D[a].s ? 1 : 0, sb = D[b].s ? 1 : 0;
       if (sa !== sb) return sb - sa;
-      return sum(D[b].v) - sum(D[a].v);
+      return sum(dims(b)) - sum(dims(a));
     });
+    _roster = list;
     return list;
   }
-  function sum(v) { return v[0] + v[1] + v[2] + v[3] + v[4]; }
+  function bust() { _roster = null; }
+
+  /* 班子里能凑出的所有真搭档对 */
+  function allPairs() {
+    var list = roster(), out = [];
+    for (var i = 0; i < list.length; i++) {
+      for (var j = i + 1; j < list.length; j++) {
+        if (legal(list[i], list[j])) out.push([list[i], list[j]]);
+      }
+    }
+    return out;
+  }
+  function pairScore(a, b) {
+    var A = dims(a), B = dims(b);
+    var dou = A[0] > B[0] ? A : B, peng = A[0] > B[0] ? B : A;
+    var di = Math.round((A[2] + B[2]) / 2), wen = Math.round((A[3] + B[3]) / 2);
+    return (dou[0] + peng[1] + di + wen + dou[4]) + dou[4] * 6;
+  }
+  /* 一键排：挑四对最强的，最强的压攒底，次强的倒二，剩下填头场和腰 */
+  function autoLineup() {
+    var ps = allPairs().map(function (p) {
+      return { a: p[0], b: p[1], sc: pairScore(p[0], p[1]) };
+    }).sort(function (x, y) { return y.sc - x.sc; });
+    var chosen = [], used = {}, i;
+    for (i = 0; i < ps.length && chosen.length < 4; i++) {
+      var q = ps[i];
+      if (used[q.a] || used[q.b]) continue;
+      chosen.push(q); used[q.a] = 1; used[q.b] = 1;
+    }
+    /* 取次强当倒二，但要满足"倒二不盖攒底"：两强之间先排好 */
+    if (chosen.length >= 2 && chosen[1].sc > chosen[0].sc) {
+      var t = chosen[0]; chosen[0] = chosen[1]; chosen[1] = t;
+    }
+    var rest = chosen.slice(2);
+    var arr = [null, rest[0] || null, rest[1] || null, chosen[1] || null, chosen[0] || null];
+
+    /* 开场：单活里最压得住的，且没被上面用掉 */
+    var solos = roster().filter(function (n) { return D[n].s && !used[n]; });
+    solos.sort(function (a, b) { var A = dims(a), B = dims(b); return (B[3] + B[2] + B[4]) - (A[3] + A[2] + A[4]); });
+    if (solos.length) arr[0] = { a: solos[0], b: null };
+
+    var mk = function (c) {
+      if (!c) return null;
+      var A = dims(c.a), B = dims(c.b);
+      var dou = A[0] > B[0] ? c.a : B[0] > A[0] ? c.b : (A[1] <= B[1] ? c.a : c.b);
+      return { a: c.a, b: c.b, dou: dou === c.a ? 'a' : 'b' };
+    };
+    for (i = 1; i < 5; i++) arr[i] = mk(arr[i]);
+    S.lineup = arr;
+    G.bet = null;
+    persist(); render();
+    return arr.filter(function (x) { return !!x; }).length;
+  }
+
+  /* 五维：底档 + 科班练出来的增量 */
+  function dims(n) {
+    var base = (D[n] && D[n].v) || [10, 10, 10, 10, 10];
+    var tr = S && S.train && S.train[n];
+    if (!tr) return base;
+    var out = [];
+    for (var i = 0; i < 5; i++) out.push(clamp(base[i] + (tr[i] || 0), 0, CAP));
+    return out;
+  }
 
   /* ---------- 存档 ---------- */
   function newState() {
     var cast = {};
     STARTER.forEach(function (n) { cast[n] = { ren: 0, fa: 0 }; });
     return {
-      sign: 0, cash: START_CASH, day: 1, season: 1, seats: 40,
-      cast: cast, mo: {}, lineup: [null, null, null, null, null],
-      mix: [32, 6, 2], weather: '晴', guide: 0, nights: 0
+      sign: 0, cash: START_CASH, day: 1, season: 1, nights: 0,
+      level: 0, seats: LEVELS[0].seats,
+      up: { face: 0, tea: 0, back: 0, school: 0 },
+      cast: cast, train: {}, mo: {},
+      lineup: [null, null, null, null, null],
+      mix: [32, 6, 2], weather: '晴', guide: 0,
+      history: []
     };
   }
   function bindStore() {
     var st = window.__qa && window.__qa.state ? window.__qa.state() : null;
     if (!st) return false;
-    if (!st.park) st.park = newState();
+    if (!st.park || typeof st.park.level !== 'number' || !st.park.seats) st.park = newState();
     S = st.park;
     if (!S.cast) S.cast = {};
     if (!S.mo) S.mo = {};
-    if (!S.mix || S.mix.length !== 3) S.mix = [32, 6, 2];
+    if (!S.train) S.train = {};
+    if (!S.history) S.history = [];
+    if (!S.up) S.up = { face: 0, tea: 0, back: 0, school: 0 };
+    S.seats = LEVELS[S.level].seats;
+    if (!S.mix || S.mix.length !== 3) S.mix = defaultMix();
     roster().forEach(function (n) { if (!S.cast[n]) S.cast[n] = { ren: 0, fa: 0 }; });
     return true;
+  }
+  function defaultMix() {
+    var s = S.seats;
+    var a = Math.round(s * 0.80), b = Math.round(s * 0.15);
+    return [a, b, s - a - b];
   }
   function persist() { if (window.__qa && window.__qa.save) window.__qa.save(); }
 
@@ -119,19 +245,18 @@
   function faOf(n) { return (S.cast[n] && S.cast[n].fa) || 0; }
   function moOf(a, b) {
     if (!a || !b) return 50;
-    var hist = D[a] && D[a].p && D[a].p.indexOf(b) >= 0;
     var k = a < b ? a + '|' + b : b + '|' + a;
-    return clamp((hist ? 70 : 20) + (S.mo[k] || 0) * 3, 0, 100);
+    return clamp((legal(a, b) ? 70 : 20) + (S.mo[k] || 0) * 3, 0, 100);
   }
 
-  /* ---------- 五维合成 ---------- */
+  /* ---------- 五维合成一场 ---------- */
   function pairDims(sl) {
     if (!sl || !D[sl.a]) return null;
-    var A = D[sl.a].v;
+    var A = dims(sl.a);
     if (!sl.b || !D[sl.b]) {
       return { huo: A[0], liang: A[1], di: A[2], wen: A[3], bao: A[4], sum: sum(A) };
     }
-    var B = D[sl.b].v;
+    var B = dims(sl.b);
     var dou = sl.dou === 'b' ? B : A, peng = sl.dou === 'b' ? A : B;
     var di = Math.round((A[2] + B[2]) / 2), wen = Math.round((A[3] + B[3]) / 2);
     return {
@@ -149,16 +274,37 @@
   }
 
   /* ---------- 客流与座位 ---------- */
+  var STREET = [1.1, 0.85, 1.3, 0.95, 1.15, 0.9, 1.05];
   function weatherMul(w) { return w === '雨' ? 0.85 : w === '节' ? 1.3 : 1.0; }
-  /* 街上的七家邻居各走各的：按戏台日慢慢涨，不跟着你。你涨得比他们快，才抢得到人。 */
+  /* 街上七家邻居各走各的：按戏台日自己长，不跟着你。你比他们快，才抢得到人。 */
   function streetPot() {
     var base = 4.2 * ((S.nights || 0) + 1);
     var others = STREET.map(function (m) { return base * m; });
-    var avg = (S.sign + others.reduce(function (a, b) { return a + b; }, 0)) / 8;
-    return { pot: 8 * 30 * (1 + avg / 600), avg: avg, others: others };
+    var avg = (signEff() + others.reduce(function (a, b) { return a + b; }, 0)) / 8;
+    return { pot: 8 * 30 * (1 + avg / 600), others: others };
   }
+  function crowd() {
+    var sp = streetPot();
+    var wMine = Math.pow(signEff() + 60, 0.7) * lineupWeighted() * weatherMul(S.weather)
+      * (1 + 0.06 * (S.up.face || 0));
+    var wOther = 0;
+    sp.others.forEach(function (s) {
+      wOther += Math.pow(s + 60, 0.7) * 0.68 * weatherMul(S.weather);
+    });
+    return { pot: sp.pot, got: sp.pot * wMine / (wMine + wOther) };
+  }
+  function openStart() { return Math.max(1, OPENCOST[2] - (S.up.tea || 0)); }
+  /* 字号越老，同样的座卖得越贵——这是字号真正的回报，不只是多几把椅子 */
+  function parkMul() { return 1 + 0.08 * S.level; }
+  /* 多大的棚子，吃得下多大的名声。摆地的摊子招牌再响，也就那么些人愿意来挤。 */
+  function signCap() { var nx = LEVELS[S.level + 1]; return nx ? nx.sign : 3000; }
+  function signEff() { return Math.min(S.sign, signCap()); }
+  /* 茶房好，单间才卖得动：份额 0.06 → 0.09 / 0.12 / 0.15 */
+  function shareOf(i) { return i === 2 ? SHARE[2] + 0.03 * (S.up.tea || 0) : SHARE[i]; }
+  function fixedCost() { return Math.round(60 + S.seats * 0.9); }
+
   function seatCalc(Dm, cap) {
-    var need = [Dm * SHARE[0], Dm * SHARE[1], Dm * SHARE[2]];
+    var need = [Dm * shareOf(0), Dm * shareOf(1), Dm * shareOf(2)];
     var u = [0, 0, 0], spill = 0;
     for (var i = 2; i >= 0; i--) {
       var want = need[i] + spill;
@@ -166,44 +312,35 @@
       spill = Math.max(0, want - cap[i]) * 0.30;
     }
     var occ = u[0] + u[1] + u[2];
-    var pick = occ > 0 ? (u[0] * PICKV[0] + u[1] * PICKV[1] + u[2] * PICKV[2]) / occ : 0;
     return {
-      occ: occ, pick: pick, u: u,
-      gross: u[0] * PRICE[0] + u[1] * PRICE[1] + u[2] * PRICE[2],
-      openCost: cap[1] * OPENCOST[1] + cap[2] * OPENCOST[2]
+      occ: occ, u: u,
+      gross: (u[0] * PRICE[0] + u[1] * PRICE[1] + u[2] * PRICE[2]) * parkMul(),
+      openCost: cap[1] * OPENCOST[1] + cap[2] * openStart()
     };
-  }
-  function crowd() {
-    var sp = streetPot();
-    var wMine = Math.pow(S.sign + 60, 0.7) * lineupWeighted() * weatherMul(S.weather);
-    var wOther = 0;
-    sp.others.forEach(function (s) {
-      wOther += Math.pow(s + 60, 0.7) * 0.68 * weatherMul(S.weather);
-    });
-    return { pot: sp.pot, got: sp.pot * wMine / (wMine + wOther) };
   }
 
   /* ---------- 单场发挥 ---------- */
-  function act(sl, pick, pad, noRen) {
+  function act(sl, pick, pad) {
     var d = pairDims(sl);
     var n1 = sl.a, n2 = sl.b;
-    var ren = noRen ? 0 : (renOf(n1) + (n2 ? renOf(n2) : renOf(n1))) / (n2 ? 2 : 1);
-    var bonus = ren * 8 + (moOf(n1, n2) - 50) / 10 + pad - pick - Math.min(faOf(n1), n2 ? faOf(n2) : 99);
-    var lo = 8 + d.wen * 2.2 + bonus;
-    var hi = Math.max(lo + 8, 25 + d.bao * 3.6 + bonus);
+    var ren = (renOf(n1) + (n2 ? renOf(n2) : renOf(n1))) / (n2 ? 2 : 1);
+    var bonus = ren * 5 + (moOf(n1, n2) - 50) / 10 + pad - pick
+      - Math.min(faOf(n1), n2 ? faOf(n2) : 99);
+    var lo = 6 + d.wen * 2.0 + bonus;
+    var hi = Math.max(lo + 10, 20 + d.bao * 3.4 + bonus);
     var v = rnd(clamp(lo, 1, 200), clamp(hi, 1, 240));
-    if (!n2) v *= (D[n1].s ? 1.02 : 0.90);   /* 一个人撑一场，不是单干的活要吃亏 */
+    if (!n2) v *= (D[n1].s ? 1.02 : 0.90);
     var t = 0;
     for (var k = 0; k < TH.length; k++) if (v >= TH[k]) t = k + 1;
     return { v: v, t: t };
   }
 
-  /* 押底：只按公开五维算概率，人心不入账——那是你自己的信息差 */
+  /* 押底：只按公开五维算——人心是私有信息，不入赔率 */
   function betChance(N) {
     var sl = S.lineup[4];
     if (!sl) return [];
     var d = pairDims(sl), mo = (moOf(sl.a, sl.b) - 50) / 10;
-    var lo = 8 + d.wen * 2.2 + mo, hi = Math.max(lo + 8, 25 + d.bao * 3.6 + mo);
+    var lo = 6 + d.wen * 2.0 + mo, hi = Math.max(lo + 10, 20 + d.bao * 3.4 + mo);
     var cnt = [0, 0, 0, 0, 0, 0, 0, 0], i, k;
     for (i = 0; i < N; i++) {
       var v = rnd(lo, hi);
@@ -223,23 +360,23 @@
 
   /* ---------- 一晚 ---------- */
   function runNight() {
-    var seats = S.seats;
     var pre = seatCalc(crowd().got, S.mix);
-    var gate = seats * 0.15;
+    var gate = S.seats * 0.15;
     var empty = S.lineup.some(function (x) { return !x; });
 
     if (pre.occ < gate || empty) {
       return {
         back: true, occ: pre.occ, gate: gate, acts: [], whole: 0, encore: 0,
         gross: 0, real: 0, wage: WAGE * 5 * 0.5, fixed: fixedCost() * 0.5,
-        openCost: 0, net: -(WAGE * 5 * 0.5 + fixedCost() * 0.5), pressed: 0, bet: null
+        openCost: 0, net: -(WAGE * 5 * 0.5 + fixedCost() * 0.5),
+        pressed: 0, bet: null, signGain: 0, occ_u: pre.u
       };
     }
 
     var acts = [], prevSum = 0, prevN = 0, i;
     for (i = 0; i < 5; i++) {
       var pad = i === 4 ? (prevN ? (prevSum / prevN - 3.5) * 4 : 0) : 0;
-      var r = act(S.lineup[i], pre.pick, pad);
+      var r = act(S.lineup[i], 0, pad);
       acts.push({ t: r.t, v: r.v });
       if (i < 4) { prevSum += r.t; prevN++; }
     }
@@ -256,7 +393,7 @@
 
     var bot = COEF[acts[4].t];
     var others = (COEF[acts[0].t] + COEF[acts[1].t] + COEF[acts[2].t] + COEF[acts[3].t]) / 4;
-    var whole = bot * 0.6 + others * 0.4;
+    var whole = (bot * 0.6 + others * 0.4) * (1 + 0.04 * (S.up.back || 0));
     var encore = acts[4].t >= 6 ? 0.12 : 0;
     var real = pre.gross * (whole + encore);
     var net = real - WAGE * 5 - fixedCost() - pre.openCost;
@@ -272,10 +409,14 @@
       };
     }
 
+    var faceMul = 1 + 0.40 * (S.up.face || 0);
+    var signGain = 0.35 * pre.occ * (1 - S.sign / 3500) * faceMul;
+
     return {
       back: false, occ: pre.occ, gate: gate, acts: acts, whole: whole, encore: encore,
       gross: pre.gross, real: real, wage: WAGE * 5, fixed: fixedCost(), openCost: pre.openCost,
-      net: net + (bet ? bet.delta : 0), pressed: pressed, bet: bet
+      net: net + (bet ? bet.delta : 0), pressed: pressed, bet: bet,
+      signGain: signGain, occ_u: pre.u
     };
   }
 
@@ -290,7 +431,7 @@
         if (S.cast[n]) S.cast[n].ren = clamp(S.cast[n].ren - 1, -2, 2);
       });
     } else {
-      S.sign += 0.35 * r.occ * (1 - S.sign / 3500);
+      S.sign += r.signGain;
       var t = r.acts[4].t;
       var dRen = t <= 1 ? -2 : t === 2 ? -1 : t >= 7 ? 2 : t >= 5 ? 1 : 0;
       Object.keys(onStage).forEach(function (n) {
@@ -298,11 +439,11 @@
         S.cast[n].ren = clamp(S.cast[n].ren + dRen, -2, 2);
       });
       if (t >= 6) {
-        var s5 = S.lineup[4];
+        var s5 = S.lineup[4], fa = 3;
         [s5.a, s5.b].forEach(function (n) {
           if (!n || !S.cast[n]) return;
           S.cast[n].ren = clamp(S.cast[n].ren + 1, -2, 2);
-          S.cast[n].fa = 3;                     /* 返场累，明天这场 −3 */
+          S.cast[n].fa = fa;
         });
       }
       for (var i = 1; i < 5; i++) {
@@ -311,16 +452,18 @@
         var k = sl.a < sl.b ? sl.a + '|' + sl.b : sl.b + '|' + sl.a;
         S.mo[k] = Math.min(12, (S.mo[k] || 0) + 1);
       }
+      /* 科班：补最短板 */
+      var n2 = S.up.school || 0;
+      for (var q = 0; q < n2; q++) trainOne();
     }
 
     /* 疲劳递减 + 人心会凉 */
     roster().forEach(function (n) {
       var c = S.cast[n]; if (!c) return;
       c.fa = onStage[n] ? Math.max(0, c.fa - 1) : 0;
-      if (c.ren >= 2 && Math.random() < 0.30) c.ren = 1;
+      if (c.ren >= 2 && Math.random() < 0.45) c.ren = 1;
     });
 
-    /* 押中/押错，全场陪着你的人心浮动 */
     if (r.bet) {
       var dv = r.bet.win ? 1 : -1;
       Object.keys(onStage).forEach(function (n) {
@@ -328,488 +471,841 @@
       });
     }
 
+    S.history.unshift({
+      d: S.day + (S.season > 1 ? '/' + S.season : ''),
+      net: Math.round(r.net), occ: Math.round(r.occ), back: !!r.back,
+      t: r.back ? -1 : r.acts[4].t
+    });
+    if (S.history.length > 50) S.history.length = 50;
+
     S.day++;
     S.nights++;
     if (S.day > 30) { S.day = 1; S.season++; }
-
-    var lv = levelOf(S.sign);
-    if (lv > 0 && LEVELS[lv].seats > S.seats) {
-      S.seats = LEVELS[lv].seats;
-      S.mix = [Math.round(S.seats * 0.8), Math.round(S.seats * 0.15), 0];
-      S.mix[2] = S.seats - S.mix[0] - S.mix[1];
-    }
+    bust();
   }
 
-  /* ---------- 渲染 ---------- */
+  function trainOne() {
+    var pool = roster().filter(function (n) {
+      var v = dims(n);
+      for (var i = 0; i < 5; i++) if (v[i] < CAP) return true;
+      return false;
+    });
+    if (!pool.length) return;
+    var n = pool[Math.floor(Math.random() * pool.length)];
+    var v = dims(n), best = 99, bi = 0;
+    for (var i = 0; i < 5; i++) if (v[i] < best) { best = v[i]; bi = i; }
+    if (best >= CAP) return;
+    if (!S.train[n]) S.train[n] = [0, 0, 0, 0, 0];
+    S.train[n][bi] = (S.train[n][bi] || 0) + 1;
+    bust();
+  }
+
+  /* ================= 渲染 ================= */
   function mount(box) {
-    if (!bindStore()) { box.innerHTML = '<div class="pkWait">收藏还没读出来，稍后重进这个页签</div>'; return; }
+    if (!bindStore()) { box.innerHTML = '<div class="p2-wait">收藏还没读出来，稍后重进这个页签</div>'; return; }
+    bust();
     root = box;
-    root.innerHTML = ''
-      + '<div class="pk">'
-      + '  <div class="pkTop">'
-      + '    <div class="pkName"><b>拾笑园</b><i id="pkLevel">摆地</i></div>'
-      + '    <div class="pkNums">'
-      + '      <div><i>招牌</i><b id="pkSign">0</b></div>'
-      + '      <div><i>洋</i><b id="pkCash">0</b></div>'
-      + '      <div><i>戏台日</i><b id="pkDay">1</b></div>'
-      + '    </div>'
-      + '  </div>'
-      + '  <div class="pkSec"><h3>五场</h3><span id="pkSeatHint"></span></div>'
-      + '  <div class="pkBoard" id="pkBoard"></div>'
-      + '  <div class="pkSec"><h3>座位怎么分</h3><b id="pkMixNum"></b></div>'
-      + '  <div class="pkMix" id="pkMixBox"></div>'
-      + '  <div class="pkEst" id="pkEst"></div>'
-      + '  <div class="pkSec"><h3>押底</h3><span>不想赌就跳过</span></div>'
-      + '  <div class="pkBet" id="pkBetBox"></div>'
-      + '  <button class="pkPlay" id="pkPlay">开 演</button>'
-      + '  <div class="pkFoot"><button id="pkHelp">玩法</button>'
-      + '    <button id="pkReset">重开一局</button>'
-      + '    <span>班子 ' + roster().length + ' 人 · 上过 ' + (S.nights || 0) + ' 夜</span></div>'
+    root.innerHTML = '<div class="p2">'
+      + '<div class="p2-hud" id="p2Hud"></div>'
+      + '<div class="p2-nav" id="p2Nav">'
+      + '<button data-tab="bill">戏 单</button>'
+      + '<button data-tab="troupe">班 子</button>'
+      + '<button data-tab="house">园 子</button>'
+      + '<button data-tab="book">账 房</button>'
+      + '</div>'
+      + '<div class="p2-body" id="p2Body"></div>'
+      + '<div class="p2-foot" id="p2Foot"></div>'
       + '</div>';
-    paint();
+    render();
     if ((S.guide || 0) < GUIDE.length) showGuide();
   }
 
-  function paint() {
-    if (!root || !el('pkBoard')) return;
-    var lv = levelOf(S.sign);
-    el('pkLevel').textContent = LEVELS[lv].n;
-    el('pkSign').textContent = num(S.sign);
-    el('pkCash').textContent = num(S.cash);
-    el('pkCash').className = S.cash < 0 ? 'neg' : '';
-    el('pkDay').textContent = S.day + (S.season > 1 ? '·' + S.season + '季' : '');
-    el('pkSeatHint').textContent = S.seats + ' 个座位 · 来 ' + Math.floor(S.seats * 0.15) + ' 位就开门';
-    paintBoard();
-    paintMix();
-    paintBet();
-    paintPlay();
+  function render() {
+    if (!root || !el('p2Body')) return;
+    paintHud();
+    var nav = el('p2Nav').children;
+    for (var i = 0; i < nav.length; i++) {
+      nav[i].className = nav[i].dataset.tab === G.tab ? 'on' : '';
+    }
+    if (G.tab === 'bill') { vBill(); }
+    else if (G.tab === 'troupe') { el('p2Body').innerHTML = vTroupe(); el('p2Foot').innerHTML = footTroupe(); }
+    else if (G.tab === 'house') { el('p2Body').innerHTML = vHouse(); el('p2Foot').innerHTML = footHouse(); }
+    else { el('p2Body').innerHTML = vBook(); el('p2Foot').innerHTML = footBook(); }
   }
 
-  function paintBoard() {
-    var h = '';
+  function paintHud() {
+    var lv = levelOf(S.sign), cur = LEVELS[lv], nxt = LEVELS[lv + 1];
+    var pct = nxt ? clamp((S.sign - cur.sign) / (nxt.sign - cur.sign) * 100, 0, 100) : 100;
+    el('p2Hud').innerHTML = ''
+      + '<div class="p2-title"><b>拾笑园</b><span class="p2-seal">' + cur.n + '</span></div>'
+      + '<div class="p2-hud-r">'
+      + '  <div><i>洋</i><b class="' + (S.cash < 0 ? 'neg' : '') + '">' + num(S.cash) + '</b></div>'
+      + '  <div><i>夜</i><b>' + S.day + '</b></div>'
+      + '  <button class="p2-q" id="p2Help">?</button>'
+      + '</div>'
+      + '<div class="p2-sign">'
+      + '  <div class="p2-sign-t"><span>招牌 <b>' + num(S.sign) + '</b></span>'
+      + '  <span>' + (nxt ? '到 ' + nxt.sign + ' 可挂匾「' + nxt.n + '」' : '已是最高字号') + '</span></div>'
+      + '  <div class="p2-track"><i style="width:' + pct + '%"></i></div>'
+      + '</div>';
+  }
+
+  /* ---------- 戏单 ---------- */
+  function vBill() {
+    var h = '<div class="p2-cap"><h4>今 夜 水 牌</h4><span>' + S.seats + ' 座 · 满 '
+      + Math.floor(S.seats * 0.15) + ' 位开锣</span></div><div class="p2-plates" id="p2Plates">';
+
     for (var i = 0; i < 5; i++) {
-      var sl = S.lineup[i], who;
+      var sl = S.lineup[i], inner;
       if (!sl) {
-        who = '<span class="pkWho-t">' + (i === 0 ? '选一个人 · 单口 / 快板 / 评书'
-          : i === 4 ? '选一对 · 火 12 以上才压得住' : '选一对') + '</span>';
-      } else if (!sl.b) {
-        who = '<span class="pkNm">' + esc(sl.a) + '</span>'
-          + '<span class="pkTag">' + (D[sl.a].s ? '单活' : '不是单干的活') + '</span>';
+        inner = '<span class="p2-empty-t">' + (i === 0 ? '点这里选一个人（单口 / 快板 / 评书）'
+          : i === 4 ? '点这里选一对 · 火 12 以上才压得住' : '点这里选一对') + '</span>';
       } else {
-        var dou = sl.dou === 'b' ? sl.b : sl.a, peng = sl.dou === 'b' ? sl.a : sl.b;
-        who = '<span class="pkNm d">' + esc(dou) + '</span><span class="pkSep">·</span>'
-          + '<span class="pkNm p">' + esc(peng) + '</span>'
-          + '<span class="pkMo">默契 ' + moOf(sl.a, sl.b) + '</span>';
+        var d = pairDims(sl), who;
+        if (!sl.b) {
+          who = '<div class="p2-pn">' + esc(sl.a) + '<span class="s solo">单活</span></div>';
+        } else {
+          var dou = sl.dou === 'b' ? sl.b : sl.a;
+          var peng = sl.dou === 'b' ? sl.a : sl.b;
+          who = '<div class="p2-pn">' + esc(dou) + '<span class="s">逗</span>'
+            + '<span class="s">·</span>' + esc(peng) + '<span class="s">捧</span></div>';
+        }
+        var sub = (sl.b ? '默契 ' + moOf(sl.a, sl.b) + '　' : '') + '底 ' + d.di + '　火 ' + d.bao;
+        if (i === 4 && d.bao < 12) sub += '　<span class="warn">火不够，压不住</span>';
+        inner = who + '<div class="p2-psub">' + sub + '</div>';
       }
-      h += '<div class="pkSlot' + (sl ? '' : ' empty') + (i === 4 ? ' key' : '') + '" data-slot="' + i + '">'
-        + '<span class="pkIdx">' + (i + 1) + '</span>'
-        + '<span class="pkPos">' + POSNAME[i] + '</span>'
-        + '<span class="pkWho">' + who + '</span>'
-        + (sl ? '<span class="pkX" data-clear="' + i + '">×</span>' : '')
+      h += '<div class="p2-plate' + (sl ? '' : ' empty') + (i === 4 ? ' key' : '') + '" data-slot="' + i + '">'
+        + '<span class="p2-pno">' + (i + 1) + '</span>'
+        + '<span class="p2-ppos">' + POSNAME[i] + '<br>' + POSSUB[i] + '</span>'
+        + '<div class="p2-pwho">' + inner + '</div>'
+        + (sl ? dvBars(sl) + '<span class="p2-px" data-clear="' + i + '">×</span>' : '')
         + '</div>';
     }
-    el('pkBoard').innerHTML = h;
-  }
-
-  function paintMix() {
-    var names = ['池子 15 洋', '雅座 25 洋', '单间 40 洋'];
-    var subs = ['人来得多', '贵一点', '最贵、最挑'];
-    var h = '';
-    for (var i = 0; i < 3; i++) {
-      h += '<div class="pkMrow"><div class="pkMlb"><b>' + names[i] + '</b><i>' + subs[i] + '</i></div>'
-        + '<input type="range" min="0" max="' + S.seats + '" value="' + S.mix[i] + '" data-mi="' + i + '">'
-        + '<div class="pkMnum">' + S.mix[i] + '</div></div>';
-    }
-    el('pkMixBox').innerHTML = h;
-    var total = S.mix[0] + S.mix[1] + S.mix[2];
-    el('pkMixNum').textContent = total + ' / ' + S.seats;
-    el('pkMixNum').className = total === S.seats ? '' : 'warn';
-
-    var full = S.lineup.every(function (x) { return x; });
-    if (!full) { el('pkEst').textContent = '排满五场，这里给个大概数'; el('pkEst').className = ''; return; }
-    var pre = seatCalc(crowd().got, S.mix);
-    var est = pre.gross * 0.95 - WAGE * 5 - fixedCost() - pre.openCost;
-    el('pkEst').textContent = '大概来 ' + Math.round(pre.occ) + ' 位 · 一晚约 ' + sgn(est) + ' 洋';
-    el('pkEst').className = est > 0 ? 'good' : 'warn';
-  }
-
-  function paintBet() {
-    var box = el('pkBetBox');
-    if (!S.lineup[4]) {
-      box.innerHTML = '<div class="pkBrow"><span>先把攒底排上</span></div>';
-      G.cache = []; return;
-    }
-    G.cache = betChance(1200).filter(function (x) { return x.p >= 0.02 && x.p <= 0.95; });
-    if (!G.cache.length) {
-      box.innerHTML = '<div class="pkBrow"><span>这个攒底够不着开盘线，没得押</span></div>';
-      return;
-    }
-    var amt = (G.bet && G.bet.amount) || 100;
-    var h = '';
-    G.cache.forEach(function (x) {
-      var odds = (1 - 0.07) / x.p;
-      var on = G.bet && G.bet.line === x.line;
-      h += '<div class="pkBrow"><span class="pkBl">押到「' + TIERNAME[x.line] + '」以上</span>'
-        + '<span class="pkBp">' + Math.round(x.p * 100) + '%</span>'
-        + '<button class="pkChip' + (on ? ' on' : '') + '" data-line="' + x.line + '">'
-        + '赔 ' + odds.toFixed(1) + ' 倍</button></div>';
-    });
-    h += '<div class="pkBrow pkAmt"><span class="pkBl">押多少</span>';
-    [100, 500, 2000].forEach(function (a) {
-      var dis = S.cash < a;
-      h += '<button class="pkChip' + (amt === a ? ' on' : '') + '" data-amt="' + a + '"'
-        + (dis ? ' disabled' : '') + '>' + a + '</button>';
-    });
     h += '</div>';
-    if (G.bet) h += '<div class="pkBtip">已押 ' + G.bet.amount + ' 洋：押中拿 '
-      + Math.round(G.bet.amount * ((1 - 0.07) / Math.max(0.02, (G.cache.filter(function (x) { return x.line === G.bet.line; })[0] || { p: 1 }).p) - 1))
-      + ' 洋，押空全赔。</div>';
-    else h += '<div class="pkBtip">赌的是你的眼力：赔率按公开五维算，人心在你手上。</div>';
-    box.innerHTML = h;
+
+    if (!S.lineup.every(function (x) { return x; })) {
+      var np = allPairs().length, ns = roster().filter(function (n) { return D[n].s; }).length;
+      h += '<div class="p2-notice">班子现在凑得出 <b>' + np + '</b> 对真搭档、'
+        + '<b>' + ns + '</b> 个单活' + (np < 4 ? '——<b>不够排四场，得去集卡</b>' : '') + '。'
+        + '<b>真搭过的一对才上得了台。</b>'
+        + '<button class="p2-buy" id="p2Auto" style="margin-left:8px">帮我排</button></div>';
+    }
+    h += '<div class="p2-venue">'
+      + '<div class="vt">今 夜 台 口</div>'
+      + '<div class="vr">'
+      + '<div><b>' + S.mix[0] + '</b><span>池子 · 15 洋</span></div>'
+      + '<div><b>' + S.mix[1] + '</b><span>雅座 · 25 洋</span></div>'
+      + '<div><b>' + S.mix[2] + '</b><span>单间 · 40 洋</span></div>'
+      + '</div>'
+      + '<div class="vs">开门门槛 <b>' + Math.floor(S.seats * 0.15) + '</b> 位'
+      + '　场租 <b>' + fixedCost() + '</b> 洋'
+      + '　单间开启 <b>' + openStart() + '</b> 洋/间</div>'
+      + (S.history.length
+        ? '<div class="vh">' + S.history.slice(0, 5).reverse().map(function (r) {
+          return '<i class="' + (r.back || r.net < 0 ? 'bad' : '') + '" style="height:'
+            + clamp(Math.abs(r.net) / 12, 4, 30) + 'px"></i>';
+        }).join('') + '<em>近 ' + Math.min(5, S.history.length) + ' 夜</em></div>'
+        : '<div class="vh"><em>还没开过锣</em></div>')
+      + '</div>';
+
+    el('p2Body').innerHTML = h;
+    el('p2Foot').innerHTML = footBill();
   }
 
-  function paintPlay() {
-    var btn = el('pkPlay'), full = S.lineup.every(function (x) { return x; });
-    var total = S.mix[0] + S.mix[1] + S.mix[2];
-    if (!full) { btn.disabled = true; btn.textContent = '排满五场才能开演'; return; }
-    if (S.lineup[0] && S.lineup[0].b) { btn.disabled = true; btn.textContent = '开场只能一个人'; return; }
-    if (total !== S.seats) { btn.disabled = true; btn.textContent = '座位' + (total > S.seats ? '分多了 ' : '还差 ') + Math.abs(total - S.seats) + ' 个'; return; }
-    btn.disabled = false;
-    btn.textContent = '开 演 · 第 ' + S.day + ' 夜';
+  function dvBars(sl) {
+    if (!sl) return '';
+    var d = pairDims(sl), v = [d.huo, d.liang, d.di, d.wen, d.bao], h = '<div class="p2-dv">';
+    for (var i = 0; i < 5; i++) {
+      h += '<i class="' + (i === 4 && v[i] < 12 ? 'bad' : '') + '" style="height:'
+        + Math.max(3, Math.round(v[i] / 24 * 20)) + 'px"></i>';
+    }
+    return h + '</div>';
   }
 
-  /* ---------- 选人面板 ---------- */
-  function sheet(html) {
-    var m = el('pkMask');
+  function footBill() {
+    var full = S.lineup.every(function (x) { return x; });
+    var line = '';
+    if (full) {
+      var pre = seatCalc(crowd().got, S.mix);
+      var est = pre.gross * 0.95 - WAGE * 5 - fixedCost() - pre.openCost;
+      line = '<span>今夜约来 <b>' + Math.round(pre.occ) + '</b> 位</span>'
+        + '<span>预估 <b class="' + (est >= 0 ? 'good' : 'bad') + '">' + sgn(est) + ' 洋</b></span>';
+    } else {
+      var n = S.lineup.filter(function (x) { return !x; }).length;
+      line = '<span>还差 <b>' + n + '</b> 场</span><span>' + LEVELS[S.level].n + ' · ' + S.seats + ' 座</span>';
+    }
+    return '<div class="p2-forecast">' + line + '</div>'
+      + '<button class="p2-go" id="p2Play"' + (full ? '' : ' disabled') + '>'
+      + (full ? '开 锣' : '水牌没排满') + '</button>';
+  }
+
+  /* ---------- 班子 ---------- */
+  function vTroupe() {
+    var list = roster(), have = ownedSet();
+    var can = [], lack = [], solo = [];
+    list.forEach(function (n) {
+      if (D[n].s) { solo.push(n); return; }
+      if (partnersInHand(n).length) can.push(n); else lack.push(n);
+    });
+    var h = '<div class="p2-cap"><h4>我 的 班 子</h4><span>上过 ' + (S.nights || 0) + ' 夜</span></div>';
+    h += '<div class="p2-notice">台上的一对，只能是<b>真搭过的一对</b>。你手上有他的一半，'
+      + '还得有另一半，才排得进戏单。'
+      + (lack.length ? '下面 <b>' + lack.length + '</b> 个人缺搭档——去集卡。' : '') + '</div>';
+
+    h += '<div class="p2-cap"><h4>能 上 台</h4><span>柱子从左到右：活 · 量 · 底 · 稳 · 火</span></div>';
+    h += '<div class="p2-roster">';
+    solo.forEach(function (n) { h += manRow(n, '开场单干'); });
+    can.forEach(function (n) { h += manRow(n, '可搭 ' + partnersInHand(n).join(' / ')); });
+    h += '</div>';
+
+    if (lack.length) {
+      h += '<div class="p2-cap" style="margin-top:16px"><h4>缺 搭 档</h4><span>上不了场</span></div>';
+      h += '<div class="p2-roster">';
+      lack.forEach(function (n) {
+        h += manRow(n, '缺 ' + D[n].p.filter(function (p) { return !have[p]; }).join(' / '));
+      });
+      h += '</div>';
+    }
+    return h;
+  }
+
+  function manRow(n, sub) {
+    var tr = S.train[n];
+    var tags = '';
+    if (D[n].s) tags += '<span class="tag g">单活</span>';
+    if (D[n].p.length > 1) tags += '<span class="tag">' + D[n].p.length + ' 条线</span>';
+    if (tr && sum(tr) > 0) tags += '<span class="tag">练 +' + sum(tr) + '</span>';
+    var off = !D[n].s && !partnersInHand(n).length;
+    return '<div class="p2-man' + (off ? ' off' : '') + '" data-man="' + esc(n) + '">'
+      + '<div class="p2-ava">' + esc(n.charAt(0)) + '</div>'
+      + '<div><div class="p2-mn">' + esc(n) + tags + '</div>'
+      + '<div class="p2-msub">人心 <b>' + RENNAME[renOf(n) + 2] + '</b>　' + esc(sub) + '</div></div>'
+      + dvBars({ a: n, b: null })
+      + '</div>';
+  }
+
+  function footTroupe() {
+    var np = allPairs().length;
+    return '<div class="p2-forecast" style="margin:0"><span>班子 <b>' + roster().length + '</b> 人</span>'
+      + '<span>凑得出 <b>' + np + '</b> 对真搭档</span></div>';
+  }
+
+  /* ---------- 园子 ---------- */
+  function vHouse() {
+    var lv = levelOf(S.sign), cur = LEVELS[lv], nxt = LEVELS[lv + 1];
+    var h = '';
+
+    h += '<div class="p2-crest">'
+      + '<div class="big">' + cur.n + '</div>'
+      + '<div class="sm">' + S.seats + ' 个座位 · 满 ' + Math.floor(S.seats * 0.15) + ' 位开锣'
+      + ' · 场租 ' + fixedCost() + ' 洋/夜</div>';
+    if (nxt) {
+      var okSign = S.sign >= nxt.sign, okCash = S.cash >= nxt.plaque;
+      var cg = Math.round(crowd().got);
+      h += '<div class="nx">挂匾「<b>' + nxt.n + '</b>」：招牌 ' + nxt.sign + '（现在 ' + num(S.sign) + '）'
+        + '　+ 匾银 <b>' + num(nxt.plaque) + '</b></div>'
+        + '<div class="nx" style="border:0;padding-top:4px;margin-top:0">'
+        + '现在约来 <b>' + cg + '</b> 位，手上 <b>' + S.seats + '</b> 座'
+        + (cg > S.seats * 1.05 ? '——<b>坐不下了，该扩</b>' : cg < S.seats * 0.8 ? '——<b>还坐不满，别急着扩</b>' : '——刚好')
+        + '。挂匾后票价涨 <b>8%</b></div>'
+        + '<button class="p2-buy" id="p2Plaque" style="margin-top:9px;width:100%;padding:10px"'
+        + (okSign && okCash ? '' : ' disabled') + '>'
+        + (!okSign ? '招牌还差 ' + Math.ceil(nxt.sign - S.sign) : !okCash ? '匾银不够' : '挂 匾 · 升 ' + nxt.n)
+        + '</button>';
+    } else {
+      h += '<div class="nx">已是最高字号。这条街上的客，都认你的招牌了。</div>';
+    }
+    h += '</div>';
+
+    h += '<div class="p2-cap"><h4>园 子 里 的 设 施</h4><span>花钱的地方都在这</span></div>';
+    FAC.forEach(function (f) {
+      var l = S.up[f.k] || 0, mx = f.cost.length;
+      var maxed = l >= mx;
+      var price = maxed ? 0 : f.cost[l];
+      h += '<div class="p2-up' + (maxed ? ' max' : '') + '">'
+        + '<div><h5>' + f.n + '<i>' + f.sub + '</i></h5>'
+        + '<div class="p2-lvl">';
+      for (var i = 0; i < mx; i++) h += '<i class="' + (i < l ? 'on' : '') + '"></i>';
+      h += '</div></div>'
+        + (maxed ? '<span class="p2-buy" style="border:0;background:none;color:#6d5f4e">满级</span>'
+          : '<button class="p2-buy" data-fac="' + f.k + '"' + (S.cash >= price ? '' : ' disabled') + '>'
+          + num(price) + ' 洋</button>')
+        + '<p class="tip">' + f.tip + '</p>'
+        + '<p class="now">' + f.now(l) + (maxed ? '' : '<span> → ' + f.nxt(l) + '</span>') + '</p>'
+        + '</div>';
+    });
+    return h;
+  }
+
+  function footHouse() {
+    return '<div class="p2-forecast" style="margin:0"><span>洋 <b>' + num(S.cash) + '</b></span>'
+      + '<span>招牌 <b>' + num(S.sign) + '</b> · ' + LEVELS[S.level].n + '</span></div>';
+  }
+
+  /* ---------- 账房 ---------- */
+  function vBook() {
+    var h = '<div class="p2-cap"><h4>这 一 季 的 流 水</h4><span>最近 ' + Math.min(12, S.history.length) + ' 夜</span></div>';
+    if (!S.history.length) {
+      h += '<div class="p2-notice">还没开过锣。排满五场，回来看这一夜的账。</div>';
+    } else {
+      var tot = 0, backs = 0, best = -1e9, worst = 1e9, occSum = 0, n = 0;
+      S.history.forEach(function (r) {
+        tot += r.net;
+        if (r.back) backs++; else { n++; occSum += r.occ; }
+        best = Math.max(best, r.net); worst = Math.min(worst, r.net);
+      });
+      h += '<div class="p2-bk">';
+      S.history.slice(0, 12).forEach(function (r) {
+        h += '<div class="p2-row' + (r.back ? ' back' : '') + '">'
+          + '<span class="d">第 ' + esc(r.d) + ' 夜</span>'
+          + '<span class="t">' + (r.back ? '回场' : r.occ + ' 位 · 攒底 ' + TIERNAME[r.t]) + '</span>'
+          + '<span class="v ' + (r.net >= 0 ? 'good' : 'bad') + '">' + sgn(r.net) + '</span></div>';
+      });
+      h += '</div>';
+
+      h += '<div class="p2-cap" style="margin-top:16px"><h4>总 账</h4><span>全部 ' + S.history.length + ' 夜</span></div>';
+      h += line('累计净利', sgn(tot) + ' 洋', tot >= 0 ? 'good' : 'bad')
+        + line('均夜', Math.round(tot / S.history.length) + ' 洋')
+        + line('场均上座', n ? Math.round(occSum / n) + ' 位' : '—')
+        + line('最好一晚', sgn(best) + ' 洋', 'good')
+        + line('最惨一晚', sgn(worst) + ' 洋', worst < 0 ? 'bad' : '')
+        + line('回场', backs + ' 次' + (backs ? '（白过 ' + backs + ' 夜）' : ''));
+    }
+    return h;
+  }
+
+  function footBook() {
+    return '<div class="p2-forecast" style="margin:0"><span>' + LEVELS[S.level].n + ' · 第 ' + S.season + ' 季</span>'
+      + '<span>戏台日 ' + S.nights + '</span></div>';
+  }
+
+  function line(k, v, cls) {
+    return '<div class="p2-line' + (cls ? ' ' + cls : '') + '"><span>' + k + '</span>'
+      + '<b class="' + (cls || '') + '">' + v + '</b></div>';
+  }
+
+  /* ================= 弹层 ================= */
+  function mask() {
+    var m = el('p2Mask');
     if (!m) {
       m = document.createElement('div');
-      m.id = 'pkMask';
-      m.className = 'pkMask';
+      m.id = 'p2Mask'; m.className = 'p2-mask';
       document.body.appendChild(m);
       m.addEventListener('click', function (e) {
-        if (e.target === m || (e.target.dataset && e.target.dataset.pclose !== undefined)) {
-          if (m.classList.contains('pkGuideOn')) {          /* 点边上关掉引导，就别再弹了 */
-            m.classList.remove('on'); m.classList.remove('pkGuideOn');
+        if (e.target === m) {
+          if (m.classList.contains('p2-gmask')) {
+            m.classList.remove('on'); m.classList.remove('p2-gmask');
             if (S) { S.guide = GUIDE.length; persist(); }
-            var lit = document.querySelectorAll('.pkLit');
-            for (var k = 0; k < lit.length; k++) lit[k].classList.remove('pkLit');
+            clearLit();
             return;
           }
           closeSheet();
         }
       });
     }
-    m.innerHTML = '<div class="pkSheet">' + html + '</div>';
+    return m;
+  }
+  function sheet(html) {
+    var m = mask();
+    m.classList.remove('p2-gmask');
+    m.innerHTML = '<div class="p2-sheet">' + html + '</div>';
     m.classList.add('on');
   }
-  function closeSheet() { var m = el('pkMask'); if (m) m.classList.remove('on'); }
+  function closeSheet() {
+    var m = el('p2Mask');
+    if (m) { m.classList.remove('on'); m.classList.remove('p2-gmask'); }
+  }
 
+  /* ---------- 选人 ---------- */
   function openPick(i) {
-    G.pickSlot = i; G.pickFirst = null;
-    sheet('<div class="pkSh-hd"><b>' + (i === 0 ? '开场 · 只能一个人' : POSNAME[i] + ' · 选一对') + '</b>'
-      + '<button class="pkSh-x" data-pclose="1">撤</button></div>'
-      + '<div class="pkSh-bd" id="pkPickList"></div>');
+    G.slot = i; G.first = null;
     paintPick();
   }
-
-  function usedNames(except) {
-    var s = {};
-    S.lineup.forEach(function (sl, i) {
-      if (!sl || i === except) return;
-      s[sl.a] = 1; if (sl.b) s[sl.b] = 1;
-    });
-    return s;
-  }
-
   function paintPick() {
-    var box = el('pkPickList'); if (!box) return;
-    var slot = G.pickSlot, used = usedNames(slot);
-    var h = '';
-
-    if (G.pickFirst) {
-      h += '<div class="pkBanner">已选 <b>' + esc(G.pickFirst) + '</b>，再点一个搭档。'
-        + '有史可依的默契 70 起步，硬凑的 20，得一场一场磨。</div>'
-        + '<div class="pkPitem" data-reset="1"><div class="pkAva">×</div>'
-        + '<div class="pkInfo"><div class="pkN1">重选</div><div class="pkN2">取消刚才那个人</div></div></div>';
-    }
-
-    var cands = roster().filter(function (n) {
-      if (used[n]) return false;
-      if (slot === 0) return !G.pickFirst ? true : n !== G.pickFirst;
-      return n !== G.pickFirst;
+    var i = G.slot, used = {};
+    S.lineup.forEach(function (sl, k) {
+      if (!sl || k === i) return;
+      used[sl.a] = 1; if (sl.b) used[sl.b] = 1;
     });
-    if (G.pickFirst) {
-      cands.sort(function (a, b) {
-        var ha = D[a].p.indexOf(G.pickFirst) >= 0 ? 1 : 0;
-        var hb = D[b].p.indexOf(G.pickFirst) >= 0 ? 1 : 0;
-        if (ha !== hb) return hb - ha;
-        return sum(D[b].v) - sum(D[a].v);
-      });
-    } else if (slot === 0) {
-      cands.sort(function (a, b) {
-        var sa = D[a].s ? 1 : 0, sb = D[b].s ? 1 : 0;
-        if (sa !== sb) return sb - sa;
-        return sum(D[b].v) - sum(D[a].v);
-      });
-    }
+    var h = '<div class="p2-sh-hd"><b>' + (i === 0 ? '开场 · 只能一个人' : POSNAME[i] + ' · 挑一对')
+      + '</b><button class="p2-sh-x" data-pclose="1">撤</button></div><div class="p2-sh-bd">';
 
-    if (!cands.length) {
-      h += '<div class="pkBanner bad">没闲人了。要么把上面的人换下来，要么去集卡添人。</div>';
-    }
-
-    cands.forEach(function (n) {
-      var v = D[n].v, hist = G.pickFirst && D[n].p.indexOf(G.pickFirst) >= 0;
-      var role = slot === 0 ? '' : '<i class="pkRole">' + (v[1] >= v[4] ? '捧' : '逗') + '</i>';
-      var tags = [];
-      if (D[n].s) tags.push('<i class="pkRole s">单活</i>');
-      if (D[n].p.length > 1) tags.push('<i class="pkRole m">' + D[n].p.length + ' 个搭档</i>');
-      h += '<div class="pkPitem" data-name="' + esc(n) + '">'
-        + '<div class="pkAva">' + esc(n.charAt(0)) + '</div>'
-        + '<div class="pkInfo"><div class="pkN1">' + esc(n) + role + tags.join('') + '</div>'
-        + '<div class="pkN2">人心 ' + RENNAME[renOf(n) + 2]
-        + (D[n].p.length ? '　搭过 ' + esc(D[n].p.slice(0, 2).join('、')) : '') + '</div>'
-        + '<div class="pkDims">'
-        + '<span>活<b>' + v[0] + '</b></span><span>量<b>' + v[1] + '</b></span>'
-        + '<span>底<b>' + v[2] + '</b></span><span>稳<b>' + v[3] + '</b></span>'
-        + '<span>火<b>' + v[4] + '</b></span></div></div>'
-        + '<div class="pkSt">' + (hist ? '<em>搭过</em>' : '') + '</div></div>';
-    });
-    box.innerHTML = h;
-  }
-
-  function choose(name) {
-    var slot = G.pickSlot;
-    if (slot === 0) {
-      S.lineup[0] = { a: name, b: null };
-      G.bet = null; closeSheet(); persist(); paint();
+    if (i === 0) {
+      var solos = roster().filter(function (n) { return D[n].s && !used[n]; });
+      h += '<div class="p2-notice">开场是<b>圆粘子</b>——先把人聚住。只有单口、快板、评书这类一个人使得动的活。'
+        + '</div><div class="p2-pick">';
+      if (!solos.length) h += '<div class="p2-notice">班子里的单活都排上了。要么换下来，要么去集卡。</div>';
+      solos.forEach(function (n) { h += piRow(n, '单活', '一个人撑一场'); });
+      h += '</div>';
+      sheet(h + '</div>');
       return;
     }
-    if (!G.pickFirst) { G.pickFirst = name; paintPick(); return; }
-    var a = G.pickFirst, b = name;
-    var A = D[a].v, B = D[b].v;
+
+    if (!G.first) {
+      var cands = roster().filter(function (n) {
+        if (used[n] || D[n].s) return false;
+        return partnersInHand(n, used).length > 0;
+      });
+      h += '<div class="p2-notice">先点一个人，再点他<b>搭过的那一半</b>。搭不了的人不在这个列表里——'
+        + '你手上没那一半，就搭不成。</div><div class="p2-pick">';
+      if (!cands.length) {
+        h += '<div class="p2-notice">班子里的对子都排上了。你可以把别的场次换下来，或者去集卡添人。</div>';
+      }
+      cands.forEach(function (n) {
+        var ps = partnersInHand(n, used);
+        h += piRow(n, ps.length + ' 条线', '能搭 ' + ps.join(' / '));
+      });
+      h += '</div>';
+    } else {
+      var ps2 = partnersInHand(G.first, used);
+      h += '<div class="p2-notice">已选 <b>' + esc(G.first) + '</b>。跟他真搭过、你手上又有的人：</div>'
+        + '<div class="p2-pick">'
+        + '<div class="p2-pi" data-reset="1"><div class="p2-ava">×</div>'
+        + '<div><div class="p2-mn">重选</div><div class="p2-msub">换掉刚才那个人</div></div><span></span></div>';
+      ps2.forEach(function (n) {
+        h += piRow(n, '搭过', '默契 ' + moOf(G.first, n) + ' 起', true);
+      });
+      h += '</div>';
+    }
+    sheet(h + '</div>');
+  }
+
+  function piRow(n, st, sub, hot) {
+    var v = dims(n);
+    return '<div class="p2-pi' + (hot ? ' hot' : '') + '" data-name="' + esc(n) + '">'
+      + '<div class="p2-ava">' + esc(n.charAt(0)) + '</div>'
+      + '<div><div class="p2-mn">' + esc(n) + '</div>'
+      + '<div class="p2-msub">' + esc(sub) + '　活 ' + v[0] + ' 底 ' + v[2] + ' 火 ' + v[4]
+      + '　人心 ' + RENNAME[renOf(n) + 2] + '</div></div>'
+      + '<span class="st' + (st === '搭过' ? '' : ' dim') + '">' + st + '</span></div>';
+  }
+
+  function choose(n) {
+    var i = G.slot;
+    if (i === 0) {
+      S.lineup[0] = { a: n, b: null };
+      G.bet = null;
+      closeSheet(); persist(); render();
+      return;
+    }
+    if (!G.first) { G.first = n; paintPick(); return; }
+    var a = G.first, b = n;
+    if (!legal(a, b)) { G.first = null; paintPick(); return; }
+    var A = dims(a), B = dims(b);
     var dou = A[0] > B[0] ? a : B[0] > A[0] ? b : (A[1] <= B[1] ? a : b);
-    S.lineup[slot] = { a: a, b: b, dou: dou === a ? 'a' : 'b' };
-    G.pickFirst = null; G.bet = null;
-    closeSheet(); persist(); paint();
+    S.lineup[i] = { a: a, b: b, dou: dou === a ? 'a' : 'b' };
+    G.first = null; G.bet = null;
+    closeSheet(); persist(); render();
+  }
+
+  /* 按今晚客流给一套配比：高档留够，剩下全给池子 */
+  function bestMix() {
+    var D = crowd().got;
+    var s2 = clamp(Math.round(D * shareOf(2) * 1.15), 0, S.seats);
+    var s1 = clamp(Math.round(D * shareOf(1) * 1.15), 0, S.seats - s2);
+    var s0 = S.seats - s1 - s2;
+    if (s0 < 0) { s1 = Math.max(0, s1 + s0); s0 = 0; }
+    S.mix = [s0, s1, s2];
+    persist(); paintPre();
+  }
+
+  /* ---------- 开场前：座位 + 押底 ---------- */
+  function paintPre() {
+    if (!S.lineup.every(function (x) { return x; })) return;
+    var total = S.mix[0] + S.mix[1] + S.mix[2];
+    var pre = seatCalc(crowd().got, S.mix);
+    var est = pre.gross * 0.95 - WAGE * 5 - fixedCost() - pre.openCost;
+
+    var h = '<div class="p2-sh-hd"><b>今 夜 开 场 前</b><button class="p2-sh-x" data-pclose="1">撤</button></div>'
+      + '<div class="p2-sh-bd">';
+
+    h += '<div class="p2-sec-t"><b>座 位 怎 么 分</b>'
+      + '<span><button class="p2-mini" id="p2Best">按客流配</button>'
+      + '<i class="' + (total === S.seats ? '' : 'warn') + '">' + total + ' / ' + S.seats
+      + (total === S.seats ? '' : '　差 ' + (S.seats - total)) + '</i></span></div>';
+    var sn = ['池子', '雅座', '单间'], sp = [15, 25, 40];
+    var sd = ['人多、便宜，一晚上大半是这一档', '贵一点，卖不完有三成肯降一档',
+      '最贵、最挑。开一间要 ' + openStart() + ' 洋茶水伙计'];
+    for (var i = 0; i < 3; i++) {
+      h += '<div class="p2-seat"><div><div class="n">' + sn[i] + '<small>' + sp[i] + ' 洋</small></div>'
+        + '<div class="d">' + sd[i] + '　<span style="color:#7d6f5c">估卖 ' + Math.round(pre.u[i]) + ' 个</span></div></div>'
+        + '<div class="p2-step">'
+        + '<button data-seat="' + i + '" data-v="-1"' + (S.mix[i] <= 0 ? ' disabled' : '') + '>−</button>'
+        + '<em>' + S.mix[i] + '</em>'
+        + '<button data-seat="' + i + '" data-v="1"' + (total >= S.seats ? ' disabled' : '') + '>+</button>'
+        + '</div></div>';
+    }
+
+    var gate0 = S.seats * 0.15;
+    if (total > 0 && pre.occ < gate0) {
+      h += '<div class="p2-ban bad"><b>这么分要回场</b>：坐得下 ' + Math.round(pre.occ)
+        + ' 位，不满 ' + Math.floor(gate0) + ' 位。'
+        + (S.mix[0] < pre.occ ? '池子座位太少，大半客人进不来。'
+          : S.mix[2] > S.seats * 0.5 ? '单间留太多，一间就要养一个伙计，还坐不满。'
+            : '贵的那两档留多了，卖不完也不降档。')
+        + '点「按客流配」试试。</div>';
+    }
+
+    h += '<div class="p2-sec-t"><b>押 不 押 底</b><span>不押也能过夜</span></div>';
+    var cache = betChance(1200).filter(function (x) { return x.p >= 0.02 && x.p <= 0.95; });
+    G.cache = cache;
+    if (!cache.length) {
+      h += '<div class="p2-notice">这个攒底够不着开盘线，今晚没得押。</div>';
+    } else {
+      h += '<div class="p2-bet">';
+      cache.forEach(function (x) {
+        var odds = (1 - 0.07) / x.p, on = G.bet && G.bet.line === x.line;
+        h += '<div class="p2-brow"><span class="l">押到「' + TIERNAME[x.line] + '」以上</span>'
+          + '<span class="p">' + Math.round(x.p * 100) + '%</span>'
+          + '<button data-line="' + x.line + '" class="' + (on ? 'on' : '') + '">赔 ' + odds.toFixed(1) + '</button></div>';
+      });
+      var amt = (G.bet && G.bet.amount) || 100;
+      h += '<div class="p2-amt">';
+      [100, 500, 2000].forEach(function (a) {
+        h += '<button data-amt="' + a + '" class="' + (amt === a ? 'on' : '') + '"'
+          + (S.cash < a ? ' disabled' : '') + '>' + a + '</button>';
+      });
+      h += '</div>';
+      if (G.bet) {
+        var c2 = cache.filter(function (x) { return x.line === G.bet.line; })[0];
+        var win = Math.round(G.bet.amount * ((1 - 0.07) / c2.p - 1));
+        h += '<div class="p2-tip">押 <b>' + G.bet.amount + '</b> 洋，押中拿 <b>+' + num(win)
+          + '</b>，押空全赔。押中台上人心各 +1，押错 −1。</div>';
+      } else {
+        h += '<div class="p2-tip">赔率按公开五维算，每局抽水 7%。真实概率还得看人心——那是你自己养的。</div>';
+      }
+      h += '</div>';
+    }
+
+    h += '<div class="p2-sec-t"><b>今 夜 大 概</b></div>'
+      + line('来的观众', Math.round(pre.occ) + ' 位（满 ' + Math.floor(S.seats * 0.15) + ' 位开锣）')
+      + line('毛票房', '+' + num(pre.gross))
+      + line('开启成本', '−' + num(pre.openCost))
+      + line('演员五场散活 + 场租', '−' + num(WAGE * 5 + fixedCost()))
+      + '<div class="p2-line big"><span>预估净利</span><b class="' + (est >= 0 ? 'good' : 'bad') + '">'
+      + sgn(est) + ' 洋</b></div>'
+      + '<button class="p2-go" id="p2Roll" style="margin-top:14px"' + (total === S.seats ? '' : ' disabled')
+      + '>' + (total === S.seats ? '开 锣' : '座位还差 ' + (S.seats - total) + ' 个') + '</button>';
+
+    sheet(h + '</div>');
   }
 
   /* ---------- 开演 ---------- */
   function play() {
     if (G.busy) return;
+    if (!S.lineup.every(function (x) { return x; })) return;
+    if (S.mix[0] + S.mix[1] + S.mix[2] !== S.seats) return;
     G.busy = true;
     var r = runNight();
+    var bet = G.bet;
+    G.bet = null;
     applyResult(r);
     persist();
-    paint();
-    showResult(r);
-    G.bet = null;
+    render();
+    showResult(r, bet);
     G.busy = false;
   }
 
-  function showResult(r) {
-    var h = '<div class="pkSh-hd"><b>' + (r.back ? '回场' : '掰把') + '</b>'
-      + '<button class="pkSh-x" data-pclose="1">收</button></div><div class="pkSh-bd">';
+  function showResult(r, bet) {
+    var h = '<div class="p2-sh-hd"><b>' + (r.back ? '回 场' : '掰 把') + '</b>'
+      + '<button class="p2-sh-x" data-pclose="1">收</button></div><div class="p2-sh-bd">';
 
     if (r.back) {
-      h += '<div class="pkBanner bad"><b>回场</b>：只来了 ' + Math.round(r.occ) + ' 位，不够 '
-        + Math.floor(r.gate) + ' 位，今晚不开门。票钱全退，演员结半价车钱，戏台日照样过。</div>'
-        + line('来的观众', Math.round(r.occ) + ' 位（门槛 ' + Math.floor(r.gate) + '）')
+      var lost = Math.max(4, (S.sign + Math.max(4, S.sign * 0.08)) * 0.08);
+      h += '<div class="p2-ban bad"><b>回场</b>：只来了 ' + Math.round(r.occ) + ' 位，不够 '
+        + Math.floor(r.gate) + ' 位，今晚不开门。票钱全退，演员结半价车钱，戏台日照样过一夜。</div>'
+        + line('来的观众', Math.round(r.occ) + ' 位（满 ' + Math.floor(r.gate) + ' 位开锣）')
         + line('票房', '全退，分文不收')
         + line('演员车钱（半价）', '−' + num(r.wage))
         + line('场租水电（减半）', '−' + num(r.fixed))
-        + line('今晚净利', sgn(r.net) + ' 洋', r.net >= 0 ? 'good big' : 'neg big')
-        + '<button class="pkGo" data-pclose="1">进入第 ' + S.day + ' 夜</button>';
+        + line('今晚净利', sgn(r.net) + ' 洋', r.net >= 0 ? 'good' : 'bad')
+        + line('招牌', '−' + Math.round(lost) + '　上台的人心 −1')
+        + '<button class="p2-go" data-pclose="1" style="margin-top:14px">进入第 ' + S.day + ' 夜</button>';
       sheet(h + '</div>');
       return;
     }
 
-    h += '<div class="pkRows">';
+    h += '<div class="p2-flip">';
     for (var i = 0; i < 5; i++) {
-      h += '<div class="pkTier t' + r.acts[i].t + '"><span class="pkPin">' + POSNAME[i] + '</span>'
-        + '<span class="pkTn">' + TIERNAME[r.acts[i].t] + '</span>'
-        + '<span class="pkBar"><i style="width:' + ((r.acts[i].t + 1) / 8 * 100) + '%"></i></span>'
-        + '<span class="pkFo">' + COEF[r.acts[i].t].toFixed(2) + '</span></div>';
+      var t = r.acts[i].t;
+      h += '<div class="p2-frow" style="animation-delay:' + (i * 90) + 'ms">'
+        + '<span class="pos">' + POSNAME[i] + '</span>'
+        + '<div><div class="tn t' + t + '">' + TIERNAME[t] + '</div>'
+        + '<div class="bar"><i style="width:' + ((t + 1) / 8 * 100) + '%"></i></div></div>'
+        + '<span class="co">×' + COEF[t].toFixed(2) + '</span></div>';
     }
     h += '</div>';
 
     if (r.pressed > 0) {
-      h += '<div class="pkBanner">倒二压过了攒底，攒底接不住，扣了 ' + r.pressed.toFixed(1)
-        + ' 点发挥。下次把强的往前挪。</div>';
-    }
-    h += line('来的观众', Math.round(r.occ) + ' 位（门槛 ' + Math.floor(r.gate) + '）')
-      + line('毛票房', '＋' + num(r.gross))
-      + line('整场', '×' + r.whole.toFixed(2) + (r.encore ? ' ＋返场' : ''))
-      + line('实收', '＋' + num(r.real))
-      + line('开启成本', '−' + num(r.openCost))
-      + line('演员（五场散活）', '−' + num(r.wage))
-      + line('场租水电', '−' + num(r.fixed));
-    if (r.bet) {
-      h += line('押底（押到' + TIERNAME[r.bet.line] + '）',
-        r.bet.win ? '＋' + num(r.bet.delta) : '−' + num(r.bet.amount),
-        r.bet.win ? 'good' : 'neg');
-    }
-    h += line('今晚净利', sgn(r.net) + ' 洋', r.net >= 0 ? 'good big' : 'neg big');
-
-    if (r.bet) {
-      h += '<div class="pkBanner ' + (r.bet.win ? 'good' : 'bad') + '">'
-        + (r.bet.win ? '押中了。你当着满园子押他，他给你卖命，上台的人心各 +1。'
-          : '押空了。当着同行丢人，上台的人心各 −1。') + '</div>';
+      h += '<div class="p2-ban"><b>倒二盖了底</b>：倒二比攒底还火，攒底上台接不住，扣了 '
+        + r.pressed.toFixed(1) + ' 点发挥。下次把强的往前挪。</div>';
     }
     if (r.acts[4].t >= 6) {
-      h += '<div class="pkBanner good"><b>返场</b>：' + TIERNAME[r.acts[4].t]
-        + '，台下不走、鼓掌不歇。票房加了一成二，另付 30 洋返场钱，攒底明天累一场。</div>';
+      h += '<div class="p2-ban good"><b>返场</b>：' + TIERNAME[r.acts[4].t]
+        + '，台下不走、鼓掌不歇。票房加一成二，另付 30 洋返场钱。攒底明天'
+        + '嗓子是哑的，明天歇着点。</div>';
+    }
+
+    h += line('来的观众', Math.round(r.occ) + ' 位')
+      + line('毛票房', '+' + num(r.gross))
+      + line('整场', '×' + r.whole.toFixed(2) + (r.encore ? ' ＋返场' : '') + '（基准 1.00）')
+      + line('实收', '+' + num(r.real))
+      + line('单间开启', '−' + num(r.openCost))
+      + line('演员（五场散活）', '−' + num(r.wage))
+      + line('场租水电', '−' + num(r.fixed));
+    if (bet) {
+      h += line('押到「' + TIERNAME[bet.line] + '」',
+        bet.win ? '+' + num(bet.delta) : '−' + num(bet.amount),
+        bet.win ? 'good' : 'bad');
+    }
+    h += line('今晚净利', sgn(r.net) + ' 洋', r.net >= 0 ? 'good' : 'bad')
+      + line('招牌', '+' + r.signGain.toFixed(1) + '　共 ' + num(S.sign) + '（' + LEVELS[levelOf(S.sign)].n + '）');
+
+    if (bet) {
+      h += '<div class="p2-ban ' + (bet.win ? 'good' : 'bad') + '">'
+        + (bet.win ? '<b>押中了</b>。你当着满园子押他，他给你卖命，台上的人心各 +1。'
+          : '<b>押空了</b>。当着同行丢人，台上的人心各 −1。') + '</div>';
+    }
+
+    var nxt = LEVELS[levelOf(S.sign) + 1];
+    if (nxt && S.sign >= nxt.sign && S.cash >= nxt.plaque) {
+      h += '<div class="p2-ban"><b>够得着「' + nxt.n + '」了</b>：招牌到了，匾银也够了。去园子页挂匾。</div>';
     }
     if (S.day === 1) {
-      h += '<div class="pkBanner"><b>封箱</b>：第 ' + (S.season - 1) + ' 季走完，招牌 '
-        + Math.round(S.sign) + '，字号「' + LEVELS[levelOf(S.sign)].n + '」。开箱重起一季。</div>';
+      h += '<div class="p2-ban"><b>封箱</b>：第 ' + (S.season - 1) + ' 季走完了。开箱重起一季，账照算。</div>';
     }
-    h += line('招牌', Math.round(S.sign) + '　' + LEVELS[levelOf(S.sign)].n)
-      + '<button class="pkGo" data-pclose="1">进入第 ' + S.day + ' 夜</button>';
+
+    h += '<button class="p2-go" data-pclose="1" style="margin-top:14px">进入第 ' + S.day + ' 夜</button>';
     sheet(h + '</div>');
   }
 
-  function line(k, v, cls) {
-    return '<div class="pkLine' + (cls ? ' ' + cls : '') + '"><span>' + k + '</span><b>' + v + '</b></div>';
+  /* ---------- 演员详情 ---------- */
+  function showMan(n) {
+    var v = dims(n), tr = S.train[n];
+    var K = ['活', '量', '底', '稳', '火'];
+    var h = '<div class="p2-sh-hd"><b>' + esc(n) + '</b><button class="p2-sh-x" data-pclose="1">撤</button></div>'
+      + '<div class="p2-sh-bd">';
+    h += '<div class="p2-notice">' + esc(D[n].g || '') + '</div>';
+    for (var i = 0; i < 5; i++) {
+      var grow = tr ? (tr[i] || 0) : 0;
+      h += '<div class="p2-line"><span>' + K[i] + '</span><b>' + v[i]
+        + (grow ? '　<span style="color:#8f9e6a">（练 +' + grow + '）</span>' : '') + '</b></div>';
+    }
+    h += '<div class="p2-sec-t"><b>人 心</b><span>' + RENNAME[renOf(n) + 2] + '</span></div>';
+
+    var have = ownedSet();
+    h += '<div class="p2-sec-t"><b>搭 过 的 人</b><span>' + (D[n].p.length || 0) + ' 位</span></div>';
+    if (!D[n].p.length) {
+      h += '<div class="p2-notice">' + (D[n].s ? '他一个人就能使活，能排开场。' : '他手上没有搭过的人，上不了台。') + '</div>';
+    } else {
+      h += '<div class="p2-pick">';
+      D[n].p.forEach(function (p) {
+        var ok = !!have[p];
+        h += '<div class="p2-pi' + (ok ? ' hot' : '') + '">'
+          + '<div class="p2-ava">' + esc(p.charAt(0)) + '</div>'
+          + '<div><div class="p2-mn">' + esc(p) + '</div>'
+          + '<div class="p2-msub">默契 ' + moOf(n, p) + '</div></div>'
+          + '<span class="st' + (ok ? '' : ' dim') + '">' + (ok ? '在手' : '还没集到') + '</span></div>';
+      });
+      h += '</div>';
+    }
+    sheet(h + '</div>');
   }
 
-  /* ---------- 引导 ---------- */
-  var GUIDE = [
-    { t: '排满五场就能开门', d: '开场只能一个人（单口 / 快板 / 评书最好使），后面四场都是一对搭档。点空位选人。', sel: '#pkBoard' },
-    { t: '攒底最值钱', d: '攒底占整场三分之一的权重。他弱，整场就弱；倒二还比他强，他上台接不住。', sel: '#pkBoard' },
-    { t: '座位要自己分', d: '池子 15 洋人多，单间 40 洋人少还贵。单间每开一间得养一个伙计，全留单间必回场。', sel: '#pkMixBox' },
-    { t: '押底是你的眼力', d: '赔率按公开五维算，真实概率还得看人心。人心养好了，押就是赚的。不押也能过夜。', sel: '#pkBetBox' }
-  ];
-  function litGuide(i) {
-    var all = document.querySelectorAll('.pkLit');
-    for (var k = 0; k < all.length; k++) all[k].classList.remove('pkLit');
-    var g = GUIDE[i]; if (!g) return;
-    var n = el(g.sel.replace('#', ''));
-    if (n) { n.classList.add('pkLit'); try { n.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { } }
+  /* ---------- 挂匾 / 买设施 ---------- */
+  function doPlaque() {
+    var lv = levelOf(S.sign), nxt = LEVELS[lv + 1];
+    if (!nxt) return;
+    if (S.sign < nxt.sign || S.cash < nxt.plaque) return;
+    if (!window.confirm('挂匾「' + nxt.n + '」：花 ' + num(nxt.plaque) + ' 洋，座位 ' + S.seats
+      + ' → ' + nxt.seats + '，开门门槛涨到 ' + Math.floor(nxt.seats * 0.15) + ' 位。')) return;
+    S.cash -= nxt.plaque;
+    S.level = lv + 1;
+    S.seats = nxt.seats;
+    S.mix = defaultMix();
+    persist(); render();
   }
-  function showGuide() {
-    var i = S.guide || 0, g = GUIDE[i];
-    if (!g) return;
-    var m = el('pkMask');
-    if (!m) {
-      m = document.createElement('div');
-      m.id = 'pkMask'; m.className = 'pkMask';
-      document.body.appendChild(m);
-    }
-    m.innerHTML = '<div class="pkGuideCard">'
-      + '<div class="pkGstep">' + (i + 1) + ' / ' + GUIDE.length + '</div>'
-      + '<b>' + g.t + '</b><p>' + g.d + '</p>'
-      + '<button class="pkGo" id="pkGnext">' + (i === GUIDE.length - 1 ? '开始' : '下一步') + '</button></div>';
-    m.classList.add('on');
-    m.classList.add('pkGuideOn');
-    litGuide(i);
-  }
-  function nextGuide() {
-    S.guide = (S.guide || 0) + 1;
-    persist();
-    var m = el('pkMask');
-    if (S.guide >= GUIDE.length) {
-      if (m) { m.classList.remove('on'); m.classList.remove('pkGuideOn'); }
-      var all = document.querySelectorAll('.pkLit');
-      for (var k = 0; k < all.length; k++) all[k].classList.remove('pkLit');
-      return;
-    }
-    showGuide();
+
+  function buyFac(k) {
+    var f = null;
+    FAC.forEach(function (x) { if (x.k === k) f = x; });
+    if (!f) return;
+    var l = S.up[k] || 0;
+    if (l >= f.cost.length) return;
+    var p = f.cost[l];
+    if (S.cash < p) return;
+    S.cash -= p;
+    S.up[k] = l + 1;
+    persist(); render();
   }
 
   /* ---------- 玩法 ---------- */
   function showHelp() {
-    sheet('<div class="pkSh-hd"><b>拾笑园怎么玩</b><button class="pkSh-x" data-pclose="1">撤</button></div>'
-      + '<div class="pkSh-bd">'
-      + '<div class="pkBanner"><b>你是穴头</b>，管一个园子。街上有八家园子，观众是街上共有的——你多拉一个，隔壁就少一个。</div>'
-      + '<div class="pkRule"><b>1. 班子就是你的收藏</b>你手上有过谁的卡（整卡算，半边也算），谁就能进园子上台。'
-      + '开场一个人，其余四场都是一对。</div>'
-      + '<div class="pkRule"><b>2. 一个人能换搭档</b>马三立跟赵佩茹搭过，也跟张庆森、王凤山搭过。'
-      + '有史可依的默契 70 起步，硬凑的 20，一场涨 3。默契直接进发挥。</div>'
-      + '<div class="pkRule"><b>3. 五维看什么</b>活=会使的段子，量=捧得住，底=压得住场，'
-      + '稳=出不出错（定发挥下限），火=炸不炸得起来（定上限）。卖不到 12 的人不配攒底。</div>'
-      + '<div class="pkRule"><b>4. 座位是每晚的算术</b>池子 15 洋 / 雅座 25 洋 / 单间 40 洋，'
-      + '三拨客人互不替代。客流变了，最优配比就变，押错要亏钱，全留单间必回场。</div>'
-      + '<div class="pkRule"><b>5. 六个人才开门</b>来的观众不满六个，今晚回场：票全退、结半价车钱、'
-      + '戏台日照样过，人心掉一档。字号越高，开门门槛越高。</div>'
-      + '<div class="pkRule"><b>6. 押底是赌人心</b>开演前押攒底到第几档，赔率按公开五维算，'
-      + '每局抽水 7%。押中人心 +1、押错 −1；人心为负，盘口就不开了。</div>'
-      + '<div class="pkRule"><b>7. 八档效果</b>泥了 / 闭住了 / 很温馨 / 小呲牙 / 大咔嚓 / 山崩地 / 兜四角 / 挑房盖。'
-      + '后两档触发返场，票房加一成二，但攒底明天累一场。</div>'
-      + '<div class="pkRule dim">这一版只做园子本身：洋只在园子里花，兑不成杵；'
-      + '人市、撬人、摆知、对台还没开。</div>'
+    sheet('<div class="p2-sh-hd"><b>拾笑园怎么玩</b><button class="p2-sh-x" data-pclose="1">撤</button></div>'
+      + '<div class="p2-sh-bd">'
+      + '<div class="p2-ban"><b>你是穴头</b>，管一个园子。一条街八家园子，观众是街上共有的——你多拉一个，隔壁就少一个。</div>'
+      + '<div class="p2-rule"><b>一、班子只认真搭档</b>能上台的一对，必须是真搭过的一对。'
+      + '侯宝林配郭启儒、马三立配张庆森 / 王凤山 / 赵佩茹，都行；马三立配侯宝林，不行。'
+      + '你手上有他的一半，还得有另一半——集卡直接决定你能开什么场。</div>'
+      + '<div class="p2-rule"><b>二、五场怎么排</b>开场·头场·腰·倒二·攒底，权重 0.08 / 0.14 / 0.20 / 0.25 / 0.33。'
+      + '攒底一个人占三分之一的权重，他弱整场就弱。开场只能上单口、快板、评书这类一个人的活。</div>'
+      + '<div class="p2-rule"><b>三、倒二不能盖底</b>倒二比攒底还火，攒底上台接不住，发挥要挨罚。'
+      + '手里两个强对儿，得挪一个到腰去。</div>'
+      + '<div class="p2-rule"><b>四、座位是每晚的算术</b>池子 15 洋人多、雅座 25 洋、单间 40 洋。'
+      + '三拨客人互不替代，客流变了最优配比就变。单间每开一间要养伙计——茶房升了才敢多留。</div>'
+      + '<div class="p2-rule"><b>五、六个人才开门</b>来的观众不满座位的一成半，今晚回场：票全退、'
+      + '结半价车钱、戏台日照样过，人心还掉一档。</div>'
+      + '<div class="p2-rule"><b>六、押底是赌眼力</b>开演前押攒底到第几档。赔率按公开五维算，抽水 7%；'
+      + '真实概率还得看人心，而人心是你自己养的。押中人心 +1，押错 −1。</div>'
+      + '<div class="p2-rule"><b>七、八档效果</b>泥了 / 闭住了 / 很温馨 / 小呲牙 / 大咔嚓 / 山崩地 / 兜四角 / 挑房盖。'
+      + '后两档触发返场，票房加一成二，但攒底第二天会累。</div>'
+      + '<div class="p2-rule"><b>八、字号与设施</b>招牌攒够了再花匾银挂匾，座位跟着涨，'
+      + '40 → 60 → 80 → 120 → 200。门脸让招牌涨得快，茶房压单间成本，后台免返场疲劳，科班每晚练人。</div>'
+      + '<div class="p2-rule" style="color:#6f6152">洋只在园子里花，兑不成杵。人市、撬人、摆知、对台还没开。</div>'
       + '</div>');
   }
 
   /* ---------- 重开 ---------- */
   function reset() {
-    if (!window.confirm('重开一局？园子里的招牌、洋、人心全清，收藏不动。')) return;
+    if (!window.confirm('重开一局？园子里的招牌、洋、人心、设施全清，收藏不动。')) return;
     var st = window.__qa.state();
     st.park = newState();
     S = st.park;
-    G.bet = null;
-    persist();
-    mount(root);
-    paint();
+    G.bet = null; G.tab = 'bill';
+    bust(); persist(); mount(root);
   }
 
-  /* ---------- 事件（全部委托，主视图换页也不丢） ---------- */
+  /* ---------- 引导 ---------- */
+  var GUIDE = [
+    { t: '先把五场排满', d: '点空的牌位选人。开场只能上一个（单口 / 快板 / 评书），其余四场都得是一对——而且得是真搭过的一对。', sel: '#p2Plates' },
+    { t: '攒底最值钱', d: '攒底一个人占三分之一权重，他弱整场就弱；倒二要是比他强，他上台接不住。', sel: '#p2Plates .p2-plate.key' },
+    { t: '开锣前分座位', d: '点「开锣」，先分池子 / 雅座 / 单间，想赌再押一把攒底。座位押错真会亏。', sel: '#p2Foot' },
+    { t: '攒招牌，挂匾升字号', d: '招牌到了再花匾银挂匾，座位就涨。门脸、茶房、后台、科班都在园子页里。', sel: '#p2Nav' }
+  ];
+  function clearLit() {
+    var all = document.querySelectorAll('.p2-lit');
+    for (var k = 0; k < all.length; k++) all[k].classList.remove('p2-lit');
+  }
+  function showGuide() {
+    var i = S.guide || 0, g = GUIDE[i];
+    if (!g) return;
+    var m = mask();
+    m.innerHTML = '<div class="p2-guide">'
+      + '<div class="st">' + (i + 1) + ' / ' + GUIDE.length + '</div>'
+      + '<b>' + g.t + '</b><p>' + g.d + '</p>'
+      + '<button class="p2-go" id="p2Gnext">' + (i === GUIDE.length - 1 ? '开 始' : '下 一 步') + '</button></div>';
+    m.classList.add('p2-gmask');
+    m.classList.add('on');
+    clearLit();
+    var n = null;
+    try { n = document.querySelector(g.sel); } catch (e) { n = null; }
+    if (n) { n.classList.add('p2-lit'); try { n.scrollIntoView({ block: 'center' }); } catch (e) { } }
+  }
+  function nextGuide() {
+    S.guide = (S.guide || 0) + 1;
+    persist();
+    if (S.guide >= GUIDE.length) {
+      var m = el('p2Mask');
+      if (m) { m.classList.remove('on'); m.classList.remove('p2-gmask'); }
+      clearLit();
+      return;
+    }
+    showGuide();
+  }
+
+  /* ---------- 事件（全部委托） ---------- */
   document.addEventListener('click', function (e) {
     var t = e.target;
-    if (t.id === 'pkPlay') { play(); return; }
-    if (t.id === 'pkHelp') { showHelp(); return; }
-    if (t.id === 'pkReset') { reset(); return; }
-    if (t.id === 'pkGnext') { nextGuide(); return; }
+    if (!t || !t.closest) return;
+    if (!t.closest('.p2') && !t.closest('.p2-mask')) return;
+    if (!S) return;
+
+    if (t.id === 'p2Gnext') { nextGuide(); return; }
+    if (t.closest('[data-pclose]')) { closeSheet(); return; }
+    if (t.id === 'p2Help') { showHelp(); return; }
+    if (t.id === 'p2Auto') { autoLineup(); return; }
+    if (t.id === 'p2Best') { bestMix(); return; }
+    if (t.id === 'p2Play') { paintPre(); return; }
+    if (t.id === 'p2Roll') { play(); return; }
+    if (t.id === 'p2Plaque') { doPlaque(); return; }
+
+    var nav = t.closest('[data-tab]');
+    if (nav && nav.parentNode && nav.parentNode.id === 'p2Nav') {
+      G.tab = nav.dataset.tab;
+      render();
+      return;
+    }
+
+    var fac = t.closest('[data-fac]');
+    if (fac) { if (!fac.disabled) buyFac(fac.dataset.fac); return; }
 
     var clr = t.dataset && t.dataset.clear;
     if (clr !== undefined && clr !== null && clr !== '') {
-      var i = +clr;
-      S.lineup[i] = null;
-      if (i === 4) G.bet = null;
-      persist(); paint(); return;
+      var ci = +clr;
+      S.lineup[ci] = null;
+      if (ci === 4) G.bet = null;
+      persist(); render(); return;
     }
-    var slot = t.closest && t.closest('.pkSlot');
-    if (slot) {
-      var si = +slot.dataset.slot;
-      if (S.lineup[si]) { S.lineup[si] = null; if (si === 4) G.bet = null; persist(); paint(); }
-      openPick(si);
-      return;
+
+    var seat = t.closest('[data-seat]');
+    if (seat) {
+      if (seat.disabled) return;
+      var si = +seat.dataset.seat, dv = +seat.dataset.v;
+      var total = S.mix[0] + S.mix[1] + S.mix[2];
+      if (dv > 0 && total >= S.seats) return;
+      if (dv < 0 && S.mix[si] <= 0) return;
+      S.mix[si] += dv;
+      /* 加座从池子扣、减座回池子 —— 池子是兜底那一档 */
+      if (si !== 0) {
+        if (dv > 0) S.mix[0] = Math.max(0, S.mix[0] - 1);
+        else S.mix[0] += 1;
+      }
+      persist(); paintPre(); return;
     }
-    var chip = t.closest && t.closest('.pkChip');
-    if (chip && !chip.disabled) {
+
+    var chip = t.closest('[data-line]');
+    if (chip) {
+      if (chip.disabled) return;
       var ln = +chip.dataset.line;
       var amt0 = (G.bet && G.bet.amount) || 100;
       if (S.cash < amt0) amt0 = 100;
       if (G.bet && G.bet.line === ln) G.bet = null;
       else G.bet = { line: ln, amount: amt0 };
-      paintBet(); paintPlay(); persist();
-      return;
+      paintPre(); return;
     }
-    var am = t.closest && t.closest('[data-amt]');
-    if (am && !am.disabled) {
+    var am = t.closest('[data-amt]');
+    if (am) {
+      if (am.disabled) return;
       var av = +am.dataset.amt;
       if (S.cash < av) return;
       if (G.bet) G.bet.amount = av;
-      paintBet(); persist();
-      return;
+      paintPre(); return;
     }
-    var pi = t.closest && t.closest('.pkPitem');
+
+    var pi = t.closest('[data-name]');
     if (pi) {
-      if (pi.dataset.reset) { G.pickFirst = null; paintPick(); return; }
-      if (pi.dataset.name) choose(pi.dataset.name);
+      if (pi.dataset.reset) { G.first = null; paintPick(); return; }
+      choose(pi.dataset.name); return;
+    }
+    var man = t.closest('[data-man]');
+    if (man) { showMan(man.dataset.man); return; }
+
+    var slot = t.closest('[data-slot]');
+    if (slot) {
+      var idx = +slot.dataset.slot;
+      if (S.lineup[idx]) {
+        S.lineup[idx] = null;
+        if (idx === 4) G.bet = null;
+        persist(); render();
+      }
+      openPick(idx);
       return;
     }
   });
 
-  document.addEventListener('input', function (e) {
-    if (!e.target || e.target.dataset.mi === undefined) return;
-    var i = +e.target.dataset.mi, v = clamp(+e.target.value, 0, S.seats);
-    var o = [0, 1, 2].filter(function (x) { return x !== i; });
-    var rest = S.seats - v, s0 = S.mix[o[0]], s1 = S.mix[o[1]], sm = s0 + s1 || 1;
-    S.mix[i] = v;
-    S.mix[o[0]] = Math.round(rest * s0 / sm);
-    S.mix[o[1]] = rest - S.mix[o[0]];
-    paintMix(); paintPlay(); persist();
-  });
-
-  window.PARK = { mount: mount, paint: paint, state: function () { return S; }, runNight: runNight, apply: applyResult };
+  window.PARK = {
+    mount: mount, paint: render, state: function () { return S; },
+    runNight: runNight, apply: applyResult, reset: reset,
+    auto: autoLineup, pairs: allPairs
+  };
 })();
