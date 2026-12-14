@@ -12,7 +12,7 @@
 */
 (function () {
   'use strict';
-  window.__APP_VER = '24';
+  window.__APP_VER = '25';
   var $ = function (s) { return document.querySelector(s); };
   var main = $('#main');
   var LS = 'DANG_HJ_V3';
@@ -761,10 +761,12 @@
     for (i = 0; i < NORMAL.length; i++) (hasFull(NORMAL[i].i) ? got : pool).push(NORMAL[i]);
     var p = shuffle(pool.slice()), out = [];
     while (out.length < n && p.length) out.push(p.pop());
-    while (out.length < n) {
-      if (got.length) out.push(got[(Math.random() * got.length) | 0]);
-      else out.push(NORMAL[(Math.random() * NORMAL.length) | 0]);
+    /* 没收齐的人抽新卡；收齐以后补重复的，但一包里同一张不出现两次 */
+    if (out.length < n && got.length) {
+      var g = shuffle(got.slice()), j = 0;
+      while (out.length < n) { out.push(g[j % g.length]); j++; }
     }
+    while (out.length < n) out.push(NORMAL[(Math.random() * NORMAL.length) | 0]);
     return out;
   }
 

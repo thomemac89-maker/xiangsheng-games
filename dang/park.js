@@ -45,6 +45,12 @@
   /* 骑一道：把角儿支到外头使活，跟他说一个价，差的那点自己留着（捂杵）。
      一夜最多派两个——外头也吃不下更多，再多就成白刷了 */
   var RIDE_MAX = 2;
+  /* 听腻：同一对连演到第 FRESH_WARM 夜还没换，台下就乏了。
+     每多一夜发挥掉 FRESH_STEP，最多掉到 FRESH_FLOOR；换下去歇几夜就回来。 */
+  var FRESH_WARM = 12, FRESH_STEP = 0.03, FRESH_FLOOR = 0.72, FRESH_REST = 3;
+  /* 历练：上台一次记一点，攒够 EXP_NEED 补最弱那一维。
+     每个人有自己的上限——底档 + POT_GAP，永远到不了 CAP。 */
+  var EXP_NEED = 6, POT_GAP = 5;
   var RIDE_TIER = [
     { k: 'honest', n: '照 实 说', cut: 0, risk: 0, say: '他拿全额', f: '实' },
     { k: 'light', n: '留 两 成', cut: 0.20, risk: 0.10, say: '跟他说八成', f: '两' },
@@ -186,7 +192,10 @@
   /* 一键排：挑四对最强的，最强的压攒底，次强的倒二，剩下填头场和腰 */
   function autoLineup() {
     var ps = allPairs().map(function (p) {
-      return { a: p[0], b: p[1], sc: pairScore(p[0], p[1]) };
+      return {
+        a: p[0], b: p[1],
+        sc: pairScore(p[0], p[1]) * freshRank({ a: p[0], b: p[1] })
+      };
     }).filter(function (q) { return !isOut(q.a) && !isOut(q.b); })
       .sort(function (x, y) { return y.sc - x.sc; });
     var chosen = [], used = {}, i;
@@ -230,6 +239,63 @@
     return out;
   }
 
+  /* 一个人的潜力上限：底档往上开 POT_GAP 格，永远够不到满值 24。
+     所以练出来的角儿能顶班，顶不到"天生就最好那一档"。 */
+  function potOf(n) {
+    var base = (D[n] && D[n].v) || [10, 10, 10, 10, 10];
+    return base.map(function (b) { return Math.min(CAP, b + POT_GAP); });
+  }
+  function potRoom(n) {
+    var p = potOf(n), v = dims(n), best = 99, bi = -1;
+    for (var i = 0; i < 5; i++) if (v[i] < p[i] && v[i] < best) { best = v[i]; bi = i; }
+    return bi;
+  }
+  /* 历练：上台一次一点，满了补最弱那一维。返回涨的是第几维，没涨返回 -1。
+     越往上越难：练出来的维越多，下一次要的夜数越长（6、8、10、12、14 夜） */
+  function expNeed(n) {
+    var tr = (S.train && S.train[n]) || [], k = 0;
+    for (var i = 0; i < 5; i++) k += (tr[i] || 0);
+    return EXP_NEED + 2 * k;
+  }
+  function gainExp(n) {
+    if (!n || !D[n] || potRoom(n) < 0) return -1;
+    if (!S.exp) S.exp = {};
+    S.exp[n] = (S.exp[n] || 0) + 1;
+    if (S.exp[n] < expNeed(n)) return -1;
+    S.exp[n] = 0;
+    var p = potOf(n), v = dims(n), best = 99, bi = -1;
+    for (var i = 0; i < 5; i++) {
+      if (v[i] < p[i] && v[i] < best) { best = v[i]; bi = i; }
+    }
+    if (bi < 0) return -1;
+    if (!S.train[n]) S.train[n] = [0, 0, 0, 0, 0];
+    S.train[n][bi] = (S.train[n][bi] || 0) + 1;
+    return bi;
+  }
+
+  /* 一对活的新鲜度：连演到第 FRESH_WARM 夜还不换，观众就乏了 */
+  function pairKey(a, b) {
+    if (!a || !b) return '';
+    return a < b ? a + '|' + b : b + '|' + a;
+  }
+  function freshOf(a, b) {
+    if (!a || !b || !S || !S.fresh) return 0;
+    return S.fresh[pairKey(a, b)] || 0;
+  }
+  function freshMul(sl) {
+    if (!sl || !sl.b) return 1;
+    var n = freshOf(sl.a, sl.b);
+    if (n <= FRESH_WARM) return 1;
+    return Math.max(FRESH_FLOOR, 1 - FRESH_STEP * (n - FRESH_WARM));
+  }
+  function freshPct(sl) { return Math.round((1 - freshMul(sl)) * 100); }
+  /* 排座用的罚分：一旦过了 12 夜，直接把这位按到替补后头去——
+     不然"帮我排"只会把听腻的一对从倒二挪到腰，还是它在台上。 */
+  function freshRank(sl) {
+    if (!sl || !sl.b) return 1;
+    return freshOf(sl.a, sl.b) <= FRESH_WARM ? 1 : 0.55;
+  }
+
   /* ---------- 存档 ---------- */
   function newState() {
     var cast = {};
@@ -239,7 +305,7 @@
       sign: 0, cash: START_CASH, day: 1, season: 1, nights: 0, total: 0,
       level: 0, seats: LEVELS[0].seats,
       up: { face: 0, tea: 0, back: 0, school: 0 },
-      cast: cast, train: {}, mo: {}, bought: {},
+      cast: cast, train: {}, mo: {}, bought: {}, fresh: {}, exp: {},
       bets: { n: 0, w: 0, net: 0 },
       lineup: [null, null, null, null, null],
       mix: [32, 6, 2], quota: 0, guide: 0, broke: 0, market: null,
@@ -257,6 +323,8 @@
     if (!S.mo) S.mo = {};
     if (!S.train) S.train = {};
     if (!S.bought) S.bought = {};
+    if (!S.fresh) S.fresh = {};
+    if (!S.exp) S.exp = {};
     if (!S.out) S.out = {};
     if (!S.sus) S.sus = {};
     if (typeof S.ride !== 'number') S.ride = 0;
@@ -490,13 +558,14 @@
     if (!sl) return null;
     var d = pairDims(sl), bonus = bonusOf(sl);
     var mul = !sl.b ? (D[sl.a].s ? 1.02 : 0.90) : 1;
+    var fm = freshMul(sl);
     var rawLo = 6 + d.wen * 2.0 + bonus;
     var lo = clamp(rawLo, 1, 200);
     var hi = clamp(Math.max(rawLo + 10, 20 + d.bao * 3.4 + bonus), 1, 240);
     var pr = pressedOf();
     return {
-      lo: lo * mul, hi: hi * mul, pr: pr,
-      tLo: tierOf(Math.max(1, lo * mul - pr)), tHi: tierOf(Math.max(1, hi * mul - pr))
+      lo: lo * mul * fm, hi: hi * mul * fm, pr: pr,
+      tLo: tierOf(Math.max(1, lo * mul * fm - pr)), tHi: tierOf(Math.max(1, hi * mul * fm - pr))
     };
   }
 
@@ -507,6 +576,7 @@
     var hi = Math.max(lo + 10, 20 + d.bao * 3.4 + bonus);
     var v = rnd(clamp(lo, 1, 200), clamp(hi, 1, 240));
     if (!sl.b) v *= (D[sl.a].s ? 1.02 : 0.90);
+    v *= freshMul(sl);
     return { v: v, t: tierOf(v) };
   }
 
@@ -614,9 +684,27 @@
       for (var i = 1; i < 5; i++) {
         var sl = S.lineup[i];
         if (!sl || !sl.b) continue;
-        var k = sl.a < sl.b ? sl.a + '|' + sl.b : sl.b + '|' + sl.a;
-        S.mo[k] = Math.min(12, (S.mo[k] || 0) + 1);
+        S.mo[pairKey(sl.a, sl.b)] = Math.min(12, (S.mo[pairKey(sl.a, sl.b)] || 0) + 1);
       }
+      /* 听腻：今晚上过的 +1；没上的歇一夜回来 FRESH_REST 夜 */
+      var played = {};
+      for (var j = 1; j < 5; j++) {
+        var sj = S.lineup[j];
+        if (sj && sj.b) played[pairKey(sj.a, sj.b)] = 1;
+      }
+      Object.keys(S.fresh || {}).forEach(function (k) {
+        if (played[k]) return;
+        S.fresh[k] = Math.max(0, (S.fresh[k] || 0) - FRESH_REST);
+        if (!S.fresh[k]) delete S.fresh[k];
+      });
+      Object.keys(played).forEach(function (k) { S.fresh[k] = Math.min(60, (S.fresh[k] || 0) + 1); });
+      /* 历练：上过台的人记一点，攒够了补最弱那一维 */
+      var ups = [];
+      Object.keys(onStage).forEach(function (n) {
+        var bi = gainExp(n);
+        if (bi >= 0) ups.push({ n: n, i: bi });
+      });
+      if (ups.length) r.expUp = ups;
     }
 
     /* 疲惫：先还昨夜的账，再记今夜的（顺序反了返场就罚不到人） */
@@ -735,9 +823,9 @@
   function trainOne(n) {
     if (!n || !D[n]) return false;
     if ((S.quota || 0) <= 0) return false;
-    var v = dims(n), best = 99, bi = 0;
-    for (var i = 0; i < 5; i++) if (v[i] < best) { best = v[i]; bi = i; }
-    if (best >= CAP) return false;
+    var v = dims(n), p = potOf(n), best = 99, bi = -1;
+    for (var i = 0; i < 5; i++) { if (v[i] < p[i] && v[i] < best) { best = v[i]; bi = i; } }
+    if (bi < 0) return false;
     if (!S.train[n]) S.train[n] = [0, 0, 0, 0, 0];
     S.train[n][bi] = (S.train[n][bi] || 0) + 1;
     S.quota--;
@@ -819,6 +907,24 @@
       return { t: '招牌够了，<b>可以挂匾「' + nxt.n + '」</b>', a: 'house' };
     if (S.cash < fixedCost() * 2)
       return { t: '账上紧了：<b>先开锣挣钱</b>，别急着扩座', a: 'play' };
+    /* 听腻是直接扣钱的，排在连演前头说 */
+    var tired = null;
+    for (var q = 1; q < 5; q++) {
+      var sq = S.lineup[q];
+      if (!sq || !sq.b) continue;
+      var pc = freshPct(sq);
+      if (pc > 0 && (!tired || pc > tired.p)) tired = { n: sq.a + '·' + sq.b, p: pc };
+    }
+    if (tired) {
+      var on = {};
+      S.lineup.forEach(function (s2) { if (s2) { on[s2.a] = 1; if (s2.b) on[s2.b] = 1; } });
+      var spare = allPairs().some(function (q2) { return !on[q2[0]] && !on[q2[1]]; });
+      return {
+        t: '<b>' + esc(tired.n) + '</b> 连着上太久，听腻了 −' + tired.p + '%：'
+          + (spare ? '换一对，或点「帮我排」' : '班子里没别人顶上，得去集卡或人市添一对'),
+        a: 'lineup'
+      };
+    }
     if (S.streak >= 3)
       return {
         t: '<b>连演 ' + S.streak + ' 夜</b>，今晚别断（票价 +'
@@ -854,6 +960,8 @@
         var sub = (sl.b ? '默契 ' + moOf(sl.a, sl.b)
             + (sameGuild(sl.a, sl.b) ? '<span class="p2-gm">同门</span>' : '') + '　' : '')
           + '底 ' + d.di + '　火 ' + d.bao;
+        var fp = freshPct(sl);
+        if (fp > 0) sub += '　<span class="warn">听腻了 −' + fp + '%</span>';
         if (i === 4 && d.bao < 12) sub += '　<span class="warn">火不够，压不住</span>';
         inner = who + '<div class="p2-psub">' + sub + '</div>';
       }
@@ -1245,10 +1353,12 @@
      外头来请人，报一个价；你跟他说另一个价，差的自己留着。
      钱不多不少，够疼：他今夜不在园子，戏单上那一场就得换人。
      蔓越旺越有人给他递话——所以"捂"这件事，越大的角儿越捂不住。 */
-  function isOut(n) { return !!(S.out && S.out[n] === S.day); }
+  /* 天数按"季 + 夜"一起记：不然上一季第 1 夜派走的人，这一季第 1 夜还算在外头 */
+  function dayKey() { return (S.season || 1) * 100 + (S.day || 1); }
+  function isOut(n) { return !!(S.out && S.out[n] === dayKey()); }
   function rideOutToday() {
-    var c = 0;
-    Object.keys(S.out || {}).forEach(function (n) { if (S.out[n] === S.day) c++; });
+    var c = 0, dk = dayKey();
+    Object.keys(S.out || {}).forEach(function (n) { if (S.out[n] === dk) c++; });
     return c;
   }
   function rideQuote(n) {
@@ -1272,7 +1382,10 @@
     var ps = allPairs().filter(function (p) {
       return p[0] !== excl && p[1] !== excl && !isOut(p[0]) && !isOut(p[1]);
     }).map(function (p) {
-      return { a: p[0], b: p[1], sc: pairScore(p[0], p[1]) };
+      return {
+        a: p[0], b: p[1],
+        sc: pairScore(p[0], p[1]) * freshRank({ a: p[0], b: p[1] })
+      };
     }).sort(function (x, y) { return y.sc - x.sc; });
     var used = {}, c = 0;
     ps.forEach(function (q) {
@@ -1336,7 +1449,7 @@
       toast('他这一走，水牌就排不满了——先添一个人');
       return;
     }
-    S.out[n] = S.day;
+    S.out[n] = dayKey();
     if (vac >= 0) { S.lineup[vac] = null; if (vac === 4) G.bet = null; }
 
     var p = rideRisk(n, tier);
@@ -1810,6 +1923,25 @@
         + '攒底那两位嗓子哑了，明晚这一场发挥少 2 点。</div>';
     }
 
+    /* 老活听腻了：挑最严重那一对说一句，别一次糊一屏 */
+    var worst = null;
+    for (var q = 1; q < 5; q++) {
+      var sq = S.lineup[q];
+      if (!sq || !sq.b) continue;
+      var fn = freshOf(sq.a, sq.b), fpc = freshPct(sq);
+      if (fpc > 0 && (!worst || fpc > worst.p)) worst = { n: sq.a + '·' + sq.b, d: fn, p: fpc };
+    }
+    if (worst) {
+      h += '<div class="p2-ban"><b>老活</b>：' + esc(worst.n) + ' 连着上了 ' + worst.d
+        + ' 夜，台下听腻了，发挥已经掉 ' + worst.p + '%。换一对上，或者让他歇一夜——歇一夜回来三夜。</div>';
+    }
+    if (r.expUp && r.expUp.length) {
+      var K5 = ['活', '量', '底', '稳', '火'];
+      h += '<div class="p2-ban good"><b>历练</b>：' + r.expUp.map(function (x) {
+        return esc(x.n) + ' 补了「' + K5[x.i] + '」+1';
+      }).join('、') + '。上过台的人自己会长，攒 4 点补一维。</div>';
+    }
+
     h += line('来的观众', Math.round(r.occ) + ' 位')
       + line('毛票房', '+' + num(r.gross))
       + line('整场', '×' + r.whole.toFixed(2) + (r.encore ? ' ＋返场' : '') + '（基准 1.00）')
@@ -1834,7 +1966,7 @@
           + '票价一路顶到 +' + skPct + '%。断一晚就从头来。</div>';
       }
     }
-      + line('招牌', '+' + r.signGain.toFixed(1) + '　共 ' + num(S.sign) + '（' + LEVELS[levelOf(S.sign)].n + '）');
+    h += line('招牌', '+' + r.signGain.toFixed(1) + '　共 ' + num(S.sign) + '（' + LEVELS[levelOf(S.sign)].n + '）');
 
     var nxt = LEVELS[levelOf(S.sign) + 1];
     if (S.broke) {
@@ -1862,9 +1994,11 @@
     var h = '<div class="p2-sh-hd"><b>' + esc(n) + '</b><button class="p2-sh-x" data-pclose="1">撤</button></div>'
       + '<div class="p2-sh-bd">';
     h += '<div class="p2-notice">' + esc(D[n].g || '') + '</div>';
+    var pot = potOf(n);
     for (var i = 0; i < 5; i++) {
       var grow = tr ? (tr[i] || 0) : 0;
       h += '<div class="p2-line"><span>' + K[i] + '</span><b>' + v[i]
+        + (v[i] < pot[i] ? '<span class="p2-pot">/' + pot[i] + '</span>' : '')
         + (grow ? '　<span style="color:#8f9e6a">（练 +' + grow + '）</span>' : '') + '</b></div>';
     }
     h += '<div class="p2-sec-t"><b>人 心</b><span>' + RENNAME[renOf(n) + 2] + '</span></div>';
@@ -1879,12 +2013,19 @@
       + (outc ? '今 夜 已 在 外 头' : '骑 一 道 · 让 他 出 去 使 活') + '</button>';
 
     var q = S.quota || 0;
-    var weakest = 99;
-    for (var w = 0; w < 5; w++) if (v[w] < weakest) weakest = v[w];
-    h += '<div class="p2-sec-t"><b>练 功</b><span>' + (q ? '今夜还剩 ' + q + ' 张券' : '今夜没券了') + '</span></div>'
+    var ex = (S.exp && S.exp[n]) || 0;
+    var room = potRoom(n);
+    var left = pot.reduce(function (a, b) { return a + b; }, 0) - v.reduce(function (a, b) { return a + b; }, 0);
+    h += '<div class="p2-sec-t"><b>练 功</b><span>'
+      + (room < 0 ? '已经练到顶' : '历练 ' + ex + '/' + expNeed(n) + (q ? ' · 券 ' + q + ' 张' : ''))
+      + '</span></div>'
+      + (room < 0
+        ? '<div class="p2-notice">他的底子就到这儿了，往上没路了。</div>'
+        : '<div class="p2-notice">上台一次记一点历练，攒满 <b>' + expNeed(n)
+          + '</b> 点补最弱那一维（练得越多，下一次越慢）。他还差 <b>' + left + '</b> 点到头。</div>')
       + '<button class="p2-buy" data-train="' + esc(n) + '" style="width:100%;padding:10px"'
-      + (q > 0 && weakest < CAP ? '' : ' disabled') + '>'
-      + (weakest >= CAP ? '五维已满 24' : '练 一 场 · 补「' + K[v.indexOf(weakest)] + '」+1')
+      + (q > 0 && room >= 0 ? '' : ' disabled') + '>'
+      + (room < 0 ? '练 到 顶 了' : q ? '用一张券 · 补「' + K[room] + '」+1' : '今 夜 没 券')
       + '</button>';
 
     var have = ownedSet();
@@ -1976,7 +2117,14 @@
       + '人市买来的人进班子、不占收藏，能跟你手上的人搭——只要真搭过。</div>'
       + '<div class="p2-rule"><b>十、骑一道</b>班子页点开一个人，能把他支到外头使活。外头开一个价，'
       + '你跟他说一个价，差的那点你自己留着——这叫捂杵。钱来得比开锣轻，但他今夜不在园子，'
-      + '戏单上他那场就得换人；蔓越旺越有人给他递话，被听出来得当场补回去，人心也掉。一夜最多派两个。</div>'
+      + '戏单上他那场就得换人；蔓越旺越有人给他递话，被听出来得当场补回去，人心也掉。一日最多派两个。</div>'
+      + '<div class="p2-rule"><b>十一、老活会听腻</b>同一对连着上 <b>12 夜</b>，台下就乏了：'
+      + '每多一夜发挥掉 3%，最多掉到七成二。换下去歇一夜回来 3 夜，或者换一对新面孔，'
+      + '第二天就满血。台上只靠四对最强的人躺不住，得轮着来。</div>'
+      + '<div class="p2-rule"><b>十二、生人靠历练</b>上过台的人一夜记一点历练，攒满 <b>6 点</b>补最弱那一维；'
+      + '练出来的维越多，下一次越慢（6、8、10、12、14 夜）。'
+      + '每个人有自己的天花板——底档往上五格，到不了满值 24。科班的券也一样卡在这个上限。'
+      + '底子薄的新人推到台上磨几十夜，能顶班，顶不到天生的头几名。</div>'
       + '<div class="p2-rule" style="color:#6f6152">欠到 −2000 洋就关张，园子从摆地重来，收藏和杵一分不动。</div>'
       + '</div>');
   }

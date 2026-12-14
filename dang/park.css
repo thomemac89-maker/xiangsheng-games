@@ -567,6 +567,7 @@
 }
 .p2-line:last-child { border-bottom: 0; }
 .p2-line b { font: 800 13px/1 var(--kai, serif); color: #3a2a16; }
+.p2-line .p2-pot { font: 400 10px/1 var(--song, serif); color: #a2957c; margin-left: 1px; }
 .p2-line b.good { color: #9e2b20; }
 .p2-line b.bad { color: #2f7a5e; }
 .p2-line.big { border: 0; padding-top: 10px; font-size: 13px; }
