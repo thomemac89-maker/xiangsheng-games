@@ -12,7 +12,7 @@
 */
 (function () {
   'use strict';
-  window.__APP_VER = '22';
+  window.__APP_VER = '23';
   var $ = function (s) { return document.querySelector(s); };
   var main = $('#main');
   var LS = 'DANG_HJ_V3';
@@ -2191,7 +2191,7 @@
     m.innerHTML = '<div class="dlg ann">'
       + '<button class="x" onclick="__close()">×</button>'
       + '<h3>园 子 重 做 了</h3>'
-      + '<div class="sub">2026-12-14 · v22</div>'
+      + '<div class="sub">2026-12-14 · v23</div>'
       + '<div class="annBody">'
       + '<p><b>一、台上的一对，只能是真搭档。</b>侯宝林配郭启儒、马三立配张庆森 / 王凤山 / 赵佩茹，'
       + '都行；马三立配侯宝林，不行。手上有他的一半，还得有另一半，才排得进戏单——'
@@ -2222,6 +2222,11 @@
       + '<p><b>十二、累计净利每过一万，收场时提一句打赏。</b>'
       + '制作不易，之前的抽卡与谱系图还得另购服务器和域名。'
       + '不打赏也能玩全部内容，不收费、不换卡、不换概率。</p>'
+      + '<p><b>十三、新添十二对搭档，池子从 72 对到 84 对。</b>'
+      + '有德云社草创时的郭德纲·张文顺，岳云鹏第一个固定搭档史爱东，'
+      + '于谦早年十年的搭档刘颖；也有张云雷·杨九郎、秦霄贤·孙九香、谢金·李鹤东、'
+      + '刘洪沂·李嘉存、陈寒柏·王敏、唐爱国·齐立强、吴兆南·魏龙豪、'
+      + '冯翊纲·宋少卿、杨振华·金炳昶。整卡榜的深度跟着翻了一截。</p>'
       + '<p>园子里还是两个钱袋：<b>洋</b>只管园子，兑不成<b>杵</b>。摆知、对台还没开。</p>'
       + '<p style="color:#8a7a5e"><b>注意：</b>园子的存档结构整个换了，旧进度会重开一次；'
       + '收藏、半边、杵都不受影响。</p>'
@@ -2336,7 +2341,11 @@
       var mates = G[gk].filter(function (x) { return names.indexOf(x) < 0; });
       if (!mates.length) return;
       var show = mates.slice(0, 8);
-      h += '<div class="dvLink gm"><em>同门</em>「' + esc(gk) + '」：'
+      /* 一张卡上两人门派不同、或只有一人有门派时，标清楚是谁的同门，
+         否则「同门「德云社」」摆在刘颖·于谦下面，会让人以为刘颖也是德云社的 */
+      var same = names.filter(function (x) { return P[x] && P[x].k === gk; });
+      var who = same.length < names.length ? esc(same[0]) + ' 的' : '';
+      h += '<div class="dvLink gm"><em>' + who + '同门</em>「' + esc(gk) + '」：'
         + show.map(function (x) {
           return P_FIRST[x] ? '<a data-pair="' + P_FIRST[x] + '">' + esc(x) + '</a>' : esc(x);
         }).join('')
