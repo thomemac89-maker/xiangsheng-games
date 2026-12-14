@@ -1,0 +1,170 @@
+/* ==========================================================================
+   灵动层：不换皮，只换手感
+   纸面还是纸面，动的地方照 iOS 的规矩来——
+   按下去快、弹回来慢；换页有方向；数会走；弹层能拽下来。
+   全部可降级：JS 没跑起来时 html 没有 .mReady，选中态照旧由原样式顶着。
+   ========================================================================== */
+
+:root {
+  --sp: cubic-bezier(.34, 1.42, .64, 1);      /* 有回弹，收得住 */
+  --sp2: cubic-bezier(.22, 1.04, .36, 1);     /* 只是顺，不弹 */
+}
+
+/* ---------- ① 按压：按下去快，弹回来慢 ---------- */
+button,
+.pitem,
+.p2-mini,
+.p2-buy,
+.p2-go,
+.p2-q,
+.p2-sh-x,
+.cnl,
+.tab button,
+.p2-seat,
+.p2-cheer-b,
+.tierRow .tp,
+.hcell .btn,
+.manRow,
+.p2-tk,
+.p2-tk b {
+  transition:
+    transform .34s var(--sp),
+    filter .18s ease,
+    color .2s ease,
+    background-color .2s ease,
+    border-color .2s ease,
+    box-shadow .3s var(--sp);
+  -webkit-backface-visibility: hidden;
+}
+
+html.mReady .mPress {
+  transform: scale(.963);
+  filter: brightness(.985);
+}
+html.mReady .p2-sh-x.mPress,
+html.mReady .cnl.mPress,
+html.mReady .p2-q.mPress {
+  transform: scale(.92);
+}
+html.mReady .tab button.mPress {
+  transform: scale(.97) translateY(1px);
+}
+
+/* ---------- ② 页签：滑块自己游过去 ---------- */
+.tab { position: relative; }
+.tabInd {
+  position: absolute;
+  left: 0;
+  top: 8px;
+  height: 38px;
+  border-radius: 9px 9px 0 0;
+  pointer-events: none;
+  z-index: 0;
+  background: linear-gradient(180deg, #efe4cb, #ddcfae);
+  box-shadow: inset 0 2px 0 var(--gold), 0 1px 0 #fff6;
+  transition: transform .44s var(--sp), width .44s var(--sp);
+}
+html.mReady .tab button { position: relative; z-index: 1; background: transparent; }
+html.mReady .tab button.on {
+  background: transparent;
+  box-shadow: none;
+  color: #1a222c;
+}
+
+/* ---------- ③ 换页：按方向从侧边让开 ---------- */
+@keyframes mInR { from { opacity: 0; transform: translate3d(18px, 0, 0); } }
+@keyframes mInL { from { opacity: 0; transform: translate3d(-18px, 0, 0); } }
+html.mReady #main.pin.mInR { animation: mInR .36s var(--sp2) both; }
+html.mReady #main.pin.mInL { animation: mInL .36s var(--sp2) both; }
+
+/* ---------- ④ 顶栏：往下看的时候让位给内容 ---------- */
+.hd {
+  transition: padding .34s var(--sp), box-shadow .34s var(--sp);
+}
+.brand .seal {
+  transition: width .34s var(--sp), height .34s var(--sp), font-size .34s var(--sp);
+}
+.brand b {
+  transition: font-size .34s var(--sp), letter-spacing .34s var(--sp);
+}
+body.mScrolled .hd {
+  padding-top: calc(4px + var(--safe-t));
+  padding-bottom: 4px;
+  box-shadow: 0 4px 18px #0007;
+}
+body.mScrolled .brand .seal { width: 22px; height: 22px; font-size: 13px; }
+body.mScrolled .brand b { font-size: 14px; letter-spacing: 2px; }
+
+/* ---------- ⑤ 弹层：从底下弹上来，也能拽回去 ---------- */
+.p2-mask.on { animation: p2fade .2s ease both; }
+.p2-mask.on .p2-sheet { animation: mSheetUp .46s var(--sp) both; }
+@keyframes mSheetUp {
+  0% { opacity: 0; transform: translateY(30px) scale(.965); }
+  62% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+.p2-sheet {
+  transition: transform .38s var(--sp), opacity .3s ease;
+  -webkit-touch-callout: none;
+}
+.p2-sheet.mDrag {
+  transition: none;
+  transform: translateY(var(--dy, 0));
+}
+.p2-sheet.mOut {
+  animation: mSheetOut .22s cubic-bezier(.4, 0, .9, .4) both !important;
+}
+@keyframes mSheetOut { to { transform: translateY(110%); opacity: 0; } }
+.p2-sheet .p2-sh-hd { cursor: grab; touch-action: none; }
+.p2-sheet .p2-sh-hd:active { cursor: grabbing; }
+
+/* 弹层里新出来的几块，一块一块落定 */
+html.mReady .p2-sheet .p2-sh-bd > .p2-verdict,
+html.mReady .p2-sheet .p2-sh-bd > .p2-cheer,
+html.mReady .p2-sheet .p2-sh-bd > .p2-tkq,
+html.mReady .p2-sheet .p2-sh-bd > .p2-go {
+  animation: mRise .42s var(--sp2) both;
+}
+@keyframes mRise { from { opacity: 0; transform: translateY(9px); } }
+
+/* ---------- ⑥ 数在走：等宽，不抖 ---------- */
+.cu i,
+.p2-hud-r b,
+.p2-cheer-t,
+#p2SignTot { font-variant-numeric: tabular-nums; }
+#cuNum.mBump { animation: mBump .42s var(--sp) both; }
+@keyframes mBump {
+  0% { transform: scale(1); }
+  38% { transform: scale(1.16); color: #fff3c8; }
+  100% { transform: scale(1); }
+}
+
+/* ---------- ⑦ 滚动：内容到底了别把整页带走 ---------- */
+#main { overscroll-behavior-y: contain; }
+
+/* ---------- ⑧ Toast 也弹一下 ---------- */
+.toast.on { animation: mToast .34s var(--sp) both; }
+@keyframes mToast { from { opacity: 0; transform: translate(-50%, 10px) scale(.94); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tabInd, .hd, .brand .seal, .brand b, .p2-sheet { transition: none !important; }
+  html.mReady #main.pin.mInR,
+  html.mReady #main.pin.mInL,
+  .p2-mask.on .p2-sheet,
+  html.mReady .p2-sheet .p2-sh-bd > *,
+  .toast.on,
+  #cuNum.mBump { animation: none !important; }
+}
+
+/* ---------- ⑨ 收场：弹层抬起来再撤 ---------- */
+.p2-mask.mClosing { animation: mFadeOut .19s ease both !important; }
+@keyframes mFadeOut { to { opacity: 0; } }
+
+/* ---------- ⑩ 开场：戳记落纸，一下到底 ---------- */
+@keyframes mSealDrop {
+  0% { transform: scale(2.4) rotate(-13deg); opacity: 0; }
+  52% { transform: scale(.9) rotate(3deg); opacity: 1; }
+  74% { transform: scale(1.07) rotate(-1.2deg); }
+  100% { transform: none; opacity: 1; }
+}
+html.mReady .brand .seal { animation: mSealDrop .6s cubic-bezier(.2, .9, .25, 1.04) both; }

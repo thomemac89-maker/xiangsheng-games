@@ -100,7 +100,7 @@
   var STARTER = ['王玥波', '高晓攀', '尤宪超', '金霏', '陈曦',
     '张九龄', '王九龙', '高峰', '栾云平', '裘英俊'];
 
-  var G = { tab: 'bill', slot: -1, first: null, bet: null, busy: false, cache: [], milArm: 0 };
+  var G = { tab: 'bill', slot: -1, first: null, bet: null, busy: false, cache: [], milArm: 0, cheer: 0 };
   var S = null, root = null;
 
   /* ---------- 工具 ---------- */
@@ -1752,9 +1752,25 @@
   }
   function closeSheet() {
     var m = el('p2Mask');
-    if (m) { m.classList.remove('on'); m.classList.remove('p2-gmask'); }
-    /* 收场之后才提打赏：不压着结算页，也不跟引导抢 */
-    if (G.milArm) { var k = G.milArm; G.milArm = 0; showMilestone(k); }
+    var sh = m && m.querySelector('.p2-sheet');
+    var after = function () {
+      if (m) {
+        m.classList.remove('on');
+        m.classList.remove('p2-gmask');
+        m.classList.remove('mClosing');
+      }
+      if (sh) sh.classList.remove('mOut');
+      /* 收场之后才提打赏：不压着结算页，也不跟引导抢 */
+      if (G.milArm) { var k = G.milArm; G.milArm = 0; showMilestone(k); }
+    };
+    /* 走的时候也得有个交代：先抬起来，再撤 */
+    if (m && m.classList.contains('on') && sh && !sh.classList.contains('mOut')) {
+      sh.classList.add('mOut');
+      m.classList.add('mClosing');
+      setTimeout(after, 190);
+      return;
+    }
+    after();
   }
 
   /* ---------- 破万：累计净利每过一万，提一次 ---------- */
@@ -2110,6 +2126,19 @@
       }).join('、') + '。上过台的人自己会长，攒 4 点补一维。</div>';
     }
 
+    /* 台下叫好：这晚攒底到什么份上，台下就只给几分面子 */
+    var cw = S.lineup[4];
+    var cheerWho = cw ? (cw.b && cw.dou === 'b' ? cw.b : cw.a) : '';
+    var cheerCap = r.acts[4].t >= 6 ? 5 : r.acts[4].t >= 4 ? 4 : r.acts[4].t >= 3 ? 3 : 2;
+    G.cheer = 0;
+    G.lastR = r;
+    h += '<div class="p2-cheer" id="p2Cheer" data-cap="' + cheerCap + '" data-who="' + esc(cheerWho) + '">'
+      + '<button class="p2-cheer-b" data-cheer="1">叫　好</button>'
+      + '<div class="p2-cheer-m"><i></i><i></i><i></i><i></i><i></i></div>'
+      + '<span class="p2-cheer-t">点几下，看台下认不认</span>'
+      + '<div class="p2-cheer-say" id="p2CheerSay"></div>'
+      + '</div>';
+
     h += line('来的观众', Math.round(r.occ) + ' 位')
       + line('毛票房', '+' + num(r.gross))
       + line('整场', '×' + r.whole.toFixed(2) + (r.encore ? ' ＋返场' : '') + '（基准 1.00）')
@@ -2134,7 +2163,8 @@
           + '票价一路顶到 +' + skPct + '%。断一晚就从头来。</div>';
       }
     }
-    h += line('招牌', '+' + r.signGain.toFixed(1) + '　共 ' + num(S.sign) + '（' + LEVELS[levelOf(S.sign)].n + '）');
+    h += '<div class="p2-line" id="p2SignLine"><span>招牌</span><b>+' + r.signGain.toFixed(1)
+      + '　共 <span id="p2SignTot">' + num(S.sign) + '</span>（' + LEVELS[levelOf(S.sign)].n + '）</b></div>';
 
     var nxt = LEVELS[levelOf(S.sign) + 1];
     if (S.broke) {
@@ -2153,6 +2183,71 @@
 
     h += '<button class="p2-go" data-pclose="1" style="margin-top:14px">进入第 ' + S.day + ' 夜</button>';
     sheet(h + '</div>');
+  }
+
+  /* ---------- 台下叫好 ---------- */
+  /* 不是白给：攒底到哪一档，台下就只给几分面子。点满才算满堂彩，招牌记一笔；
+     点不满就是没人应，也给一句台阶话。语气、用词全走 TALK，不另编。 */
+  function doCheer(btn) {
+    var box = el('p2Cheer');
+    if (!box || box.dataset.done === '1' || btn.disabled) return;
+    var cap = clamp(+(box.dataset.cap || 5), 1, 5);
+    G.cheer = (G.cheer || 0) + 1;
+    var n = G.cheer;
+
+    var dots = box.querySelectorAll('.p2-cheer-m i');
+    for (var i = 0; i < dots.length; i++) dots[i].classList.toggle('on', i < n);
+
+    var f = document.createElement('span');
+    f.className = 'pFly';
+    f.textContent = ['好', '好', '嗵', '噫', '好！'][Math.min(n - 1, 4)];
+    var rb = btn.getBoundingClientRect(), bb = box.getBoundingClientRect();
+    f.style.left = (rb.left - bb.left + rb.width * (0.18 + Math.random() * 0.64)) + 'px';
+    f.style.top = (rb.top - bb.top + 4) + 'px';
+    box.appendChild(f);
+    setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 1050);
+    try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {}
+    if (n < cap) return;
+
+    box.dataset.done = '1';
+    btn.disabled = true;
+    var full = cap >= 5;
+    btn.textContent = full ? '满 堂 彩' : '没 人 应';
+    var tip = box.querySelector('.p2-cheer-t');
+    if (tip) tip.style.display = 'none';
+    var who = box.dataset.who || '';
+    var txt = '';
+    if (window.TALK && who) {
+      /* 叫好就是捧他：走 reply 的捧角池，比场景句贴合 */
+      txt = window.TALK.reply(who, full ? 'praise' : 'tease', ctxOf()).text;
+    }
+    var say = el('p2CheerSay');
+    if (say) {
+      say.innerHTML = (who && txt ? '<b>' + esc(who) + '</b>' + esc(txt) : '')
+        + (full ? '<i>满堂彩　招牌 +0.8</i>' : '<i>台下没接住</i>');
+      say.classList.add('on');
+    }
+    if (full) {
+      S.sign += 0.8;
+      /* 账目里那行招牌是这之后才渲染的，把彩头记进去，+x 和总数才对得上 */
+      if (G.lastR) {
+        G.lastR.signGain += 0.8;
+        var sl = el('p2SignLine');
+        if (sl) {
+          sl.innerHTML = '<span>招牌</span><b>+' + G.lastR.signGain.toFixed(1)
+            + '　共 ' + num(S.sign) + '（' + LEVELS[levelOf(S.sign)].n + '）</b>';
+        }
+      }
+      var fl = el('flash');
+      if (fl) {
+        fl.className = 'flash soft';
+        setTimeout(function () { fl.className = 'flash'; }, 820);
+      }
+      persist();
+      toast('满堂彩　招牌 +0.8');
+    } else {
+      toast('喊不起来');
+    }
   }
 
   /* ---------- 说话 ---------- */
@@ -2489,6 +2584,8 @@
       if (P) P.show(true); else showHelp();
       return;
     }
+    var ch = t.closest('[data-cheer]');
+    if (ch) { doCheer(ch); return; }
     if (t.id === 'p2Help') { showHelp(); return; }
     if (t.closest('#p2Name')) { showRename(); return; }
     if (t.closest('#p2Rank')) { showBoard(); return; }
