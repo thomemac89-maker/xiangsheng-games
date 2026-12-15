@@ -122,7 +122,9 @@
   var STARTER = ['王玥波', '高晓攀', '尤宪超', '金霏', '陈曦',
     '张九龄', '王九龙', '高峰', '栾云平', '裘英俊'];
 
-  var G = { tab: 'bill', slot: -1, first: null, bet: null, busy: false, cache: [], milArm: 0, gs: [] };
+  var G = { tab: 'bill', slot: -1, first: null, bet: null, busy: false, cache: [], milArm: 0, gs: [],
+    drag: null, press: null, suppressClick: 0 };
+  var DRAG_HOLD = 320, DRAG_SLOP = 8, DRAG_GAP = 6;
   var S = null, root = null;
 
   /* ---------- 工具 ---------- */
@@ -1869,7 +1871,9 @@
         + '<span class="p2-pno">' + (i + 1) + '</span>'
         + '<span class="p2-ppos">' + POSNAME[i] + '<i>·</i>' + POSSUB[i] + '</span>'
         + '<div class="p2-pwho">' + inner + '</div>'
-        + (sl ? dvBars(sl) + '<span class="p2-px" data-clear="' + i + '">×</span>' : '')
+        + (sl ? dvBars(sl) + '<span class="p2-px" data-clear="' + i + '">×</span>'
+          + '<span class="p2-pgrip" data-grip="1" aria-label="拖动调换顺序" title="拖动调换顺序">'
+          + '<i></i><i></i><i></i><i></i><i></i><i></i></span>' : '')
         + '</div>';
     }
     h += '</div>';
@@ -1932,6 +1936,88 @@
     return '<div class="p2-forecast">' + line + '</div>'
       + '<button class="p2-go" id="p2Play"' + (full ? '' : ' disabled') + '>'
       + (full ? '开 锣' : '水牌没排满') + '</button>';
+  }
+
+  /* ---------- 水牌拖动换序 ---------- */
+  /* 把第 from 场的整对/群口挪到 to 位，中间各场顺移；单活只能开场、群口排在二场以后 */
+  function moveSlot(from, to) {
+    if (!S || from === to) return 'same';
+    var arr = S.lineup.slice();
+    if (!arr[from]) return 'empty';
+    var item = arr.splice(from, 1)[0];
+    arr.splice(to, 0, item);
+    for (var i = 0; i < 5; i++) {
+      var sl = arr[i]; if (!sl) continue;
+      if (i === 0 && sl.c) return 'g3';
+      if (i > 0 && !sl.b) return 'solo';
+    }
+    S.lineup = arr;
+    G.bet = null;
+    persist(); render();
+    return 'ok';
+  }
+  function cancelPress() {
+    if (G.press) { clearTimeout(G.press.t); G.press = null; }
+  }
+  function startDrag(i, e, plate) {
+    if (!S || !plate || G.drag) return;
+    var box = el('p2Plates');
+    if (!box) return;
+    var ps = [].slice.call(box.querySelectorAll('.p2-plate'));
+    if (ps.length !== 5) return;
+    cancelPress();
+    var rects = ps.map(function (p) {
+      var r = p.getBoundingClientRect();
+      return { cy: r.top + r.height / 2, h: r.height };
+    });
+    G.drag = {
+      from: i, t: i, x0: e.clientX, y0: e.clientY, moved: false, id: e.pointerId,
+      plate: plate, ps: ps, rects: rects, hD: rects[i].h + DRAG_GAP
+    };
+    box.classList.add('p2-dragging');
+    plate.classList.add('p2-dragging');
+    ps.forEach(function (p) { if (p !== plate) p.classList.add('p2-dsh'); });
+    try { plate.setPointerCapture(e.pointerId); } catch (er) { }
+  }
+  function dragMove(e) {
+    var d = G.drag; if (!d) return;
+    var dy = e.clientY - d.y0;
+    if (!d.moved) {
+      if (Math.abs(dy) < 4 && Math.abs(e.clientX - d.x0) < 4) return;
+      d.moved = true;
+    }
+    d.plate.style.transform = 'translateY(' + dy + 'px)';
+    var cen = d.rects[d.from].cy + dy, t = 0, best = 1e9;
+    for (var i = 0; i < 5; i++) {
+      var dd = Math.abs(d.rects[i].cy - cen);
+      if (dd < best) { best = dd; t = i; }
+    }
+    if (t === d.t) return;
+    d.t = t;
+    for (var j = 0; j < 5; j++) {
+      if (j === d.from) continue;
+      var off = 0;
+      if (d.from < d.t && j > d.from && j <= d.t) off = -d.hD;
+      else if (d.from > d.t && j >= d.t && j < d.from) off = d.hD;
+      d.ps[j].style.transform = off ? 'translateY(' + off + 'px)' : '';
+    }
+  }
+  function endDrag(cancel) {
+    var d = G.drag; if (!d) return;
+    G.drag = null;
+    try { d.plate.releasePointerCapture(d.id); } catch (er) { }
+    var box = el('p2Plates');
+    if (box) box.classList.remove('p2-dragging');
+    d.plate.classList.remove('p2-dragging');
+    d.ps.forEach(function (p) {
+      p.classList.remove('p2-dsh');
+      p.style.transform = '';
+    });
+    G.suppressClick = Date.now() + 450;
+    if (cancel || !d.moved || d.t === d.from) return;
+    var res = moveSlot(d.from, d.t);
+    if (res === 'solo') toast('单活只能排在开场');
+    else if (res === 'g3') toast('群口排在二场以后');
   }
 
   /* ---------- 班子 ---------- */
@@ -4062,7 +4148,8 @@
       + '侯宝林配郭启儒、马三立配张庆森 / 王凤山 / 赵佩茹，都行；马三立配侯宝林，不行。'
       + '你手上有他的一半，还得有另一半——集卡直接决定你能开什么场。</div>'
       + '<div class="p2-rule"><b>二、五场怎么排</b>开场·头场·腰·倒二·攒底，权重 0.08 / 0.14 / 0.20 / 0.25 / 0.33。'
-      + '攒底一个人占三分之一的权重，他弱整场就弱。开场只能上单口、快板、评书这类一个人的活。</div>'
+      + '攒底一个人占三分之一的权重，他弱整场就弱。开场只能上单口、快板、评书这类一个人的活。'
+      + '排好的水牌，按住牌位或右边把手上下拖，能换场次顺序。</div>'
       + '<div class="p2-rule"><b>三、倒二不能压底</b>两场比的是真能落下来的发挥（乘法比，不是五维相加）：'
       + '倒二得比攒底高出一成才算压住，高多少罚多少；底本来就比倒二响，就不罚。'
       + '手里两个强对儿，得挪一个到腰去。</div>'
@@ -4187,6 +4274,50 @@
   }
 
   /* ---------- 事件（全部委托） ---------- */
+  /* 水牌拖动：按住牌位片刻，或按住右侧把手，上下拖到别的位置松手 */
+  document.addEventListener('pointerdown', function (e) {
+    if (!S || !root || G.tab !== 'bill') return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('[data-clear]')) return;
+    var plate = t.closest('#p2Plates .p2-plate');
+    if (!plate || plate.classList.contains('empty')) return;
+    var i = +plate.dataset.slot;
+    if (t.closest('[data-grip]')) { e.preventDefault(); startDrag(i, e, plate); return; }
+    cancelPress();
+    var pr = { id: e.pointerId, x: e.clientX, y: e.clientY, plate: plate, slot: i };
+    pr.t = setTimeout(function () {
+      if (G.press !== pr) return;
+      G.press = null;
+      if (!S || !root || G.tab !== 'bill' || !plate.isConnected) return;
+      startDrag(i, { clientX: pr.x, clientY: pr.y, pointerId: pr.id }, plate);
+    }, DRAG_HOLD);
+    G.press = pr;
+  });
+  document.addEventListener('pointermove', function (e) {
+    var pr = G.press;
+    if (pr && pr.id === e.pointerId
+      && (Math.abs(e.clientX - pr.x) > DRAG_SLOP || Math.abs(e.clientY - pr.y) > DRAG_SLOP)) {
+      cancelPress();
+    }
+    var d = G.drag;
+    if (!d || d.id !== e.pointerId) return;
+    dragMove(e);
+    if (d.moved && e.cancelable) e.preventDefault();
+  }, { passive: false });
+  document.addEventListener('touchmove', function (e) {
+    if (G.drag && G.drag.moved && e.cancelable) e.preventDefault();
+  }, { passive: false });
+  function pointerDone(e, cancel) {
+    if (G.press && G.press.id === e.pointerId) cancelPress();
+    var d = G.drag;
+    if (!d || d.id !== e.pointerId) return;
+    endDrag(cancel);
+  }
+  document.addEventListener('pointerup', function (e) { pointerDone(e, false); });
+  document.addEventListener('pointercancel', function (e) { pointerDone(e, true); });
+
   /* 搜索：边打边筛，只重画名单那一段，输入框不重建 */
   document.addEventListener('input', function (e) {
     var t = e.target;
@@ -4205,6 +4336,7 @@
     if (!t || !t.closest) return;
     if (!t.closest('.p2') && !t.closest('.p2-mask')) return;
     if (!S) return;
+    if (G.suppressClick && Date.now() < G.suppressClick) { G.suppressClick = 0; return; }
 
     if (t.id === 'p2Gnext') { nextGuide(); return; }
     if (t.closest('[data-skip]')) { revealAll(); return; }
@@ -4416,6 +4548,7 @@
     var man = t.closest('[data-man]');
     if (man) { showMan(man.dataset.man); return; }
 
+    if (t.closest('[data-grip]')) return;
     var slot = t.closest('[data-slot]');
     if (slot) {
       /* 点场次就是进这一场挑人：原排的还在，选中才覆盖；要清空点右上角 × */
@@ -4484,6 +4617,7 @@
     stats: parkStats,
     lands: function () { return (S.spots || []).length; },
     /* 调试/校验用：人心、淤了、赶场 */
+    moveSlot: moveSlot,
     giftCost: giftCost, gift: giftMan, fire: fireMan, rehire: rehireGone,
     rehireCost: rehireCost, letgoPrice: letgoPrice, letgo: function () { return LGO.list; },
     pullLetgo: pullLetgo, takeLetgo: takeLetgo, canPlay: slCanPlay, chase: chaseScan,
