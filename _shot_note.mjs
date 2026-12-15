@@ -1,0 +1,13 @@
+import { chromium } from 'playwright';
+const b=await chromium.launch();
+const ctx=await b.newContext({viewport:{width:390,height:844}});
+await ctx.route('**/*',r=>{const u=r.request().url();return (u.startsWith('http://127.0.0.1:8814')||u.startsWith('data:'))?r.continue():r.abort()});
+const p=await ctx.newPage();
+await p.addInitScript(()=>{localStorage.clear();localStorage.setItem('ann_v1215','1');localStorage.setItem('xs_cards_v4',JSON.stringify({seen:true,man:0,chu:5,packs:{},got:{},lv:1,exp:0,draws:0,ach:{},author10:false}))});
+await p.goto('http://127.0.0.1:8814/index.html',{waitUntil:'load'});
+await p.waitForTimeout(1300);
+await p.locator('#authorNote').scrollIntoViewIfNeeded();
+await p.waitForTimeout(200);
+console.log(await p.evaluate(()=>document.querySelector('#anCard, .anCard').innerText.slice(0,80)));
+await p.screenshot({path:'shots_v1290/author_note_1215.png'});
+await b.close();
