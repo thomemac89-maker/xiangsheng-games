@@ -1,0 +1,21 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+await ctx.route('**/*', r => { const u = r.request().url(); return (u.startsWith('http://127.0.0.1:8814') || u.startsWith('data:')) ? r.continue() : r.abort(); });
+const p = await ctx.newPage();
+await p.addInitScript(() => { localStorage.clear(); localStorage.setItem('__q','1'); localStorage.setItem('ann_v1215','1'); localStorage.setItem('xs_cards_v4', JSON.stringify({ seen: true, man: 0, chu: 5, packs: { classic: 5 }, got: {}, lv: 1, exp: 0, draws: 0, ach: {}, author10: false })); });
+await p.goto('http://127.0.0.1:8814/index.html', { waitUntil: 'load' });
+await p.waitForTimeout(1200);
+await p.evaluate(() => { Math.random = () => 0.05; });
+await p.evaluate(() => document.getElementById('caveEntry').click());
+await p.waitForTimeout(400);
+await p.locator('#pairGrid').scrollIntoViewIfNeeded();
+await p.waitForTimeout(200);
+await p.screenshot({ path: 'shots_v1290/cave_pair_scroll.png' });
+await p.click('#pairGrid [data-open="dp2"]');
+await p.waitForTimeout(1300);
+if (await p.locator('#lvDialog.on').count()) { await p.click('#lvOk'); await p.waitForTimeout(300); }
+await p.screenshot({ path: 'shots_v1290/pair_result_half.png' });
+const info = await p.evaluate(() => ({ banner: document.getElementById('pairHalfBanner').innerText, title: document.getElementById('opResultTitle').textContent, grid: document.querySelectorAll('#tenGrid .tenCell').length, disp: getComputedStyle(document.getElementById('pairHalfBanner')).display }));
+console.log(JSON.stringify(info));
+await b.close();

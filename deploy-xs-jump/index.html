@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1c1510">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>笑林集卡 · 旧站迁移指引</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --kai:"STKaiti","KaiTi","Kaiti SC","楷体",serif;
+  --song:"STSong","Songti SC","SimSun","宋体",serif;
+  --paper:#f4ead2; --paper2:#e7d7b7; --ink:#2c2318; --muted:#8a7a62;
+  --gold:#d8ae5c; --gold2:#a8752a; --red:#a22b20; --red2:#5e120d;
+  --green:#2f5a46;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{
+  font-family:var(--song);color:#f1e3c4;
+  background:
+    radial-gradient(circle at 50% -10%,#5a3b1e66 0%,transparent 46%),
+    radial-gradient(circle at 12% 22%,#8a2a1a33 0%,transparent 40%),
+    linear-gradient(180deg,#211912 0%,#16110c 58%,#0f0c09 100%);
+  -webkit-font-smoothing:antialiased;
+}
+body:before{
+  content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+  background:
+    repeating-linear-gradient(0deg,transparent 0 4px,rgba(255,233,190,.018) 4px 5px),
+    repeating-linear-gradient(90deg,transparent 0 4px,rgba(255,233,190,.012) 4px 5px);
+}
+.wrap{max-width:520px;margin:0 auto;padding:28px 16px calc(34px + env(safe-area-inset-bottom));position:relative}
+.hero{text-align:center;padding:4px 6px 16px}
+.seal{
+  width:54px;height:54px;margin:0 auto 12px;border-radius:10px;display:grid;place-items:center;
+  font:800 27px/1 var(--kai);color:#ffe5a8;background:linear-gradient(145deg,#a92e22,#5b110c);
+  border:1.5px solid #f3d48a;box-shadow:0 5px 18px #0007,inset 0 0 0 3px #742018;
+}
+.hero h1{margin:0;font:800 26px/1.25 var(--kai);letter-spacing:4px;color:#f7e8c4;text-shadow:0 2px 10px #0009}
+.hero .sub{margin-top:8px;font:13px/1.8 var(--kai);color:#c9b58f;letter-spacing:1px}
+.rule{height:1px;margin:16px auto 0;max-width:360px;background:linear-gradient(90deg,transparent,#b78c48aa,transparent)}
+.letter{
+  margin:16px 0 18px;padding:15px 15px 14px;border-radius:15px;position:relative;
+  background:linear-gradient(180deg,#fbf4e3,#eee0c2);color:#3a2f21;
+  border:1px solid #d8c39b;box-shadow:0 12px 30px -14px #000b,inset 0 0 0 1px #fff8;
+}
+.letter .lt{display:flex;align-items:center;gap:8px;font:800 14px/1 var(--kai);color:#7a2419;letter-spacing:2px;margin-bottom:9px}
+.letter .lt i{width:22px;height:22px;flex:none;border-radius:5px;display:grid;place-items:center;font-style:normal;font:800 12px/1 var(--kai);color:#ffe4a6;background:#9b2a1f}
+.letter p{margin:0 0 7px;font:12.5px/1.85 var(--kai);color:#4b3c29}
+.letter p:last-child{margin-bottom:0}
+.letter b{color:#8d241a}
+.letter .gift{margin-top:10px;padding:9px 10px;border-radius:10px;background:#fff8e5;border:1px dashed #cbab72;
+  font:800 12.5px/1.65 var(--kai);color:#7a4a12;text-align:center}
+.letter .gift em{font-style:normal;color:#a22b20}
+.cards{display:flex;flex-direction:column;gap:12px}
+.site{
+  display:flex;align-items:center;gap:12px;padding:15px 14px;border-radius:16px;text-decoration:none;position:relative;overflow:hidden;
+  background:linear-gradient(160deg,#2a2119,#17110c);border:1px solid #725a38aa;
+  box-shadow:0 10px 26px -16px #000e,inset 0 1px 0 #ffffff0d;
+}
+.site:after{content:"";position:absolute;right:-46px;top:-46px;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,var(--glow,#d8ae5c33),transparent 68%);pointer-events:none}
+.site:active{transform:scale(.988)}
+.site .ic{
+  width:48px;height:56px;flex:none;border-radius:8px;display:grid;place-items:center;position:relative;
+  font:800 23px/1 var(--kai);color:#ffe7ae;border:1px solid #e6c47c88;
+  background:linear-gradient(160deg,var(--c1,#7a2a1f),var(--c2,#3a110c));
+  box-shadow:0 4px 12px #0008,inset 0 0 0 2px #ffffff12;
+}
+.site .tx{flex:1;min-width:0;position:relative}
+.site .tx .nm{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font:800 16px/1.3 var(--kai);color:#f6e7c5;letter-spacing:1px}
+.site .tx .nm .tag{font:700 9px/1 var(--kai);padding:3px 7px;border-radius:9px;color:#3a2500;background:linear-gradient(180deg,#f4d68d,#c99742);letter-spacing:1px}
+.site .tx .ds{margin-top:5px;font:11.5px/1.7 var(--kai);color:#b9a888}
+.site .tx .mt{margin-top:3px;font:10.5px/1.6 var(--kai);color:#d2a86c}
+.site .go{flex:none;font:800 12px/1 var(--kai);color:#3a2500;padding:9px 11px;border-radius:10px;
+  background:linear-gradient(180deg,#f1d287,#c99742);box-shadow:0 3px 10px -4px #000a;position:relative}
+.site.main{border-color:#d1a558aa;background:linear-gradient(160deg,#33261a,#1b130c)}
+.site.main .ic{background:linear-gradient(160deg,#a33426,#55110c)}
+.site.gq .ic{background:linear-gradient(160deg,#2f5a46,#122a20)}
+.site.gq{--glow:#3f8a6a33}
+.site.dang{--glow:#3d6f9a33}
+.site.dang .ic{background:linear-gradient(160deg,#2d4d70,#122338)}
+.site.dang .go{background:linear-gradient(180deg,#d9e2d0,#a6b795);color:#22301d}
+.foot{margin-top:20px;text-align:center;font:10.5px/1.9 var(--kai);color:#8f7c5c;letter-spacing:.5px}
+.foot b{color:#c9a86a}
+@media (min-width:480px){
+  .hero h1{font-size:28px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="seal">笑</div>
+    <h1>笑林集卡</h1>
+    <div class="sub">旧站已停用 · 请移步下面的新家</div>
+    <div class="rule"></div>
+  </header>
+
+  <section class="letter">
+    <div class="lt"><i>歉</i>致每一位来看笑林的朋友</div>
+    <p>原站点的云服务因资源点数耗尽而停摆，我们已经重建了新的抽卡站，把还能迁回的存档、卡池、换卡、师承等数据重新搭好了。<b>以前开过云存档的朋友</b>，到新站输入原来的存档码就能找回，存档码不变；<b>以前没有存过云存档的朋友</b>，云端没有留下记录，只能重新开始了，<b>特别特别抱歉</b>。</p>
+    <div class="gift">新站人人可领 <em>8888 蔓</em> ＋ <em>满堂彩·十连包 ×20</em></div>
+  </section>
+
+  <nav class="cards">
+    <a class="site main" href="https://xiaolin-cards.app.workbuddy.host/?sharecode=6DRUXKP7GH">
+      <div class="ic">林</div>
+      <div class="tx">
+        <div class="nm">笑林集卡<span class="tag">新抽卡站</span></div>
+        <div class="ds">相声人物志重启 · 抽卡 / 图鉴 / 换卡 / 水穴 / 谱系</div>
+        <div class="mt">老玩家带原存档码找回 · 回归补偿 8888 蔓 + 十连包 ×20</div>
+      </div>
+      <div class="go">进入 ›</div>
+    </a>
+
+    <a class="site gq" href="https://guyun-cards.app.workbuddy.host/?sharecode=2F6KT6XEQY">
+      <div class="ic">曲</div>
+      <div class="tx">
+        <div class="nm">鼓韵集卡<span class="tag" style="background:linear-gradient(180deg,#b8d8c2,#6fa585)">鼓曲抽卡站</span></div>
+        <div class="ds">鼓曲曲艺集卡 · 大鼓、坠子、快板另起一册</div>
+        <div class="mt">点进去，听一段不一样的江湖</div>
+      </div>
+      <div class="go">进入 ›</div>
+    </a>
+
+    <a class="site dang" href="https://dangjianghu.app.workbuddy.host/?sharecode=FT5CDK2BB6">
+      <div class="ic">搭</div>
+      <div class="tx">
+        <div class="nm">搭档江湖<span class="tag" style="background:linear-gradient(180deg,#c7d6e6,#7e9cb8)">抽搭档</span></div>
+        <div class="ds">一包 25 张 · 抽半边 · 换卡台合璧成整卡</div>
+        <div class="mt">抽搭档 · 凑合璧 · 换个热闹法</div>
+      </div>
+      <div class="go">进入 ›</div>
+    </a>
+  </nav>
+
+  <div class="foot">旧站不再提供抽卡与云存档功能。<br>谢谢这段路的陪伴，也谢谢你还愿意继续支持。</div>
+</div>
+</body>
+</html>

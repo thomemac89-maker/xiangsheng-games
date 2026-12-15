@@ -1870,6 +1870,68 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
   font:800 11px/19px var(--kai);font-style:normal;letter-spacing:0;color:#8f2419;
   background:linear-gradient(145deg,#fdf0cf,#eccd8f);box-shadow:0 1px 4px #c9963c55;cursor:pointer}
 .levelInfo.lbCircle:active{transform:scale(.94)}
+/* v12.90 停服致歉与回归补偿：首页常驻入口 + 开屏告玩家书 */
+.apologyBar{
+  display:flex;align-items:center;gap:9px;margin:0 0 9px;padding:9px 11px;border-radius:12px;
+  background:linear-gradient(135deg,#3a2119,#24130f);border:1px solid #d0a05788;
+  box-shadow:0 4px 14px -8px #000a,inset 0 1px 0 #ffffff10;
+}
+.apologyBar .abSeal{
+  width:28px;height:28px;flex:none;border-radius:7px;display:grid;place-items:center;
+  font:800 14px/1 var(--kai);color:#ffe7ae;background:linear-gradient(145deg,#a92e22,#5b110c);
+  border:1px solid #e9c374aa;box-shadow:inset 0 0 0 2px #742018;
+}
+.apologyBar .abTx{flex:1;min-width:0}
+.apologyBar .abTx b{display:block;font:800 12.5px/1.4 var(--kai);color:#f6e6c2;letter-spacing:.5px}
+.apologyBar .abTx span{display:block;font:10px/1.5 var(--kai);color:#c8a978;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.apologyBar .abGo{
+  flex:none;padding:7px 10px;border:0;border-radius:9px;cursor:pointer;
+  font:800 10.5px/1 var(--kai);color:#3a2500;letter-spacing:.5px;
+  background:linear-gradient(180deg,#f4d78f,#c9963c);box-shadow:0 2px 8px -3px #000b;
+}
+.apologyMask{
+  position:fixed;inset:0;z-index:135;background:rgba(16,11,7,.72);backdrop-filter:blur(4px);
+  display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;
+}
+.apologyPanel{
+  width:100%;max-width:400px;max-height:88dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  background:linear-gradient(180deg,#fbf5e7,#eee0c5);border-radius:18px;border:1px solid #d5bd91;
+  box-shadow:0 24px 60px -18px #000d,inset 0 0 0 1px #fff9;padding:16px 15px 14px;box-sizing:border-box;
+}
+.apologyHead{text-align:center;padding:2px 0 10px}
+.apologySeal{
+  width:38px;height:38px;margin:0 auto 8px;border-radius:8px;display:grid;place-items:center;
+  font:800 19px/1 var(--kai);color:#ffe7ae;background:linear-gradient(145deg,#a92e22,#5b110c);
+  border:1px solid #e6c278aa;box-shadow:0 3px 10px #0005,inset 0 0 0 2px #742018;
+}
+.apologyHead h2{margin:0;font:800 17px/1.4 var(--kai);color:#6b2c16;letter-spacing:2px}
+.apologyHead .apologySub{margin-top:4px;font:10px/1.6 var(--kai);color:#9a876a;letter-spacing:1.5px}
+.apologyBody{display:flex;flex-direction:column;gap:9px}
+.apSec{background:#fffdf6;border:1px solid #e3d3b4;border-radius:12px;padding:10px 11px}
+.apSec>b{display:block;font:800 12.5px/1.5 var(--kai);color:#7a271a;letter-spacing:1px;margin-bottom:4px}
+.apSec p{margin:0 0 5px;font:11.5px/1.78 var(--kai);color:#4a3b28}
+.apSec p:last-of-type{margin-bottom:0}
+.apSec p b{color:#8d241a}
+.apSec.apGift{background:linear-gradient(180deg,#fff6dc,#f8ead0);border-color:#d6b476}
+.apBtn{
+  display:block;width:100%;margin-top:8px;padding:10px 12px;border:0;border-radius:11px;cursor:pointer;
+  font:800 12.5px/1.2 var(--kai);letter-spacing:1px;
+}
+.apBtn.gold{background:linear-gradient(180deg,#f3d385,#c7933d);color:#3a2500;box-shadow:0 3px 10px -4px #8a5a1a99}
+.apBtn.ghost{background:#f6ecd6;color:#6a4a22;border:1px solid #d2b98c;box-shadow:none}
+.apBtn:disabled{filter:grayscale(.5) brightness(.94);cursor:default}
+.apBtn:active{transform:scale(.985)}
+.apClaimed{display:none;margin-top:8px;text-align:center;font:700 11px/1.6 var(--kai);color:#2f6f4c}
+.apCloseBtn{margin-top:11px}
+/* v12.90 搭档包开包结果里的半卡提示 */
+.pairHalfBanner{display:none;margin:8px auto 0;max-width:330px;padding:8px 10px;border-radius:11px;
+  background:linear-gradient(135deg,#2a1a12,#1a110b);border:1px solid #c9963c88;box-shadow:0 6px 16px -8px #000c}
+.pairHalfBanner .phbRow{display:flex;align-items:center;gap:9px}
+.pairHalfBanner .phbTx{flex:1;min-width:0;text-align:left}
+.pairHalfBanner .phbTx b{display:block;font:800 12px/1.4 var(--kai);color:#f4d68d;letter-spacing:1px}
+.pairHalfBanner .phbTx span{display:block;font:10px/1.55 var(--kai);color:#c6b08a;margin-top:2px;word-break:break-all}
+.pairHalfBanner .phbBtn{flex:none;padding:8px 10px;border:0;border-radius:9px;cursor:pointer;
+  font:800 11px/1 var(--kai);color:#3a2500;background:linear-gradient(180deg,#f4d78f,#c9963c)}
 </style>
 </head>
 <body>
@@ -1899,6 +1961,11 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
       <div class="anDots" id="anDots"></div>
     </div>
     <div class="reviewNotice" id="reviewNotice"></div>
+    <div class="apologyBar" id="apologyBar">
+      <div class="abSeal">歉</div>
+      <div class="abTx"><b>停服致歉 · 回归补偿</b><span id="apBarSub">云存档指引 · 人人可领 8888 蔓 + 十连包 ×20</span></div>
+      <button class="abGo" id="apologyOpen">查看 / 领取</button>
+    </div>
     <div class="lineageEntry bdTopEntry" id="boardEntry">
       <div class="leIcon">言</div>
       <div class="leText"><b>留言板 · 说两句</b><span>谁都能看 · 永久留着 · 夸的损的都收着</span></div>
@@ -1989,15 +2056,15 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
         <button id="cavEx1">换 1 杵</button><button id="cavExMax">全换</button></div>
       <div class="cavSec">群口十景 · 卡包（每包1杵 / 25连）</div>
       <div class="cavGrid" id="cavGrid"></div>
-      <!-- v12.108 搭档秘境：全站唯一一处「不写说明」的板块。
-           只有池面（秘藏第几、一池二影），机制靠物自述，不解释怎么玩。 -->
+      <!-- v12.90 搭档对台：改成「一包 25 张、1 杵、概率得一影」的抽搭档模式；
+           仍不写姓名与规则细账，靠池面与取影自述。 -->
       <div class="cavSec pairSec">秘 藏 · 对 台</div>
       <div class="pairGrid" id="pairGrid"></div>
       <div class="cavSec">说明</div>
       <div style="font:11px/1.9 var(--kai);color:#79b894;background:#0e2018;border:1px solid #2a5a42;border-radius:12px;padding:12px">
-        · 每包 25 连，必出高稀有保障；本包专属 SX 越抽越易出，不再无止境空抽。<br>
-        · 十景各藏一张 SX 群口卡，包名隐去，探穴方知其名。<br>
-        · 另有一张隐藏最难抽卡，十包皆可能邂逅，概率同神卡，全凭机缘。<br>
+        · 群口十景：一杵一包 25 连，必出高稀有保障；本包专属 SX 越抽越易出。<br>
+        · 秘藏对台：一杵一包 25 张，每包有缘得该对其中一影；得了一影后，另一半只能与人搭对换回。<br>
+        · 两影合璧，才成一张搭档整卡入图鉴；隐藏档不设专属包，开任意搭档包时极低概率逢上。<br>
         · 秘境可抽到其他各包所有卡；两张神卡不入此池。<br>
         · 杵只通用于秘境，兑换后不可换回蔓，请斟酌。
       </div>
@@ -2026,6 +2093,7 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
       <div class="card-stage" id="cardStage"><div class="rays"></div><div class="bigCardWrap" id="bigCardWrap"></div></div>
       <div class="tenGrid" id="tenGrid"></div>
       <div class="gainMan" id="gainMan"></div>
+      <div class="pairHalfBanner" id="pairHalfBanner" style="display:none"></div>
       <div class="opActions"><button class="btnGray" id="opClose3">收下</button><button class="btnShare" id="shareBtn">分享</button><button class="btnGold" id="seeAll" style="display:none;white-space:nowrap">查看全部</button><button class="btnGold" id="opAgain">再开一包</button></div>
     </div>
   </div>
@@ -2099,7 +2167,7 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
       <div class="probTip" style="margin-top:12px;border-top:1px dashed #cdbb9c;padding-top:10px"><b>【免责声明】</b>本游戏仅供娱乐，人物信息整理自公开网络资料与观众提交，可能存在错漏；部分图片由观众上传或经 AI 生成/修复，仅作演绎用途，不代表任何官方立场；本作品非商用无盈利，如有侵权请联系作者删除；相关资料以官方公开信息为准。</div>
       <div class="refreshRow"><button class="refreshBtn" id="blMgrBtn" style="background:linear-gradient(180deg,#f2d9d9,#e0b4b4);border-color:#a06a6a;color:#6a2a2a">🚫 拉黑管理 · 仅自己可见</button></div>
     </div>
-    <div class="fixTarget" style="margin-top:14px;color:#6b4a12">☁ 云端存档 · 换手机 / 换微信不丢卡</div>
+    <div class="fixTarget" id="cloudSaveBox" style="margin-top:14px;color:#6b4a12">☁ 云端存档 · 换手机 / 换微信不丢卡</div>
     <div class="fixNote" id="cloudSaveStat" style="margin:0 0 8px"></div>
     <input id="cloudCodeInput" placeholder="设置存档码（4~12位，自己起个记熟的）">
     <button class="btnGold" id="cloudSaveBtn">开启 / 更新云端备份</button>
@@ -2107,6 +2175,7 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
     <button class="abtn agray" id="cloudRestoreBtn" style="width:100%">⬇ 按存档码找回存档</button>
     <div class="fixNote">开启后每次抽卡自动备份到云端；换微信/换手机后输入原存档码即可找回全部收藏、蔓、等级和卡包。<br>
       <b>换存档码是「迁移」不是「复制」</b>：旧码立刻作废，同一份存档不会变成两个号（一个号只能占一个榜单名次）。</div>
+    <div class="fixNote" style="color:#9e2b20;border-color:#e0b4a4;background:#fff5ef">停服说明：原站停服前<b>没有开过云存档</b>的旧号，云端没有记录，已无法找回，特别特别抱歉；在新站设好存档码，之后换设备就不怕丢。新站回归补偿（8888 蔓 + 十连包 ×20）在首页「停服致歉 · 回归补偿」里人人可领。</div>
     <div class="fixTarget" style="margin-top:14px;color:#6b4a12">🎁 兑换码 · 限定卡兑换</div>
     <input id="redeemInput" placeholder="输入兑换码">
     <button class="abtn agray" id="redeemBtn" style="width:100%">🎁 兑换</button>
@@ -2454,20 +2523,37 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
   </div>
   <!--ADMIN-DOM-END-->
   <div class="toast" id="toast"></div>
-  <div id="annMask" style="display:none;position:fixed;inset:0;z-index:130;background:rgba(20,14,8,.55)">
-    <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:86%;max-width:380px;background:#f7efe2;border-radius:16px;padding:18px 16px;box-shadow:0 10px 40px rgba(0,0,0,.35);max-height:80vh;overflow-y:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box">
-      <h2 style="margin:0 0 6px;font-size:18px;color:#6b4a12;font-family:var(--kai);text-align:center">📢 更新公告 · 这几天改了什么</h2>
-      <div style="font-size:12.5px;line-height:1.9;color:#3a2f20;font-family:var(--kai)">
-        <div style="margin-bottom:5px">① <b>换卡大厅改成「一对一指定」</b>：挂单时必须选一张你想换到的卡，别人点这单<b>只能用那张卡换</b>，给别的卡换不走。想求某张卡，从那张卡详情点「求这张卡」，想换到的位置已经替你填好。</div>
-        <div style="margin-bottom:5px">② <b>卡面表态</b>：抽到的卡、图鉴里点开的卡，下面一排<b>赞 / 心</b>。一人一卡一票，可以换、可以撤。</div>
-        <div style="margin-bottom:5px">③ <b>留言板</b>：首页就能看见。现在每条都能点赞点踩，<b>被十个人踩下去的自动下架</b>；撤下去的只是不在前台显示，话还留着。</div>
-        <div style="margin-bottom:5px">④ <b>申卡必填</b>：搭档卡、师徒卡拆成两个人两个框，只填一位会被弹回去补，不会再出现半张卡。</div>
-        <div style="margin-bottom:5px">⑤ <b>开包</b>：没撕开就叉掉的包全额退回，不再吞包；刚通过的新卡会自动刷新出来，不用等更新。</div>
-        <div style="margin-bottom:5px">⑥ <b>用字与谱系</b>：全站统一写「海青」；张三禄单列一档（无师无徒），相声传承从朱绍文起，代拉师弟按同辈显示。</div>
-        <div>⑦ <b>图鉴</b>：默认按辈分排序，切换排序不再卡；同一个名字的卡可以并存，不会互相顶掉。</div>
-        <div style="margin-top:9px;padding-top:8px;border-top:1px dashed #d9c9a6">这几天审卡、对资料，几个人分着做，谁都没少往里头搭时间，<b>皮克斯</b>做得尤其多——一张张看、一条条核。谢谢他，也谢谢我们这一群。</div>
+  <div id="annMask" class="apologyMask" style="display:none">
+    <div class="apologyPanel">
+      <div class="apologyHead">
+        <div class="apologySeal">歉</div>
+        <h2>致每一位来看笑林的朋友</h2>
+        <div class="apologySub">停服说明 · 云存档指引 · 回归补偿</div>
       </div>
-      <button class="btnGold" id="annOk" style="width:100%;margin-top:12px">知道了，去抽卡</button>
+      <div class="apologyBody">
+        <div class="apSec">
+          <b>这几天发生了什么</b>
+          <p>12 月 13 日起，原站点的云服务资源点数耗尽，云数据库被隔离，存档、换卡、榜单这些云端功能都停了。我们紧急重建了新站「笑林集卡」，把还能迁回的存档、卡池、换卡、师承等数据全部重新搭了起来。这几天让大家打不开、存不上、心里没底，特别特别抱歉。</p>
+        </div>
+        <div class="apSec">
+          <b>先看云存档（重要）</b>
+          <p>① <b>以前开过云存档</b>：点「去设置 / 找回云存档」输入原来的存档码找回即可，存档码不变，数据已经搬过来了。</p>
+          <p>② <b>以前没开过云存档</b>：云端没有留下你的记录，旧号只能重新开始了，特别特别抱歉。</p>
+          <p>③ <b>以后请一定开云存档</b>：起一个 4~12 位存档码，抽卡会自动上传，换手机、换微信也能找回。</p>
+          <button class="apBtn ghost" id="apGoCloud">去设置 / 找回云存档</button>
+        </div>
+        <div class="apSec apGift">
+          <b>一点心意，人人可领</b>
+          <p>新站所有朋友——老玩家、重新开始的、新来的——都可领取：<b>8888 蔓</b> ＋ <b>满堂彩·十连包 ×20</b>（20 张十连抽卡包）。</p>
+          <button class="apBtn gold" id="apClaim">领取补偿 · 8888 蔓 + 十连包 ×20</button>
+          <div class="apClaimed" id="apClaimed">已领取 · 谢谢你还愿意回来</div>
+        </div>
+        <div class="apSec">
+          <b>谢谢你们</b>
+          <p>谢谢这段时间一直在等、在问、在帮着看问题的每一位，也谢谢还愿意继续支持的朋友。除了笑林集卡，鼓曲抽卡站和搭档江湖也都还在，欢迎常来玩。我们会把这儿继续好好做下去。</p>
+        </div>
+      </div>
+      <button class="apBtn gold apCloseBtn" id="annOk">知道了，去抽卡</button>
     </div>
   </div>
 <script src="wbc-sdk.js"></script>
@@ -3827,18 +3913,15 @@ function caveOpen(id){
 $('caveEntry').onclick=()=>{renderCave();$('caveApp').classList.add('on')};
 $('cavBack').onclick=()=>{$('caveApp').classList.remove('on')};
 
-/* ================= v12.108 水穴 · 搭档秘境 =================
-   规则（刻意不在界面里解释，靠物自述）：
-   · 一档一池，池中两影，一杵开池只取一影，取到哪一影随机；
-   · 开池即闭，永不再开（这是「必须两个人」的唯一硬约束：一个人无法在本档拿第二张）；
-   · 两影分处两人，经「搭对」互换，才合成一张整卡入图鉴；
-   · 整卡只给「持有互补那一半的那两个人」，不是单方赠予——只有单方得，就没人愿意当另一半；
-   · 隐藏档不设专属池，开任意搭档池时极低概率逢上，且只出其中一影。
-   三个取舍已定，理由写在这里，改的时候别绕过去：
-   1) 1 杵只出一张半卡（不是 25 连）：池子「只取一影」是本模式的定义，凑 25 张会把这件事说糊；
-   2) 开池永闭，不做「暂时关闭」：可重开就能一个人抽到 a 再抽到 b，机制当场作废；
-   3) 半卡不进 save.got、不进换卡系统：一进去就能在换卡大厅倒手，稀缺立刻崩。 */
-const PAIR_HID_RATE=0.004;   /* 隐藏档半卡：每开一池 0.4% */
+/* ================= v12.90 水穴 · 搭档秘境（改成「抽搭档」模式）=================
+   规则（对齐搭档江湖的抽搭档，不含园子模拟）：
+   · 一包 25 张，1 杵；抽的是普通池，25 张里可能逢上该对其中一影（每包 10%，隐藏档 0.4% 另掷）；
+   · 同一对得了一影之后不能再开这一对的包——另一半只能经「搭对」口令找持对面的人换；
+   · 两影合璧才成一张搭档整卡入图鉴；整卡只给互补两半的两人；
+   · 半卡仍不进 save.got、不进换卡系统；隐藏档不设专属包。 */
+const PAIR_HID_RATE=0.004;   /* 隐藏档半卡：每开一包搭档包 0.4% */
+const PAIR_HALF_RATE=0.10;   /* 普通半卡：每开一包该对搭档包 10%（搭档江湖同款） */
+const PAIR_PACK_N=25;        /* 一包 25 张 */
 const PAIR_CN=['壹','贰','叁','肆','伍','陆','柒','捌','玖','拾'];
 function pairHalfImg(pp,side){
   const nm=side==='a'?pp.a:pp.b;
@@ -3859,30 +3942,39 @@ function pairHalfHtml(pp,side,extra){
     (src?'<img class="hcImg" src="'+src+'" alt="半">':'<div class="hcImg" style="background:#151515"></div>')+
     '<div class="hcTear"></div><div class="hcFoil"></div><div class="hcTag">'+(extra||'半')+'</div></div>';
 }
+function pairHalfEligible(dpId){
+  if(save.half&&save.half[dpId])return false;
+  if(save.got&&save.got['pair:'+dpId]>0)return false;
+  if(save.halfRm&&save.halfRm[dpId])return false;
+  return true;
+}
+function pairPackOf(pp){
+  const n=PAIR_LIST.filter(x=>!x.hidden).indexOf(pp);
+  return {id:'pairpack_'+pp.id,pairId:pp.id,name:'秘藏 · '+(PAIR_CN[n]||'对台'),sub:'搭档包 · 25 张',
+    seal:'搭',c1:pp.c1,c2:pp.c2,cave:true,tier:2,size:1};
+}
+function hidePairBanner(){const b=$('pairHalfBanner');if(b){b.style.display='none';b.innerHTML=''}}
 function renderPairGrid(){
   const grid=$('pairGrid');if(!grid)return;grid.innerHTML='';
   PAIR_LIST.forEach((pp,i)=>{
     if(pp.hidden)return;
-    const used=save.pairUsed&&save.pairUsed[pp.id];
     const half=save.half&&save.half[pp.id];
     const full=save.got&&save.got['pair:'+pp.id];
-    const div=document.createElement('div');div.className='dpPool'+(used?' used':'');
+    const div=document.createElement('div');div.className='dpPool';
     div.style.setProperty('--c1',pp.c1);div.style.setProperty('--c2',pp.c2);
     let inner='<div class="dpNo">秘藏 · '+PAIR_CN[i]+'</div>';
     if(full>0){
       inner+='<div class="dpWord">对台已成</div><div class="dpMeta">已成 '+full+' 张</div>'+
         '<div class="dpPreview"><img src="'+(pairFullImg(pp)||pairHalfImg(pp,'a'))+'" style="width:100%;height:100%;object-fit:cover" alt=""></div>'+
-        '<div class="dpSeal">已 闭</div>';
+        '<div class="dpSeal">已 合 璧</div>';
     }else if(half){
-      inner+='<div class="dpWord">一影在手</div><div class="dpMeta">'+(pp.hidden?'':'池已闭 · 待配')+'</div>'+
+      inner+='<div class="dpWord">一影在手</div><div class="dpMeta">另一半只能找人搭对</div>'+
         '<div class="dpPreview">'+pairHalfHtml(pp,half,'半')+'</div>'+
         '<button class="dpBtn" data-merge="'+pp.id+'">搭 对</button>';
-    }else if(used){
-      inner+='<div class="dpWord">已让出</div><div class="dpMeta">那一影已不在你手</div><div class="dpSeal">已 闭</div>';
     }else{
-      inner+='<div class="dpWord">一池二影</div><div class="dpMeta">取一</div>'+
+      inner+='<div class="dpWord">一包二十五张</div><div class="dpMeta">1 杵开一包 · 有缘得一影</div>'+
         '<button class="dpBtn" data-open="'+pp.id+'"'+(save.chu<CAVE_COST?' disabled':'')+'>'+
-        (save.chu<CAVE_COST?'杵不足':'开池 · 1杵')+'</button>';
+        (save.chu<CAVE_COST?'杵不足':'开包 · 1杵 / 25张')+'</button>';
     }
     div.innerHTML=inner;
     grid.appendChild(div);
@@ -3890,43 +3982,32 @@ function renderPairGrid(){
   grid.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>pairOpen(b.dataset.open));
   grid.querySelectorAll('[data-merge]').forEach(b=>b.onclick=()=>pairMergePanel(b.dataset.merge));
 }
-/* 开池：扣杵 → 随机取一影 → 池子永闭 */
+/* 开包：不先扣杵，撕开结算时才扣（中途叉掉不损失）；一包 25 张，半卡由 doReveal 掷 */
 function pairOpen(dpId){
   const pp=PAIR_LIST.find(x=>x.id===dpId);if(!pp)return;
-  if(save.pairUsed&&save.pairUsed[dpId]){toast('此池已闭');return}
-  if(save.chu<CAVE_COST){toast('杵不足');return}
-  save.chu-=CAVE_COST;
-  /* 隐藏档：先掷一次，逢上就出隐藏档的一影，本池仍照常闭 */
-  let target=pp,side=Math.random()<.5?'a':'b';
-  const hid=PAIR_LIST.find(x=>x.hidden);
-  if(hid&&!save.pairUsed[hid.id]&&!save.half[hid.id]&&!(save.got['pair:'+hid.id]>0)&&Math.random()<PAIR_HID_RATE){
-    target=hid;side=Math.random()<.5?'a':'b';
-    if(!save.pairUsed)save.pairUsed={};
-    save.pairUsed[hid.id]=side;
-    if(!save.half)save.half={};
-    save.half[hid.id]=side;
-    save._t=Date.now();
-    try{localStorage.setItem(SKEY,JSON.stringify(save))}catch(e){}
-    persist();renderCave();
-    pairShowHalf(target,side,true);
+  if(!pairHalfEligible(dpId)){
+    toast((save.half&&save.half[dpId])?'已有一影，另一半只能找人搭对':'这一对已合璧');
     return;
   }
-  if(!save.pairUsed)save.pairUsed={};
-  if(!save.half)save.half={};
-  save.pairUsed[dpId]=side;
-  save.half[dpId]=side;
-  /* 先直写磁盘再 persist：persistNow 会读回磁盘做 _guardMerge，
-     不先落盘会让刚写的半卡在合并时被磁盘旧值盖掉（和换卡扣卡同一个坑）。 */
-  save._t=Date.now();
-  try{localStorage.setItem(SKEY,JSON.stringify(save))}catch(e){}
-  persist();renderCave();
-  pairShowHalf(target,side,false);
+  if(save.chu<CAVE_COST){toast('杵不足，先去蔓市换杵');return}
+  const p=pairPackOf(pp);
+  curPack=p;setPackSkin(p);PackTear.reset();
+  $('packSeal').textContent=p.seal;
+  $('opResult').classList.remove('on');$('opResultTitle').textContent='';$('gainMan').textContent='';
+  $('bigCardWrap').style.display='';$('tenGrid').style.display='none';$('tenGrid').innerHTML='';$('seeAll').style.display='none';
+  $('pack3d').style.animation='';stagedMode=false;curCount=1;curOpen=null;
+  hidePairBanner();
+  $('opHint').style.display='block';$('opHint').textContent='按住卡包 · 向上撕开';
+  $('opAgain').textContent='再开一包';
+  $('caveApp').classList.remove('on');
+  $('openMask').classList.add('on');
+  reveal(true);
 }
 /* 取影弹层 */
 function pairShowHalf(pp,side,isHidden){
   const nm=side==='a'?pp.a:pp.b;
   $('dpT').textContent=isHidden?'对 台 · 藏':'取 一 影';
-  $('dpSub').textContent=isHidden?'这一池底下还有一层':'此池已闭';
+  $('dpSub').textContent=isHidden?'这一包底下还有一层':'一包终得一影 · 另一半只能找人搭对';
   $('dpStage').innerHTML=pairHalfHtml(pp,side,isHidden?'藏':'半');
   $('dpBody').innerHTML='<div class="dpOut">'+esc(nm)+'<br>'+
     (isHidden?'':'只此一影 · 另一半在别处')+'</div>';
@@ -4656,13 +4737,18 @@ function reveal(instant){
 function doReveal(tok){
   /* v12.74 本次开包已被关闭（仓库退回、令牌自增）→ 这次定时抽卡直接作废，不发卡不扣包 */
   if(tok!=null&&tok!==OP_TOK){if(RV_TOK===tok)revealing=false;return}
-  const p=curPack,total=p.cave?CAVE_N:((p.size||1)*curCount),cards=[];
+  const p=curPack,total=p.pairId?PAIR_PACK_N:(p.cave?CAVE_N:((p.size||1)*curCount)),cards=[];
+  if(p.pairId){
+    /* v12.90 搭档包：撕开拆包才扣 1 杵；中途叉掉不扣 */
+    if(save.chu<CAVE_COST){revealing=false;$('openMask').classList.remove('on');toast('杵不足，先去蔓市换杵');curPack=null;try{renderCave();$('caveApp').classList.add('on')}catch(e){}return}
+    save.chu-=CAVE_COST;
+  }
   if(curOpen&&curOpen.id===p.id)curOpen.done=true;   /* 已开始发卡，不再可退 */
   for(let i=0;i<total;i++)cards.push(drawCard(p));
   /* v12.1 软保底：水穴包没出 SX 则累积未出次数，下包概率递增；出过（drawCard 内已清零）不重复累加 */
-  if(p.cave&&!cards.some(c=>c.rare==='SX')){save.sxDry=(save.sxDry||0)+1;persist()}
-  /* v12.1 水穴：25 连必有至少一张高稀有保障（不含 SX 本身），SX 概率见 drawCard 的软保底 */
-  if(p.cave&&!cards.some(c=>c.rare==='SX'||c.rare==='SSR'||c.rare==='UR'||c.rare==='X'||c.rare==='ZR'||c.rare==='H')){
+  if(p.cave&&p.sxIdx!=null&&!cards.some(c=>c.rare==='SX')){save.sxDry=(save.sxDry||0)+1;persist()}
+  /* v12.1 水穴群口包：25 连必有至少一张高稀有保障（不含 SX 本身），SX 概率见 drawCard 的软保底 */
+  if(p.cave&&p.sxIdx!=null&&!cards.some(c=>c.rare==='SX'||c.rare==='SSR'||c.rare==='UR'||c.rare==='X'||c.rare==='ZR'||c.rare==='H')){
     const hi=ALL.filter(c=>CAVE_EXCL(c)&&['SSR','UR','X','ZR','H'].includes(c.rare));
     if(hi.length)cards[Math.floor(Math.random()*cards.length)]=hi[Math.floor(Math.random()*hi.length)];
   }
@@ -4678,6 +4764,23 @@ function doReveal(tok){
   if(total>1&&!cards.some(c=>hiList.includes(c.rare))){
     const hi=ALL.filter(c=>hiList.includes(c.rare));
     if(hi.length)cards[Math.floor(Math.random()*cards.length)]=hi[Math.floor(Math.random()*hi.length)];
+  }
+  /* v12.90 搭档包：开完 25 张再掷半卡。隐藏档 0.4% 先掷，否则该对 10% 得一影。
+     得了一影后存进 save.half / pairUsed（墓碑 halfRm 挡合并复活，见 _guardMerge）。 */
+  let pairGot=null;
+  if(p.pairId){
+    const pp=PAIR_LIST.find(x=>x.id===p.pairId);
+    const hid=PAIR_LIST.find(x=>x.hidden);
+    const hidOk=hid&&!(save.half&&save.half[hid.id])&&!(save.got&&save.got['pair:'+hid.id]>0)&&!(save.halfRm&&save.halfRm[hid.id]);
+    let target=null,side=null,isHid=false;
+    if(hidOk&&Math.random()<PAIR_HID_RATE){target=hid;side=Math.random()<.5?'a':'b';isHid=true}
+    else if(pp&&pairHalfEligible(pp.id)&&Math.random()<PAIR_HALF_RATE){target=pp;side=Math.random()<.5?'a':'b'}
+    if(target&&side){
+      if(!save.half||typeof save.half!=='object')save.half={};
+      if(!save.pairUsed||typeof save.pairUsed!=='object')save.pairUsed={};
+      save.half[target.id]=side;save.pairUsed[target.id]=side;
+      pairGot={pp:target,side:side,hidden:isHid};
+    }
   }
   lastCards=cards;
   // 首抽标记：入库前判断，用于显示 NEW! 角标；重复卡不再给扫光特效
@@ -4730,6 +4833,18 @@ function doReveal(tok){
   persist();renderLevel();renderPacks();flushLevel();
   $('gainMan').textContent='本次 '+curCount+' 包 '+total+' 张 · 获得 蔓 +'+gained;checkAch();
   $('opResult').classList.add('on');
+  try{
+    const phb=$('pairHalfBanner');
+    if(phb){
+      if(pairGot){
+        const nm=pairGot.side==='a'?pairGot.pp.a:pairGot.pp.b;
+        phb.style.display='block';
+        phb.innerHTML='<div class="phbRow"><div class="phbTx"><b>机缘到了 · 得一影</b><span>'+esc(nm)+
+          (pairGot.hidden?' · 藏':'')+' · 另一半只能找人搭对</span></div><button class="phbBtn" id="phbGo">看这一半</button></div>';
+        const go=$('phbGo');if(go)go.onclick=()=>pairShowHalf(pairGot.pp,pairGot.side,pairGot.hidden);
+      }else{phb.style.display='none';phb.innerHTML=''}
+    }
+  }catch(e){}
   /* 玩家在开包动画途中已经叉掉界面：卡照发，但要单独告诉他一声，别让人以为白扣 */
   if(!$('openMask').classList.contains('on'))toast('已开出 '+total+' 张 · 蔓 +'+gained);
   revealing=false;
@@ -4748,6 +4863,14 @@ $('hidOk').onclick=()=>$('hidDialog').classList.remove('on');
 $('opAgain').onclick=()=>{
   if(stagedMode){$('opResult').classList.remove('on');return}
   const p=curPack;
+  if(p&&p.pairId){
+    /* 搭档包：没中半卡就接着开同一对；中了一影/已合璧则回秘境 */
+    $('opResult').classList.remove('on');$('openMask').classList.remove('on');
+    renderCave();$('caveApp').classList.add('on');
+    if(pairHalfEligible(p.pairId))pairOpen(p.pairId);
+    else toast(save.half&&save.half[p.pairId]?'已有一影，另一半只能找人搭对':'这一对已合璧');
+    return;
+  }
   if(p&&p.cave){$('opResult').classList.remove('on');$('openMask').classList.remove('on');renderCave();$('caveApp').classList.add('on');return}
   if(!save.packs[p.id]||save.packs[p.id]<=0){startOpen('classic',1);return}startOpen(p.id,curCount)};
 $('shareBtn').onclick=()=>{
@@ -7404,7 +7527,7 @@ function dismissDisclaimer(){
       const a=$('annMask');
       if(a&&location.hash!=='#admin'){
         let read=false;try{read=localStorage.getItem(ANN_KEY)==='1'}catch(e){}
-        if(!read)a.style.display='block';
+        if(!read)a.style.display='flex';
       }
     }catch(e){}
   },650);
@@ -10212,13 +10335,53 @@ function grApply(target){
   }
 })();
 /*ADMIN-JS-END*/
-/* v12.51 开屏弹窗互斥：免责声明优先，公告错峰。版本键提为全局，供关闭回调共用 */
-const ANN_KEY='ann_v12871';
-/* v12.27 更新公告：每个版本弹一次（仅已读过免责声明的用户自动弹，避免两层叠加） */
-(function(){
+/* v12.90 停服致歉 · 云存档引导 · 回归补偿：每个版本自动弹一次，首页常驻入口可再打开 */
+const ANN_KEY='ann_v1215';
+const COMP_MAN=8888,COMP_TEN=20;
+function compClaimed(){return !!(save.comp1215)}
+function renderCompBtn(){
+  const cl=$('apClaim'),cd=$('apClaimed'),bs=$('apBarSub');
+  const done=compClaimed();
+  if(cl){cl.style.display=done?'none':'';cl.disabled=done}
+  if(cd)cd.style.display=done?'block':'none';
+  if(bs)bs.textContent=done?'补偿已领取 · 云存档指引仍可查看':'云存档指引 · 人人可领 8888 蔓 + 十连包 ×20';
+}
+function markAnnRead(){try{localStorage.setItem(ANN_KEY,'1')}catch(e){}}
+function openApology(){const m=$('annMask');if(m)m.style.display='flex';renderCompBtn()}
+function closeApology(){const m=$('annMask');if(m)m.style.display='none';markAnnRead()}
+function claimComp(){
+  if(compClaimed()){toast('补偿已经领过了');renderCompBtn();return}
+  save.man=(save.man|0)+COMP_MAN;
+  save.packs=save.packs||{};
+  save.packs.ten=(save.packs.ten|0)+COMP_TEN;
+  save.comp1215=true;
+  save._t=Date.now();
+  try{localStorage.setItem(SKEY,JSON.stringify(save))}catch(e){}
+  try{persistNow()}catch(e){try{persist()}catch(_){}}
+  try{renderLevel()}catch(e){}
+  try{renderPacks()}catch(e){}
+  try{if($('shopSheet')&&$('shopSheet').classList.contains('on'))renderShop()}catch(e){}
+  markAnnRead();renderCompBtn();
+  toast('补偿已到账：蔓 +8888 · 满堂彩十连包 ×20');
+}
+(function initApology(){
+  if(location.hash==='#admin'){try{const b=$('apologyBar');if(b)b.style.display='none'}catch(e){}}
   let seen=false;try{seen=localStorage.getItem(ANN_KEY)==='1'}catch(e){}
-  if(location.hash!=='#admin'&&!seen&&save.seen){$('annMask').style.display='block'}
-  $('annOk').onclick=()=>{$('annMask').style.display='none';try{localStorage.setItem(ANN_KEY,'1')}catch(e){}};
+  if(location.hash!=='#admin'&&!seen&&save.seen)openApology();
+  if($('annOk'))$('annOk').onclick=()=>{closeApology();toast('欢迎回来，慢慢抽')};
+  if($('apClaim'))$('apClaim').onclick=claimComp;
+  if($('apologyOpen'))$('apologyOpen').onclick=openApology;
+  if($('apGoCloud'))$('apGoCloud').onclick=()=>{
+    closeApology();
+    try{
+      document.querySelectorAll('.sheet.on').forEach(x=>x.classList.remove('on'));
+      const rs=$('ruleSheet');if(rs)rs.classList.add('on');
+      setTimeout(()=>{try{const b=$('cloudSaveBox');if(b&&b.scrollIntoView)b.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}},120);
+      try{renderCloudSave()}catch(e){}
+      toast('在「云端存档」里开启或找回存档码');
+    }catch(e){}
+  };
+  renderCompBtn();
 })();
 aInit();
 /* v9.30 师承数据预加载：缓存优先，云端刷新后图鉴小标同步 */

@@ -1,0 +1,30 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+await ctx.route('**/*', r => { const u = r.request().url(); return (u.startsWith('http://127.0.0.1:8814') || u.startsWith('data:')) ? r.continue() : r.abort(); });
+const p = await ctx.newPage();
+const errs = []; p.on('pageerror', e => errs.push(String(e.message || e).slice(0, 200)));
+p.on('dialog', d => d.accept());
+await p.addInitScript(() => { localStorage.clear(); localStorage.setItem('ann_v1215','1'); localStorage.setItem('xs_cards_v4', JSON.stringify({ seen: true, man: 0, chu: 5, packs: { classic: 5 }, got: {}, lv: 1, exp: 0, draws: 0, ach: {}, author10: false })); });
+await p.goto('http://127.0.0.1:8814/index.html', { waitUntil: 'load' });
+await p.waitForTimeout(1200);
+await p.evaluate(() => { Math.random = () => 0.5; });
+await p.evaluate(() => document.getElementById('caveEntry').click());
+await p.waitForTimeout(300);
+await p.click('#cavGrid [data-cave="sx1"]');
+await p.waitForTimeout(1300);
+const r = await p.evaluate(() => {
+  const lvOn = document.getElementById('lvDialog').classList.contains('on');
+  if (lvOn) document.getElementById('lvOk').click();
+  return { chu: save.chu, n: lastCards.length, id: curPack && curPack.id, sxDry: save.sxDry, lvOn, hi: lastCards.some(c => ['SSR','UR','X','ZR','H','SX'].includes(c.rare)), got: Object.keys(save.got).length, opOn: document.getElementById('opResult').classList.contains('on') };
+});
+await p.waitForTimeout(300);
+await p.screenshot({ path: 'shots_v1290/cave_sx_regress.png' });
+// 关掉回水穴
+await p.click('#opClose3'); await p.waitForTimeout(300);
+const r2 = await p.evaluate(() => ({ caveOn: document.getElementById('caveApp').classList.contains('on') }));
+console.log(JSON.stringify({ r, r2, errs }));
+const pass = r.chu === 4 && r.n === 25 && r.id === 'sx1' && r.sxDry === 1 && r.hi && r.opOn && r2.caveOn && errs.length === 0;
+console.log(pass ? 'PASS SX群口包回归' : 'FAIL SX群口包回归');
+await b.close();
+if (!pass) process.exit(1);
