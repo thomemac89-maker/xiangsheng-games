@@ -5580,6 +5580,9 @@ bindTap($('tgWrap'),()=>{if(_tgCur)showDetail(_tgCur)},()=>{if(_tgCur)showDetail
    根因修复：原实现一次性渲染上千张卡（每张都跑 coverImg 重计算 + 插图），
    搜索又对每个 DOM 做 ALL.find 线性查找 —— 集卡多的玩家必然卡顿甚至点不动。
    改为：数据快照一次取、小写名索引预建、每批只挂 40 行、滚动续加、图片懒加载。 */
+/* v12.97 换卡保护：每张卡显示持有张数；只持有 1 张的卡不能换出（避免换走唯一一张） */
+function tradeOwnCount(k){return (save.got&&save.got[k])||0}
+function tradeGiveOk(k){return tradeOwnCount(k)>=2}
 function openTradePick(cb,srOnly,fromAll){
   let old=document.getElementById('__tradePick');if(old)old.remove();
   const mask=document.createElement('div');mask.id='__tradePick';
@@ -5594,10 +5597,13 @@ function openTradePick(cb,srOnly,fromAll){
   const cov=c=>{if(!coverCache.has(c.key))coverCache.set(c.key,coverImg(c));return coverCache.get(c.key)};
   const rowHtml=c=>{
     const img=cov(c),dn=cardDispName(c);
-    return `<div data-k="${esc(c.key)}" style="display:flex;align-items:center;gap:9px;padding:7px 9px;border:1px solid #e0d5be;border-radius:9px;background:#fffdf8;cursor:pointer;-webkit-tap-highlight-color:transparent">
+    const cnt=tradeOwnCount(c.key);
+    const can=fromAll||cnt>=2;/* 送出去的卡：至少留 1 张，只有 1 张不可换出 */
+    const sub=esc(c.rare)+' · 持有 '+cnt+' 张'+((!fromAll&&cnt<2)?' · 仅此一张，不可换出':'');
+    return `<div data-k="${esc(c.key)}"${can?'':' data-dis="1"'} style="display:flex;align-items:center;gap:9px;padding:7px 9px;border:1px solid ${can?'#e0d5be':'#e6d6c2'};border-radius:9px;background:${can?'#fffdf8':'#f3ead8'};cursor:${can?'pointer':'not-allowed'};-webkit-tap-highlight-color:transparent${can?'':';opacity:.72'}">
       ${img?`<img src="${esc(img)}" loading="lazy" style="width:34px;height:44px;object-fit:cover;border-radius:4px;background:#eee">`:`<div style="width:34px;height:44px;border-radius:4px;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#efe6d2,#ddd0b4);font:700 15px var(--kai);color:#b09a76">${esc(String(dn||'?').slice(0,1))}</div>`}
-      <div style="flex:1;min-width:0"><div style="font:13px var(--kai);color:#3a2500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(dn)}</div><div style="font:10px var(--song);color:#9a7a4a">${esc(c.rare)} · 持有 ${save.got[c.key]||0}</div></div>
-      <span style="font:11px var(--kai);color:#b8860b;flex:none">${fromAll?'要它 ›':'选它 ›'}</span>
+      <div style="flex:1;min-width:0"><div style="font:13px var(--kai);color:#3a2500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(dn)}</div><div style="font:10px var(--song);color:${(!fromAll&&cnt<2)?'#b8503a':'#9a7a4a'}">${sub}</div></div>
+      <span style="font:11px var(--kai);color:${can?'#b8860b':'#b8503a'};flex:none">${fromAll?'要它 ›':(can?'选它 ›':'不可换出')}</span>
     </div>`;
   };
   mask.innerHTML=`<div style="width:100%;max-width:420px;max-height:82vh;display:flex;flex-direction:column;background:#f6ecd6;border-radius:14px;overflow:hidden">
@@ -5605,7 +5611,8 @@ function openTradePick(cb,srOnly,fromAll){
       <span>${fromAll?'想换到哪张卡':'选一张你的卡'}</span><button id="__tpClose" style="border:0;background:none;color:#fff;font-size:22px;line-height:1;cursor:pointer">×</button>
     </div>
     <input id="__tpSearch" placeholder="搜卡名，例如：郭德纲" style="margin:10px 12px 3px;padding:9px 10px;border:1px solid #d9c5a0;border-radius:9px;background:#fffdf6;font:13px var(--kai);color:#3a2500;box-sizing:border-box">
-    <div id="__tpCount" style="padding:0 13px 5px;font:10px var(--kai);color:#9a7a4a"></div>
+    <div id="__tpCount" style="padding:0 13px 3px;font:10px var(--kai);color:#9a7a4a"></div>
+    <div id="__tpHint" style="padding:0 13px 6px;font:10px/1.5 var(--kai);color:#8a6a3a"></div>
     <div id="__tpList" style="flex:1;overflow:auto;padding:6px 12px 12px;display:grid;gap:6px;-webkit-overflow-scrolling:touch"></div>
   </div>`;
   document.body.appendChild(mask);
@@ -5619,13 +5626,19 @@ function openTradePick(cb,srOnly,fromAll){
       el.onclick=()=>{
         const k=el.getAttribute('data-k');
         const c=all.find(x=>x.key===k);
+        if(!fromAll&&tradeOwnCount(k)<2){toast('这张只有 1 张，不能换出（至少留 1 张）');return}
         mask.remove();
         try{cb(k)}catch(e){}
-        if(c)toast('已选：'+cardDispName(c));
+        if(c)toast('已选：'+cardDispName(c)+' · 持有 '+tradeOwnCount(k)+' 张');
       };
     });
   };
-  const updateCount=arr=>{countEl.textContent='已显示 '+shown+' / '+arr.length+' 张'+(shown<arr.length?' · 下滑加载更多':'')};
+  const hintEl=mask.querySelector('#__tpHint');
+  const updateCount=arr=>{
+    const give=arr.filter(c=>tradeOwnCount(c.key)>=2).length;
+    countEl.textContent='已显示 '+shown+' / '+arr.length+' 张'+(shown<arr.length?' · 下滑加载更多':'')+(fromAll?'':' · 可换出 '+give+' 张');
+    if(hintEl)hintEl.textContent=fromAll?'每张都显示你当前持有张数；挂单只收你指定的这一张。':'只持有 1 张的卡不能换出（换走唯一一张就没了）；持有 2 张及以上才可换出。';
+  };
   const refresh=()=>{
     const arr=matches();
     list.innerHTML=arr.length?arr.slice(0,PAGE).map(rowHtml).join(''):'<div style="padding:24px;text-align:center;color:#9a7a4a;font:12px var(--kai)">'+(q?'没有匹配的卡':'你还没有可换的卡')+'</div>';
@@ -5661,7 +5674,7 @@ function openTradePanel(presetKey,tab){
   const TABS=()=>`<div style="display:flex;gap:5px;padding:10px 12px 0">
     ${[['make','发起换卡'],['accept','接受换卡'],['mine','我的换卡']].map(([k,n])=>`<button data-tab="${k}" style="flex:1;padding:8px 4px;border:0;border-radius:9px 9px 0 0;font:800 12px var(--kai);cursor:pointer;background:${st.tab===k?'#fffdf6':'#e3d4b6'};color:${st.tab===k?'#8c2b22':'#8a6a3a'}">${n}</button>`).join('')}
   </div>`;
-  const btn=(id,txt,dis)=>`<button id="${id}" ${dis?'disabled':''} style="width:100%;padding:11px;border:0;border-radius:10px;font:800 14px var(--kai);color:#3a2500;background:linear-gradient(180deg,#f0d68c,#d3a23e);cursor:${dis?'default':'pointer'}">${txt}</button>`;
+  const btn=(id,txt,dis)=>`<button id="${id}" ${dis?'disabled':''} style="width:100%;padding:11px;border:0;border-radius:10px;font:800 14px var(--kai);color:${dis?'#8a7f6d':'#3a2500'};background:${dis?'linear-gradient(180deg,#ded5c4,#c9bfae)':'linear-gradient(180deg,#f0d68c,#d3a23e)'};cursor:${dis?'default':'pointer'}">${txt}</button>`;
   const cardLine=(key,label)=>{
     const c=key?ALL.find(x=>x.key===key):null;
     const img=c?coverImg(c):null;
@@ -5669,15 +5682,19 @@ function openTradePanel(presetKey,tab){
       <span style="font:11px var(--kai);color:#9a7a4a;flex:none">${label}</span>
       ${img?`<img src="${esc(img)}" loading="lazy" style="width:28px;height:36px;object-fit:cover;border-radius:4px;flex:none;background:#eee">`:''}
       <b style="font:800 14px var(--kai);color:#5a2a12;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(key?tradeCardName(key):'未选择')}</b>
-      ${c?`<span style="font:10px var(--kai);color:#9a7a4a;flex:none">${esc(c.rare)}</span>`:''}
+      ${c?`<span style="font:10px var(--kai);color:${(/换出/.test(label)&&tradeOwnCount(key)<2)?'#b8503a':'#9a7a4a'};flex:none">${esc(c.rare)} · 持有 ${tradeOwnCount(key)} 张</span>`:''}
     </div>`;
   };
   const render=()=>{
     let body='';
+    const outCnt=st.outKey?tradeOwnCount(st.outKey):0;
+    const outBad=!!st.outKey&&outCnt<2;
+    const inCnt=st.inKey?tradeOwnCount(st.inKey):0;
+    const inBad=!!st.inKey&&inCnt<2;
     if(st.tab==='make'){
-      body=`<div style="padding:12px;font:12px/1.6 var(--kai);color:#8a6a3a">把一张卡换成对方的另一张。生成口令码后发给对方，对方输入码并选一张卡与你 1 换 1。</div>
+      body=`<div style="padding:12px;font:12px/1.6 var(--kai);color:#8a6a3a">把一张卡换成对方的另一张。生成口令码后发给对方，对方输入码并选一张卡与你 1 换 1。只持有 1 张的卡不能换出（换走唯一一张就没了），持有 2 张及以上才可换出。</div>
         <div style="padding:0 12px">${cardLine(st.outKey,'换出')}
-        <button id="__trPick" style="width:100%;padding:9px;border:1px solid #d9c08a;border-radius:9px;background:#fff8e8;font:12px var(--kai);color:#8a6a3a;cursor:pointer;margin-bottom:10px">${st.outKey?'更换换出的卡':'选择要换出的卡'}</button>
+        <button id="__trPick" style="width:100%;padding:9px;border:1px solid #d9c08a;border-radius:9px;background:#fff8e8;font:12px var(--kai);color:#8a6a3a;cursor:pointer;margin-bottom:10px">${st.outKey?('更换换出的卡（持有 '+outCnt+' 张）'):'选择要换出的卡'}</button>
         <input id="__trWant" maxlength="40" placeholder="想要什么卡（选填，对方能看到）" style="width:100%;padding:9px 10px;border:1px solid #e0d5be;border-radius:9px;background:#fffdf6;font:13px var(--kai);color:#3a2500;margin-bottom:10px;box-sizing:border-box">
         ${st.token?`<div style="background:#8c2b22;color:#fff;border-radius:10px;padding:14px;text-align:center;margin-bottom:8px">
           <div style="font:12px var(--kai);opacity:.85;margin-bottom:6px">你的口令码 · 发给对方</div>
@@ -5685,8 +5702,9 @@ function openTradePanel(presetKey,tab){
           <button id="__trCopy" style="margin-top:10px;padding:7px 16px;border:0;border-radius:8px;background:#f6e6bd;color:#5a2a12;font:800 12px var(--kai);cursor:pointer">复制口令码</button>
           <div style="font:10px var(--kai);opacity:.8;margin-top:9px">对方输入口令并选卡后自动到账，可在「我的换卡」看进度</div>
         </div>`:''}
-        ${btn('__trMake',st.busy?'生成中…':(st.token?'重新生成口令码':'生成口令码'),st.busy||!st.outKey)}
-        ${!st.outKey?'<div style="font:10px var(--kai);color:#b8503a;text-align:center;margin-top:7px">先选一张你愿意换出的卡</div>':''}</div>`;
+        ${btn('__trMake',st.busy?'生成中…':(st.token?'重新生成口令码':'生成口令码'),st.busy||!st.outKey||outBad)}
+        ${!st.outKey?'<div style="font:10px var(--kai);color:#b8503a;text-align:center;margin-top:7px">先选一张你愿意换出的卡</div>':''}
+        ${outBad?'<div style="font:10px var(--kai);color:#b8503a;text-align:center;margin-top:7px">这张只有 1 张，不能换出（至少留 1 张），请换一张持有 2 张以上的卡</div>':''}</div>`;
     }else if(st.tab==='accept'){
       /* 同卡提前拦：服务端会拒「换同一张」，但那要等点确认才报错，先在这里说明 */
       const sameCard=!!(st.inKey&&st.query&&st.inKey===st.query.from_key);
@@ -5706,11 +5724,12 @@ function openTradePanel(presetKey,tab){
           <div style="font:10px var(--kai);color:#b8503a;margin-top:7px">对方当前持有 ${st.query.maker_has} 张 · 若已换出会自动作废</div>
         </div>
         <div style="padding:0 12px">${cardLine(st.inKey,'你换出')}
-        <button id="__trPick2" style="width:100%;padding:10px;border:1px solid #d9c08a;border-radius:9px;background:#fff8e8;font:12px var(--kai);color:#8a6a3a;cursor:pointer;margin-bottom:10px">${st.inKey?'✓ 已选「'+esc(tradeCardName(st.inKey))+'」· 点此更换':'选择你换出的卡'}</button>
+        <button id="__trPick2" style="width:100%;padding:10px;border:1px solid #d9c08a;border-radius:9px;background:#fff8e8;font:12px var(--kai);color:#8a6a3a;cursor:pointer;margin-bottom:10px">${st.inKey?('✓ 已选「'+esc(tradeCardName(st.inKey))+'」（持有 '+inCnt+' 张）· 点此更换'):'选择你换出的卡'}</button>
         ${!st.inKey?'<div style="font:10px var(--kai);color:#b8503a;text-align:center;margin:-4px 0 9px">先选一张你愿意换出的卡</div>':''}
+        ${inBad?'<div style="font:10px var(--kai);color:#b8503a;text-align:center;margin:-4px 0 9px">这张只有 1 张，不能换出（至少留 1 张），请换一张持有 2 张以上的卡</div>':''}
         ${sameCard?'<div style="font:10px var(--kai);color:#b8503a;text-align:center;margin:-4px 0 9px">这和对方换出的是同一张卡，换不了，请选别的</div>':''}
-        ${btn('__trAccept',st.busy?'确认中…':'确认 1 换 1',st.busy||!st.inKey||sameCard)}
-        ${st.inKey&&!sameCard?'<div style="font:10px var(--kai);color:#9a7a4a;text-align:center;margin-top:7px">确认后「'+esc(tradeCardName(st.inKey))+'」归对方，不可撤销</div>':''}</div>`:''}`;
+        ${btn('__trAccept',st.busy?'确认中…':'确认 1 换 1',st.busy||!st.inKey||sameCard||inBad)}
+        ${st.inKey&&!sameCard&&!inBad?'<div style="font:10px var(--kai);color:#9a7a4a;text-align:center;margin-top:7px">确认后「'+esc(tradeCardName(st.inKey))+'」归对方（你还剩 '+(inCnt-1)+' 张），不可撤销</div>':''}</div>`:''}`;
     }else{
       if(!st.myRows)body='<div style="padding:24px;text-align:center;color:#9a7a4a;font:12px var(--kai)">正在读取我的换卡…</div>';
       else if(!st.myRows.length)body='<div style="padding:24px;text-align:center;color:#9a7a4a;font:12px var(--kai)">还没有换卡记录</div>';
@@ -5754,6 +5773,7 @@ function openTradePanel(presetKey,tab){
   }
   async function makeTrade(){
     if(!st.outKey){toast('先选一张要换出的卡');return}
+    if(tradeOwnCount(st.outKey)<2){toast('这张只有 1 张，不能换出（至少留 1 张）');return}
     st.busy=true;render();
     try{
       const want=(document.getElementById('__trWant')&&document.getElementById('__trWant').value||'').trim();
@@ -5778,6 +5798,7 @@ function openTradePanel(presetKey,tab){
   }
   async function acceptTrade(){
     if(!st.inKey||!st.query){toast('先查询并选一张你换出的卡');return}
+    if(tradeOwnCount(st.inKey)<2){toast('这张只有 1 张，不能换出（至少留 1 张）');return}
     st.busy=true;render();
     try{
       const {data,error}=await cloud.database.rpc('xs_trade_accept_v1',{
@@ -5841,10 +5862,10 @@ function _swapCardLine(key,label){
   return `<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px dashed #d9c08a;border-radius:9px;background:#fffdf6;margin-bottom:8px">
     <span style="font:11px var(--kai);color:#9a7a4a;flex:none">${label}</span>
     ${img?`<img src="${esc(img)}" loading="lazy" style="width:34px;height:44px;object-fit:cover;border-radius:5px;flex:none;background:#eee">`:`<div style="width:34px;height:44px;border-radius:5px;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#efe6d2,#ddd0b4);font:700 15px var(--kai);color:#b09a76">${esc(String(c?cardDispName(c):'?').slice(0,1))}</div>`}
-    <div style="flex:1;min-width:0"><b style="font:800 14px var(--kai);color:#5a2a12;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(key?tradeCardName(key):'未选择')}</b>${rar?`<span style="font:10px var(--kai);color:#9a7a4a">${rar}</span>`:''}</div>
+    <div style="flex:1;min-width:0"><b style="font:800 14px var(--kai);color:#5a2a12;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(key?tradeCardName(key):'未选择')}</b>${rar?`<span style="font:10px var(--kai);color:#9a7a4a">${rar}</span>`:''}${key?`<span style="font:10px var(--kai);color:${(label&&label!=='想换到'&&tradeOwnCount(key)<2)?'#b8503a':'#9a7a4a'};margin-left:6px">${label==='想换到'?'你持有 ':'持有 '}${tradeOwnCount(key)} 张${(label&&label!=='想换到'&&tradeOwnCount(key)===1)?' · 仅 1 张不可换出':''}</span>`:''}</div>
   </div>`;
 }
-const _swBtn=(id,txt,dis)=>`<button id="${id}" ${dis?'disabled':''} style="width:100%;padding:11px;border:0;border-radius:10px;font:800 14px var(--kai);color:#3a2500;background:linear-gradient(180deg,#f0d68c,#d3a23e);cursor:${dis?'default':'pointer'}">${txt}</button>`;
+const _swBtn=(id,txt,dis)=>`<button id="${id}" ${dis?'disabled':''} style="width:100%;padding:11px;border:0;border-radius:10px;font:800 14px var(--kai);color:${dis?'#8a7f6d':'#3a2500'};background:${dis?'linear-gradient(180deg,#ded5c4,#c9bfae)':'linear-gradient(180deg,#f0d68c,#d3a23e)'};cursor:${dis?'default':'pointer'}">${txt}</button>`;
 
 /* ---------- 念招换：投入 SR+ 卡，系统随机配另一位也投了卡的人，自动 1 换 1 ---------- */
 function openMjrPanel(){
@@ -5860,16 +5881,18 @@ function openMjrPanel(){
     let body='';
     if(st.tab==='put'){
       const srx=st.pick&&MJR_SR[ALL.find(c=>c.key===st.pick)?.rare];
+      const ownOk=!st.pick||tradeOwnCount(st.pick)>=2;
       body=`<div style="padding:12px;font:12px/1.6 var(--kai);color:#8a6a3a">投入一张 <b>SR 及以上</b>的卡，系统会在别人也投入时随机为你配一位，双方自动 1 换 1。换到谁全凭缘分，投入后不可撤销。</div>
         <div style="padding:0 12px">
         ${_swapCardLine(st.pick,'投入')}
-        <button id="__mjrPick" style="width:100%;padding:10px;border:1px solid #d9c08a;border-radius:9px;background:#fff8e8;font:12px var(--kai);color:#8a6a3a;cursor:pointer;margin-bottom:10px">${st.pick?'更换要投入的卡':'选择一张 SR+ 卡投入'}</button>
+        <button id="__mjrPick" style="width:100%;padding:10px;border:1px solid #d9c08a;border-radius:9px;background:#fff8e8;font:12px var(--kai);color:#8a6a3a;cursor:pointer;margin-bottom:10px">${st.pick?('更换要投入的卡（持有 '+tradeOwnCount(st.pick)+' 张）'):'选择一张 SR+ 卡投入'}</button>
         ${st.last?`<div style="background:${st.last.matched?'#2e7d4f':'#8c6a2a'};color:#fff;border-radius:10px;padding:12px;text-align:center;margin-bottom:8px">
           <div style="font:800 14px var(--kai)">${st.last.matched?'🎭 已配到对手 · 换卡进行中':'⏳ 已投入，等待有缘人'}</div>
           ${st.last.matched&&st.last.gotKey?`<div style="font:12px var(--kai);margin-top:5px">你将得到：<b>${esc(tradeCardName(st.last.gotKey))}</b>，稍后自动到账</div>`:`<div style="font:11px var(--kai);opacity:.85;margin-top:5px">有人投入匹配卡时自动成交</div>`}
         </div>`:''}
-        ${_swBtn('__mjrPut',st.busy?'投入中…':'投入念招换',st.busy||!st.pick||!srx)}
+        ${_swBtn('__mjrPut',st.busy?'投入中…':'投入念招换',st.busy||!st.pick||!srx||!ownOk)}
         ${st.pick&&!srx?'<div style="font:10px var(--kai);color:#b8503a;text-align:center;margin-top:7px">这张卡不到 SR，念招换只收 SR 及以上</div>':(!st.pick?'<div style="font:10px var(--kai);color:#b8503a;text-align:center;margin-top:7px">先选一张 SR+ 卡</div>':'')}
+        ${st.pick&&!ownOk?'<div style="font:10px var(--kai);color:#b8503a;text-align:center;margin-top:7px">这张只有 1 张，不能投入（至少留 1 张）；请选持有 2 张以上的卡</div>':''}
         </div>`;
     }else{
       if(!st.mine)body='<div style="padding:24px;text-align:center;color:#9a7a4a;font:12px var(--kai)">正在读取我的投入…</div>';
@@ -5899,6 +5922,7 @@ function openMjrPanel(){
   async function mjrPut(){
     const c=ALL.find(x=>x.key===st.pick);
     if(!c||!MJR_SR[c.rare]){toast('请选一张 SR+ 卡');return}
+    if(tradeOwnCount(st.pick)<2){toast('这张只有 1 张，不能投入（至少留 1 张）');return}
     st.busy=true;render();
     try{
       const {data,error}=await cloud.database.rpc('xs_mjr_put_v1',{p_code:code,p_card_key:st.pick,p_nick:tradeNick(),p_rare:c.rare});
@@ -5941,27 +5965,29 @@ function openHallPanel(wantKey,hangKey){
         const wk=r.want_key||'';const wc=wk?ALL.find(x=>x.key===wk):null;
         const wname=wk?tradeCardName(wk):'';const hasW=wk?(save.got[wk]||0):0;
         const tip=wk?('只收「'+esc(wname)+'」'+(wc?' · '+esc(wc.rare):'')):('想要：'+esc(r.want||'不限，任意卡都行'));
-        const lbl=wk?(hasW>0?'用我的「'+esc(wname)+'」换':'你没有「'+esc(wname)+'」，换不了这单'):'用我的一张卡去换';
+        const lbl=wk?(hasW>=2?'用我的「'+esc(wname)+'」换（我持有 '+hasW+' 张）':(hasW===1?'你只有 1 张「'+esc(wname)+'」，不能换出':'你没有「'+esc(wname)+'」，换不了这单')):'用我的一张卡去换';
+        const canTake=!wk||hasW>=2;
         return `<div style="padding:10px;border:1px solid #e0d5be;border-radius:9px;background:#fffdf8">
           <div style="display:flex;align-items:center;gap:9px">
             ${img?`<img src="${esc(img)}" loading="lazy" style="width:46px;height:60px;object-fit:cover;border-radius:5px;flex:none;background:#eee">`:`<div style="width:46px;height:60px;border-radius:5px;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#efe6d2,#ddd0b4);font:700 20px var(--kai);color:#b09a76">${esc(String(tradeCardName(r.card_key)).slice(0,1))}</div>`}
             <div style="flex:1;min-width:0"><div style="font:800 14px var(--kai);color:#5a2a12;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(tradeCardName(r.card_key))}</div>
-            <div style="font:11px var(--kai);color:#9a7a4a;margin-top:3px">${c?esc(c.rare)+' · ':''}挂主 ${esc(r.nick||'匿名')}</div>
+            <div style="font:11px var(--kai);color:#9a7a4a;margin-top:3px">${c?esc(c.rare)+' · ':''}挂主 ${esc(r.nick||'匿名')} · 我持有 ${c?tradeOwnCount(c.key):0} 张</div>
             <div style="font:11px var(--kai);color:${wk?'#8c2b22':'#8a6a3a'};margin-top:3px;font-weight:${wk?800:400}">${tip}</div></div>
           </div>
-          <button data-take="${r.id}" ${(wk&&!hasW)?'disabled':''} style="width:100%;margin-top:8px;padding:8px;border:0;border-radius:8px;background:${(wk&&!hasW)?'linear-gradient(180deg,#ded5c4,#c9bfae)':'linear-gradient(180deg,#f0d68c,#d3a23e)'};color:${(wk&&!hasW)?'#8a7f6d':'#3a2500'};font:800 12px var(--kai);cursor:${(wk&&!hasW)?'default':'pointer'}">${lbl}</button>
+          <button data-take="${r.id}" ${canTake?'':'disabled'} style="width:100%;margin-top:8px;padding:8px;border:0;border-radius:8px;background:${canTake?'linear-gradient(180deg,#f0d68c,#d3a23e)':'linear-gradient(180deg,#ded5c4,#c9bfae)'};color:${canTake?'#3a2500':'#8a7f6d'};font:800 12px var(--kai);cursor:${canTake?'pointer':'default'}">${lbl}</button>
         </div>`}).join('')+'</div>';
     }else if(st.tab==='hang'){
       const same=!!(st.pick&&st.wantKey&&st.pick===st.wantKey);
-      body=`<div style="padding:12px;font:12px/1.6 var(--kai);color:#8a6a3a">挂出一张你的卡，并选定想换到的那张。大厅里只能用你指定的这张卡来换，别的卡换不走。</div>
+      body=`<div style="padding:12px;font:12px/1.6 var(--kai);color:#8a6a3a">挂出一张你的卡，并选定想换到的那张。大厅里只能用你指定的这张卡来换，别的卡换不走。只持有 1 张的卡不能挂出（至少留 1 张）。</div>
         <div style="padding:0 12px">
         ${_swapCardLine(st.pick,'挂出')}
+        ${st.pick&&tradeOwnCount(st.pick)<2?'<div style="font:10px/1.5 var(--kai);color:#b8503a;margin:0 0 8px">这张只有 1 张，不能挂出（至少留 1 张）；请换一张持有 2 张以上的卡。</div>':''}
         <button id="__hallPick" style="width:100%;padding:10px;border:1px solid #d9c08a;border-radius:9px;background:#fff8e8;font:12px var(--kai);color:#8a6a3a;cursor:pointer;margin-bottom:10px">${st.pick?'更换要挂的卡':'选择一张要挂的卡'}</button>
         ${_swapCardLine(st.wantKey,'想换到')}
         <button id="__hallWantPick" style="width:100%;padding:10px;border:1px solid #d9c08a;border-radius:9px;background:#fff8e8;font:12px var(--kai);color:#8a6a3a;cursor:pointer;margin-bottom:8px">${st.wantKey?'更换想换到的卡':'选择想换到的卡（必选）'}</button>
         ${st.wantKey?'<div style="font:10px/1.5 var(--kai);color:#9a7a4a;margin:0 0 10px">这单只收「'+esc(tradeCardName(st.wantKey))+'」，别的卡换不走。</div>':''}
         ${same?'<div style="font:10px/1.5 var(--kai);color:#b8503a;margin:0 0 10px">想换到的卡不能和你挂出的卡相同</div>':''}
-        ${_swBtn('__hallHang',st.busy?'挂卡中…':'挂到大厅',st.busy||!st.pick||!st.wantKey||same)}
+        ${_swBtn('__hallHang',st.busy?'挂卡中…':'挂到大厅',st.busy||!st.pick||!st.wantKey||same||tradeOwnCount(st.pick)<2)}
         </div>`;
     }else{
       if(!st.mine)body='<div style="padding:24px;text-align:center;color:#9a7a4a;font:12px var(--kai)">正在读取我的挂单…</div>';
@@ -6002,6 +6028,7 @@ function openHallPanel(wantKey,hangKey){
   }
   async function hallHang(){
     if(!st.pick){toast('先选一张要挂的卡');return}
+    if(tradeOwnCount(st.pick)<2){toast('这张只有 1 张，不能挂出（至少留 1 张）');return}
     if(!st.wantKey){toast('先选想换到的那张卡');return}
     if(st.pick===st.wantKey){toast('想换到的卡不能和你挂出的卡相同');return}
     st.busy=true;render();
@@ -6019,7 +6046,8 @@ function openHallPanel(wantKey,hangKey){
     /* v12.86 指定换入卡：直接锁定那张，不再让换的人随便挑一张 */
     if(wk){
       if(!(save.got[wk]||0)){toast('你没有「'+tradeCardName(wk)+'」，换不了这单');return}
-      if(!confirm('用你的「'+tradeCardName(wk)+'」换走对方的「'+tradeCardName(r.card_key)+'」？\n成交后不可撤销。'))return;
+      if(tradeOwnCount(wk)<2){toast('你只有 1 张「'+tradeCardName(wk)+'」，不能换出（至少留 1 张）');return}
+      if(!confirm('用你的「'+tradeCardName(wk)+'」（持有 '+tradeOwnCount(wk)+' 张，换后还剩 '+(tradeOwnCount(wk)-1)+' 张）换走对方的「'+tradeCardName(r.card_key)+'」？\n成交后不可撤销。'))return;
       hallTakeDo(id,wk);return;
     }
     /* 老挂单（挂主没指定具体卡）：仍按原样让你挑一张 */
@@ -6027,6 +6055,7 @@ function openHallPanel(wantKey,hangKey){
   }
   async function hallTakeDo(id,myKey){
     if(!myKey)return;
+    if(tradeOwnCount(myKey)<2){toast('这张只有 1 张，不能换出（至少留 1 张）');return}
     st.busy=true;
     try{
       const {data,error}=await cloud.database.rpc('xs_hall_take_v1',{p_code:code,p_id:Number(id),p_my_key:myKey,p_nick:tradeNick()});
