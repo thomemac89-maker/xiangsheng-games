@@ -2906,6 +2906,10 @@
   if (DANG_CLOUD.ping) {
     /* 首次放通、以及断线后后台重试探通，都走同一个入口，免得重试成功了界面还挂着「断」 */
     DANG_CLOUD.onUp(function () { safe(paintCloud); safe(kickCloud); });
+  /* 审查站那边通过后切回游戏页，不用刷新也把新过审的搭档拉回来 */
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && DANG_CLOUD.isOn()) safe(loadPairs);
+  });
     DANG_CLOUD.ping().then(function () { safe(paintCloud); })
       .catch(function () { safe(paintCloud); });
   }
