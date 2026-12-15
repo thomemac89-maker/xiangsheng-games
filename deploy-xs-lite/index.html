@@ -1775,8 +1775,7 @@ body.adminMode #adminRoot{display:block;position:relative;z-index:5}
   box-shadow:0 6px 22px -6px #000,inset 0 0 30px #000}
 /* 留完整单人影像，不做竖切：切一半只露半个脸，手机上像破图。
    残的意思靠右上锯齿和底部「半」字，不靠裁脸。 */
-.halfCard .hcImg{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;object-position:center 18%;
-  filter:grayscale(1) contrast(1.18) brightness(.82)}
+.halfCard .hcImg{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;object-position:center 18%}
 /* 残的意思靠撕裂边和底部「半」字，不靠裁脸。a 撕右边、b 撕左边，两张正好相对——
    这个方向本身就是「补上」的暗示，比任何说明文字都直接。 */
 .halfCard .hcTear{position:absolute;top:0;bottom:0;width:52px;height:auto;z-index:3;display:none}
@@ -2099,19 +2098,19 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
         <button id="cavEx1">换 1 杵</button><button id="cavExMax">全换</button></div>
       <div class="cavSec" id="cavSecTitle">群口十景 · 卡包（每包1杵 / 25连）</div>
       <div class="cavGrid" id="cavGrid"></div>
-      <!-- v12.93 裂穴秘境：原「秘藏·对台」下线，改成九对旧搭档 + 一对隐藏；水穴十景全部抽尽后才显示 -->
+      <!-- v12.96 裂穴秘境：十对旧搭档 + 一对隐藏款，整张秘卡；水穴十景全部抽尽后才显示 -->
       <div id="pairSecWrap" style="display:none">
-        <div class="cavSec pairSec">裂 穴 秘 境</div>
+        <div class="cavSec pairSec">裂 穴 秘 境 <span id="pairProg" style="font:10px var(--kai);color:#79b894;letter-spacing:0;margin-left:6px"></span></div>
         <div class="pairGrid" id="pairGrid"></div>
-        <button class="pairBoardBtn" id="pairBoardBtn">裂 穴 换 卡 台 · 全服半卡挂单</button>
+        <button class="pairBoardBtn" id="pairBoardBtn">去 换 卡 大 厅 · 秘卡可挂单交换</button>
       </div>
       <div class="cavSec">说明</div>
       <div style="font:11px/1.9 var(--kai);color:#79b894;background:#0e2018;border:1px solid #2a5a42;border-radius:12px;padding:12px">
         · 群口十景：一杵一包 25 连，必出高稀有保障；本包专属 SX 越抽越易出，得之则此景隐去；十景全得后启裂穴秘境。<br>
-        · 裂穴秘境：九对旧搭档，一杵一包 25 张，半卡爆率与群口 SX 同档（每包约 3.7%，连 15 包不出则逐包递增）；得了一影后去换卡台挂单，持另一半的人点「换」即合成，也可用口令码交换。<br>
-        · 另有一对从未裂穴的隐藏整卡：不设专属包，开任意裂穴包时约有 0.87% 逢上一影；合璧后在图鉴「裂穴」册现身。<br>
-        · 两半合一，才成一张裂穴整卡入图鉴；半卡不进普通卡池。<br>
-        · 秘境可抽到其他各包所有卡；两张神卡不入此池。<br>
+        · 裂穴秘境：十对旧搭档，各藏一张秘卡；一杵一包 25 连，秘卡爆率与群口 SX 同档（每包约 3.7%，连 15 包不出则逐包递增），抽中即整卡入图鉴，此包隐去。<br>
+        · 另有一对从未裂穴的隐藏款（与普通版不同合照）：不设专属包，开任意裂穴包时约有 0.87% 逢上，得之即整卡入册。<br>
+        · 神卡、秘卡、隐藏卡未抽到时，图鉴只显示「？？？」，不提前透露名字。<br>
+        · 秘境可抽到其他各包所有卡；两张神卡不入此池；秘卡可上传换卡大厅与玩家交换。<br>
         · 杵只通用于秘境，兑换后不可换回蔓，请斟酌。
       </div>
     </div>
@@ -2907,7 +2906,7 @@ PAIR_LIST.forEach((pp,i)=>{
   const dk1='duo:'+pp.a+'·'+pp.b,dk2='duo:'+pp.b+'·'+pp.a;
   const dk=ALL.find(x=>x.key===dk1)?dk1:(ALL.find(x=>x.key===dk2)?dk2:'');
   const c={type:'pair',data:pp,key:'pair:'+pp.id,name:pp.a+'·'+pp.b,rare:'SX',
-    pairIdx:i,hidden:!!pp.hidden,hideUntilOwned:true,albumKey:dk};
+    pairIdx:i,hidden:!!pp.hidden,albumKey:dk};
   ALL.push(c);(BY_TYPE.pair=BY_TYPE.pair||[]).push(c);
 });
 window.PAIR_LIST=PAIR_LIST;
@@ -2935,6 +2934,20 @@ if(save.noPhoto==null)save.noPhoto=false;/* v9.32 无照片模式：只留老先
    两个字段分开存：合璧要清掉半卡，但池子必须仍记着已闭，否则又能抽第二次。 */
 if(!save.pairUsed||typeof save.pairUsed!=='object')save.pairUsed={};
 if(!save.half||typeof save.half!=='object')save.half={};
+/* v12.96 裂穴改整卡秘卡：旧版黑白半卡一次性折成整卡，半卡制下线（不再有换半卡/合璧） */
+(function(){
+  if(!save.half||typeof save.half!=='object')return;
+  let ch=false;
+  Object.keys(save.half).forEach(id=>{
+    const ok=(typeof PAIR_LIST!=='undefined')&&PAIR_LIST.some(p=>p.id===id);
+    if(!ok)return;
+    save.got=save.got||{};
+    const k='pair:'+id;
+    if(!(save.got[k]>0))save.got[k]=1;
+    delete save.half[id];ch=true;
+  });
+  if(ch){save._t=Date.now();try{localStorage.setItem(SKEY,JSON.stringify(save))}catch(e){}}
+})();
 /* v12.95 存档唯一指纹：跟着存档走，云端靠它阻止「同一份存档复制成两个号」。
    只在没有时生成一次，之后随整包上传，找回存档也会跟着回来。 */
 if(!save.__uid){
@@ -2972,6 +2985,15 @@ EXCL_KEYS.forEach(k=>{if(save.got[k]&&!save.redeemed[_kiCode])delete save.got[k]
    v9.35 彩蛋神卡：SH 默认不占图鉴栏位；一旦融铸解锁（get>0）才动态加入，并在图鉴尾部出现「神·彩蛋」栏位
    v12.108 搭档秘境：整卡未合璧前不进图鉴（hideUntilOwned），否则等于提前把十对的名字和存在摊给玩家看，
    与「不告诉怎么玩」直接冲突；合璧成功后自动出现，进「对台」一册。 */
+/* v12.96 神卡(SH)、秘卡(SX)、隐藏卡(H) 未抽到时不显示名字：图鉴/详情/搜索/交换一律以「？？？」代替 */
+let REVEAL_KEYS=new Set();
+function nameLocked(c){
+  if(!c||!c.key)return false;
+  if(save.got&&save.got[c.key]>0)return false;
+  if(typeof REVEAL_KEYS!=='undefined'&&REVEAL_KEYS.has(c.key))return false;
+  return c.rare==='SH'||c.rare==='SX'||c.rare==='H';
+}
+function cardDispName(c){return c?(nameLocked(c)?'？？？':c.name):''}
 function codexAll(){
   return ALL.filter(c=>{
     if(EXCL_KEYS.includes(c.key))return false;
@@ -2992,13 +3014,12 @@ function _guardMerge(disk){
     if(Array.isArray(disk.blacklist))disk.blacklist.forEach(k=>{
       if(save.blkRm&&save.blkRm[k])return;/* 用户主动解除过的，别再补回来 */
       if((save.blacklist||[]).indexOf(k)<0)save.blacklist.push(k)});
-    /* v12.108 半卡：磁盘上有、本标签没有的多补进来（多标签抽卡不吞半卡）。
-       但合璧销毁过的必须靠墓碑 halfRm 挡住——否则 merge 把半卡补回来，
-       同一档就能反复合璧，白刷整卡。这是这套机制唯一会被钻的洞。 */
+    /* v12.96 裂穴改整卡：旧版磁盘半卡不再补回 save.half，而是直接折成整卡 pair:lxN */
     if(disk.half&&typeof disk.half==='object'){
-      if(!save.half)save.half={};
       Object.keys(disk.half).forEach(dp=>{
-        if(!save.half[dp]&&!(save.halfRm&&save.halfRm[dp]))save.half[dp]=disk.half[dp]});
+        if(typeof PAIR_LIST==='undefined'||!PAIR_LIST.some(p=>p.id===dp))return;
+        if(!(save.got['pair:'+dp]>0))save.got['pair:'+dp]=1;
+      });
     }
     /* 池子开过就闭，只增不减：两边任一有记录即为已闭 */
     if(disk.pairUsed&&typeof disk.pairUsed==='object'){
@@ -3364,8 +3385,6 @@ async function loadOverrides(){
   /* v12.56 云端就绪后静默同步已完成的换卡：发起方下次打开即可收到对方换来的卡。
      只做增量加减+交易id去重，不整包覆盖，安全。失败不影响卡池加载。 */
   setTimeout(()=>{try{syncTradeDeltas(true)}catch(e){}},900);
-  /* v12.108 搭档合璧回执：挂单那一位下次进站时补落整卡（半卡已寄出，人不一定还在页面上） */
-  setTimeout(()=>{try{syncPairDeltas(true)}catch(e){}},1300);
   /* v12.58 卡池 key 快照上报：排行榜「集卡数」只统计现有卡，
      但服务端没有卡表，无法分辨玩家存档里的历史遗留 key。这里把当前卡池 key 名单
      按版本号推一份到云端（同版本只传一次），排行榜用它做白名单过滤。 */
@@ -3382,9 +3401,8 @@ function reportCardKeys(){
     if(!ver)return;
     const KEY='xs_keys_ver';
     /* v12.97 上报口径与图鉴/榜单一致：排除神卡(SH)、私藏卡(ki)，同一版本只传一次
-       v12.108 搭档整卡（type=pair）不进白名单：它们是「对台」独立一册，
-       要靠两人合璧才得，若计入分母，所有老玩家的集卡率会被这 11 张凭空压低。 */
-    const keys=ALL.filter(c=>c.rare!=='SH'&&c.rare!=='ki'&&c.type!=='pair'&&!EXCL_KEYS.includes(c.key)).map(c=>c.key).filter(k=>!!k);
+       v12.96 裂穴改整卡秘卡后，pair 卡也计入收藏（十对 + 一隐藏），不再单独排除。 */
+    const keys=ALL.filter(c=>c.rare!=='SH'&&c.rare!=='ki'&&!EXCL_KEYS.includes(c.key)).map(c=>c.key).filter(k=>!!k);
     if(keys.length<1500)return;
     /* 版本+数量一起做指纹：审查站删卡/加卡时版本号常常没变，靠数量变化也能触发重传 */
     const stamp=ver+':'+keys.length;
@@ -3848,12 +3866,22 @@ function drawCard(p){
      ① 隐藏最难卡 sx3——十包皆可邂逅，单抽概率同 H 级（0.0002~0.0005，取中值 0.00035），不设专属包；
      ② 本包专属常规 SX——前段单抽 .0015（UR 基础档，每包约 3.7%），连续 CAVE_SX_RAMP 包未出后
         逐包 +.0004 爬升、封顶 .005；中位数约 18 包、幸运 15 包内约 43%、95% 在 38 包内必得。 */
-  if(p.cave&&p.sxIdx!=null){
-    const HID=ALL.find(c=>c.rare==='SX'&&c.hardest);
-    if(HID&&Math.random()<CAVE_HID_RATE){save.sxDry=0;persist();return HID}
-    const dry=save.sxDry||0;/* 连续未出 SX 的包数 */
+  if(p.cave&&(p.sxIdx!=null||p.pairId)){
+    /* v12.96 裂穴包走同一套软保底：隐藏款（裘英俊·高峰未裂穴）按 H 级概率，普通秘卡按本包专属概率 */
+    let HID=null,REG=null,dryKey='sxDry';
+    if(p.pairId){
+      dryKey='pairDry';
+      const hpp=PAIR_LIST.find(x=>x.hidden);
+      if(hpp)HID=ALL.find(c=>c.key==='pair:'+hpp.id&&!(save.got&&save.got[c.key]>0));
+      REG=ALL.find(c=>c.key==='pair:'+p.pairId&&!(save.got&&save.got[c.key]>0));
+    }else{
+      HID=ALL.find(c=>c.rare==='SX'&&c.hardest);
+      REG=ALL.find(c=>c.key==='sx:'+p.id&&!c.hidden);
+    }
+    if(HID&&Math.random()<CAVE_HID_RATE){save[dryKey]=0;persist();return HID}
+    const dry=save[dryKey]||0;/* 连续未出秘卡的包数 */
     const SX_P=dry>=CAVE_SX_RAMP?Math.min(CAVE_SX_BASE+(dry-CAVE_SX_RAMP+1)*CAVE_SX_STEP,CAVE_SX_CAP):CAVE_SX_BASE;/* 前段 UR 级基础；15 包未出后逐包爬升软保底 */
-    if(Math.random()<SX_P){const sx=ALL.find(c=>c.key==='sx:'+p.id&&!c.hidden);if(sx){save.sxDry=0;persist();return sx}}
+    if(REG&&Math.random()<SX_P){save[dryKey]=0;persist();return REG}
     const base=poolFor(p).filter(_poolFilter);
     let rare=rollRare(((p.tier||1)-1)*.05);
     if(rare==='SH'||rare==='SX')rare='SSR';
@@ -3937,7 +3965,8 @@ function renderCave(){
   const done=caveCleared();
   const st=$('cavSecTitle');if(st)st.style.display=done?'none':'';
   grid.style.display=done?'none':'';
-  const pw=$('pairSecWrap');if(pw)pw.style.display=done?'':'none';
+  const pw=$('pairSecWrap');
+  if(pw)pw.style.display=(done&&!pairAllOwned())?'':'none';
   try{renderPairGrid()}catch(e){}
 }
 function caveExchange(n){
@@ -3966,25 +3995,21 @@ function caveOpen(id){
   reveal(true);/* 25 连一次开完 */
 }
 $('caveEntry').onclick=()=>{renderCave();$('caveApp').classList.add('on')};
-$('pairBoardBtn').onclick=()=>pairBoardOpen();
+$('pairBoardBtn').onclick=()=>openHallPanel();
 $('cavBack').onclick=()=>{$('caveApp').classList.remove('on')};
 
-/* ================= v12.90 水穴 · 搭档秘境（抽搭档 + 搭档江湖换卡台模式）=================
-   规则（对齐搭档江湖的抽搭档与换卡台，不含园子模拟）：
-   · 一包 25 张，1 杵；抽的是普通池，25 张里可能逢上该对其中一影；
-   · v12.91 半卡爆率与「水穴群口 SX」同档：普通半卡每包按群口 SX 单抽概率折算 25 连
-     （前段 .0015 → 约 3.7%/包；连 15 包不出逐包 +.0004 爬升、封顶 .005）；隐藏档同 H 级 .00035 → 约 0.87%/包；
-   · 同一对得了一影之后不能再开这一对的包——去「对台换卡台」把半卡挂单，持互补那一半的人点「换」即双方合璧；
-     也可生口令 / 交换码私下换；
-   · 两影合璧才成一张搭档整卡入图鉴；整卡只给互补两半的两人；
-   · 半卡仍不进 save.got、不进普通换卡系统；隐藏档不设专属包。 */
+/* ================= v12.96 裂穴秘境 · 整卡秘卡 =================
+   规则：
+   · 水穴十景（10 张 SX 群口）全部到手后，裂穴秘境才开；
+   · 十对旧搭档各一包，一杵一包 25 连，秘卡爆率与群口 SX 同档（同一套软保底参数）；
+     抽中该对秘卡即整卡入图鉴，此包隐去；十对全得后裂穴秘境隐去；
+   · 另有一对「裘英俊·高峰」从未裂穴的隐藏款：不设专属包，开任意裂穴包时按 H 级概率（每包约 0.87%）整卡掉出；
+   · 裘英俊·高峰 有普通版（裂穴版，旧舞台合照 PAIR_LX10_IMG）与隐藏款（新合照 PAIR_HID_IMG）两张，照片不同；
+   · 秘卡进 save.got，和普通卡一样可上换卡大厅交换。 */
 const PAIR_PACK_N=25;        /* 一包 25 张 */
-function pairHalfPackP(dry){
-  const p=(dry>=CAVE_SX_RAMP)?Math.min(CAVE_SX_BASE+(dry-CAVE_SX_RAMP+1)*CAVE_SX_STEP,CAVE_SX_CAP):CAVE_SX_BASE;
-  return 1-Math.pow(1-p,PAIR_PACK_N);
-}
-const PAIR_HID_RATE=1-Math.pow(1-CAVE_HID_RATE,PAIR_PACK_N);   /* 隐藏档半卡：每包约 0.87%，同群口隐藏卡几率 */
 const PAIR_CN=['壹','贰','叁','肆','伍','陆','柒','捌','玖','拾'];
+function pairOwned(id){return !!(save.got&&save.got['pair:'+id]>0)}
+function pairAllOwned(){return PAIR_LIST.filter(p=>!p.hidden).every(p=>pairOwned(p.id))}
 function pairHalfImg(pp,side){
   const nm=side==='a'?pp.a:pp.b;
   const c=ALL.find(x=>x.key==='actor:'+nm);
@@ -3993,335 +4018,48 @@ function pairHalfImg(pp,side){
   return arr[0]||'';
 }
 function pairFullImg(pp){
-  if(pp.hidden&&typeof PAIR_HID_IMG!=='undefined'&&PAIR_HID_IMG)return PAIR_HID_IMG;/* v12.94 隐藏款：裘英俊·高峰新合照 */
+  if(!pp)return '';
+  if(pp.hidden&&typeof PAIR_HID_IMG!=='undefined'&&PAIR_HID_IMG)return PAIR_HID_IMG;/* 隐藏款：裘英俊·高峰新合照 */
+  if(pp.id==='lx10'&&typeof PAIR_LX10_IMG!=='undefined'&&PAIR_LX10_IMG)return PAIR_LX10_IMG;/* 普通版：旧舞台合照 */
   const cands=['duo:'+pp.a+'·'+pp.b,'duo:'+pp.b+'·'+pp.a];
-  for(const k of cands){const c=ALL.find(x=>x.key===k);if(c){let a=[];try{a=albumImgs(c)||[]}catch(e){}if(a[0])return a[0]}}
-  /* v12.93 裂穴十对中部分没有合影片：整卡回落用其中一影的单人照，不留空图 */
+  for(const k of cands){const c=ALL.find(x=>x.key===k);if(c){const im=coverImg(c);if(im)return im}}
   return pairHalfImg(pp,'a')||pairHalfImg(pp,'b')||'';
 }
-function pairHalfHtml(pp,side,extra){
-  const src=pairHalfImg(pp,side);
-  /* alt 不写人名：图片没加载出来时 alt 会直接显示文字，等于把另一半是谁提前说漏了 */
-  return '<div class="halfCard '+(side==='a'?'a':'b')+'" style="width:118px">'+
-    (src?'<img class="hcImg" src="'+src+'" alt="半">':'<div class="hcImg" style="background:#151515"></div>')+
-    '<div class="hcTear"></div><div class="hcFoil"></div><div class="hcTag">'+(extra||'半')+'</div></div>';
-}
-function pairHalfEligible(dpId){
-  if(save.half&&save.half[dpId])return false;
-  if(save.got&&save.got['pair:'+dpId]>0)return false;
-  if(save.halfRm&&save.halfRm[dpId])return false;
-  return true;
-}
-function pairPackOf(pp){
-  const n=PAIR_LIST.indexOf(pp);
-  return {id:'pairpack_'+pp.id,pairId:pp.id,name:pp.hidden?'未裂 · 藏':('裂穴 · '+(PAIR_CN[n]||'裂穴')),sub:'裂穴包 · 25 张',
-    seal:'裂',c1:pp.c1,c2:pp.c2,cave:true,tier:2,size:1};
-}
-function hidePairBanner(){const b=$('pairHalfBanner');if(b){b.style.display='none';b.innerHTML=''}}
+/* 每个常规裂穴档位建一个可开包对象，混入 PACKS 复用开包/25连/软保底流程（隐藏档不设专属包） */
+const PAIR_PACKS={};
+PAIR_LIST.forEach((pp,i)=>{
+  if(pp.hidden)return;
+  const id='pair_'+pp.id;
+  const p={id:id,pairId:pp.id,name:'裂穴 · '+(PAIR_CN[i]||'裂穴'),sub:'裂穴秘境 · 25 连',icon:'裂',
+    c1:pp.c1,c2:pp.c2,seal:'裂',pool:'cave',cave:true,size:1,tier:3,q:['SX','全池','25连'],desc:'裂穴秘境'};
+  PAIR_PACKS[id]=p;PACKS.push(p);
+});
 function renderPairGrid(){
   const grid=$('pairGrid');if(!grid)return;grid.innerHTML='';
-  if(!caveCleared())return;/* 水穴十景抽尽前不渲染裂穴名单，也不提前暴露十对姓名 */
+  if(!caveCleared())return;/* 水穴十景抽尽前不渲染裂穴名单 */
+  const pg=$('pairProg');
+  if(pg)pg.textContent='已得 '+PAIR_LIST.filter(p=>!p.hidden&&pairOwned(p.id)).length+' / 10';
   PAIR_LIST.forEach((pp,i)=>{
     if(pp.hidden)return;
-    const half=save.half&&save.half[pp.id];
-    const full=save.got&&save.got['pair:'+pp.id];
+    if(pairOwned(pp.id))return;/* 抽到即隐去该包（同水穴十景） */
     const div=document.createElement('div');div.className='dpPool';
     div.style.setProperty('--c1',pp.c1);div.style.setProperty('--c2',pp.c2);
-    let inner='<div class="dpNo">裂穴 · '+PAIR_CN[i]+'</div>';
-    if(full>0){
-      inner+='<div class="dpWord">裂穴已成</div><div class="dpMeta">已成 '+full+' 张</div>'+
-        '<div class="dpPreview"><img src="'+(pairFullImg(pp)||pairHalfImg(pp,'a'))+'" style="width:100%;height:100%;object-fit:cover" alt=""></div>'+
-        '<div class="dpSeal">已 合 璧</div>';
-    }else if(half){
-      inner+='<div class="dpWord">一影在手</div><div class="dpMeta">另一半去换卡台换</div>'+
-        '<div class="dpPreview">'+pairHalfHtml(pp,half,'半')+'</div>'+
-        '<button class="dpBtn" data-merge="'+pp.id+'">去 换 卡</button>';
-    }else{
-      inner+='<div class="dpWord">一包二十五张</div><div class="dpMeta">1 杵开一包 · 有缘得一影</div>'+
-        '<button class="dpBtn" data-open="'+pp.id+'"'+(save.chu<CAVE_COST?' disabled':'')+'>'+
-        (save.chu<CAVE_COST?'杵不足':'开包 · 1杵 / 25张')+'</button>';
-    }
-    div.innerHTML=inner;
+    div.innerHTML='<div class="dpNo">裂穴 · '+PAIR_CN[i]+'</div>'+
+      '<div class="dpWord">一包二十五张</div><div class="dpMeta">1 杵开一包 · 藏一张秘卡</div>'+
+      '<button class="dpBtn" data-open="'+pp.id+'"'+(save.chu<CAVE_COST?' disabled':'')+'>'+
+      (save.chu<CAVE_COST?'杵不足':'开包 · 1杵 / 25张')+'</button>';
     grid.appendChild(div);
   });
   grid.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>pairOpen(b.dataset.open));
-  grid.querySelectorAll('[data-merge]').forEach(b=>b.onclick=()=>pairMergePanel(b.dataset.merge));
 }
-/* 开包：不先扣杵，撕开结算时才扣（中途叉掉不损失）；一包 25 张，半卡由 doReveal 掷 */
+/* 裂穴开包：复用 caveOpen（扣 1 杵 → 25 连 → 结果页）；秘卡掉落由 drawCard/doReveal 结算 */
 function pairOpen(dpId){
   if(!caveCleared()){toast('水穴十景抽尽后，才启裂穴');return}
-  const pp=PAIR_LIST.find(x=>x.id===dpId);if(!pp)return;
-  if(!pairHalfEligible(dpId)){
-    toast((save.half&&save.half[dpId])?'已有一影，另一半去换卡台换':'这一对已合璧');
-    return;
-  }
-  if(save.chu<CAVE_COST){toast('杵不足，先去蔓市换杵');return}
-  const p=pairPackOf(pp);
-  curPack=p;setPackSkin(p);PackTear.reset();
-  $('packSeal').textContent=p.seal;
-  $('opResult').classList.remove('on');$('opResultTitle').textContent='';$('gainMan').textContent='';
-  $('bigCardWrap').style.display='';$('tenGrid').style.display='none';$('tenGrid').innerHTML='';$('seeAll').style.display='none';
-  $('pack3d').style.animation='';stagedMode=false;curCount=1;curOpen=null;
-  hidePairBanner();
-  $('opHint').style.display='block';$('opHint').textContent='按住卡包 · 向上撕开';
-  $('opAgain').textContent='再开一包';
-  $('caveApp').classList.remove('on');
-  $('openMask').classList.add('on');
-  reveal(true);
-}
-/* 取影弹层 */
-function pairShowHalf(pp,side,isHidden){
-  const nm=side==='a'?pp.a:pp.b;
-  $('dpT').textContent=isHidden?'未 裂 · 藏':'取 一 影';
-  $('dpSub').textContent=isHidden?'这一包底下还有一层':'一包终得一影 · 另一半去换卡台换';
-  $('dpStage').innerHTML=pairHalfHtml(pp,side,isHidden?'藏':'半');
-  $('dpBody').innerHTML='<div class="dpOut">'+esc(nm)+'<br>'+
-    (isHidden?'从没裂过穴 · 另一半在别处':'只此一影 · 另一半在别处')+'</div>';
-  const acts=$('dpActs');acts.innerHTML='<button class="dpPri" id="dpGoMerge">去看看</button><button class="dpSec" id="dpLater">收起</button>';
-  $('dpGoMerge').onclick=()=>{dpClose();pairMergePanel(pp.id)};
-  $('dpLater').onclick=()=>dpClose();
-  $('dpClose').onclick=()=>dpClose();
-  $('dpMask').classList.add('on');
-}
-function dpClose(){$('dpMask').classList.remove('on')}
-/* 搭对面板：手上有半卡时，三条路——挂换卡台（推荐）/ 生口令给别人 / 用他的口令或交换码 */
-function pairMergePanel(dpId){
-  const pp=PAIR_LIST.find(x=>x.id===dpId);if(!pp)return;
-  const mine=save.half&&save.half[dpId];
-  if(!mine){toast('手上没有这一影');return}
-  const nm=mine==='a'?pp.a:pp.b;
-  $('dpT').textContent='去 换 卡';
-  $('dpSub').textContent='你手上：'+nm;
-  $('dpStage').innerHTML=pairHalfHtml(pp,mine,'半');
-  $('dpBody').innerHTML=
-    '<div class="dpOut">挂上换卡台，持另一半的人点「换」即合璧；<br>也可生口令或交换码私下对。</div>'+
-    '<input class="dpField" id="dpCodeIn" maxlength="12" placeholder="输入对方口令">';
-  const acts=$('dpActs');
-  acts.innerHTML='<button class="dpPri" id="dpOffer">挂到换卡台</button><button class="dpSec" id="dpMake">生口令</button><button class="dpSec" id="dpJoin">用口令</button>';
-  $('dpOffer').onclick=()=>pairOfferBoard(dpId);
-  $('dpMake').onclick=()=>pairMakeCode(dpId);
-  $('dpJoin').onclick=()=>pairJoinCode(dpId);
-  $('dpClose').onclick=()=>dpClose();
-  $('dpMask').classList.add('on');
-}
-/* ===== v12.91 对台换卡台（搭档江湖同款模式）：全服挂单 → 持互补半卡者点「换」双方合璧 ===== */
-async function pairOfferBoard(dpId){
-  const mine=save.half&&save.half[dpId];
-  if(!mine){toast('手上没有这一影');return}
-  if(!cloud){toast('需联网才能挂换卡台');return}
-  if(!tradeCode()){toast('先设置存档码');return}
-  const btn=$('dpOffer');if(btn){btn.disabled=true;btn.textContent='正在挂…'}
-  const syncOk=await pairEnsureSave();
-  if(!syncOk){if(btn){btn.disabled=false;btn.textContent='挂到换卡台'}toast('云存档没有同步上，先开一次「云端备份」再试');return}
-  try{
-    const {data,error}=await cloud.database.rpc('xs_pair_offer_v1',{p_code:tradeCode(),p_dp:dpId,p_half:mine});
-    if(error)throw error;
-    const r=data||{};
-    if(!r.ok){if(btn){btn.disabled=false;btn.textContent='挂到换卡台'}toast(r.reason||'挂不上');return}
-    if(!save.pairOff||typeof save.pairOff!=='object')save.pairOff={};
-    if(r.tok)save.pairOff[dpId]=r.tok;
-    toast('已挂上换卡台 · 等持另一半的人来换');
-    await pairBoardOpen(true);
-  }catch(e){if(btn){btn.disabled=false;btn.textContent='挂到换卡台'}toast('失败：'+pairErr(e))}
-}
-async function pairBoardOpen(autoCheck){
-  $('dpT').textContent='裂 穴 换 卡 台';
-  $('dpSub').textContent='全服挂着的半卡 · 持互补那一半就能点「换」';
-  $('dpStage').innerHTML='';
-  $('dpBody').innerHTML='<div class="dpOut" id="pbTip">读取中…</div><div class="pbList" id="pbList"></div>';
-  $('dpActs').innerHTML='<button class="dpSec" id="pbClose2">收起</button>';
-  $('pbClose2').onclick=dpClose;$('dpClose').onclick=dpClose;
-  $('dpMask').classList.add('on');
-  await pairBoardLoad(autoCheck);
-}
-async function pairBoardLoad(autoCheck){
-  const tip=$('pbTip'),list=$('pbList');if(!list)return;
-  if(!cloud){if(tip)tip.textContent='需联网才能看换卡台';return}
-  let arr=null;
-  try{
-    const {data,error}=await cloud.database.rpc('xs_pair_board_v1');
-    if(error)throw error;
-    arr=typeof data==='string'?JSON.parse(data):data;
-  }catch(e){if(tip)tip.textContent='换卡台读取失败，稍后再试';return}
-  if(!Array.isArray(arr))arr=[];
-  /* 挂单后自动看看有没有互补的现成挂单（搭档江湖「一挂即配」）；有就对掉 */
-  if(autoCheck){
-    const mine=save.half||{};
-    const hit=arr.find(x=>x&&x.dp&&mine[x.dp]&&x.half&&x.half!==mine[x.dp]&&PAIR_LIST.some(p=>p.id===x.dp));
-    if(hit){try{const done=await pairBoardJoinDirect(hit);if(done)return}catch(e){}}
-  }
-  if(!list.isConnected)return;
-  const live=arr.filter(x=>x&&x.dp&&PAIR_LIST.some(p=>p.id===x.dp));
-  if(!live.length){if(tip)tip.textContent='换卡台暂时没有挂单 · 你可以先挂上去';list.innerHTML='';return}
-  if(tip)tip.textContent='共 '+live.length+' 张半卡挂着';
-  list.innerHTML=live.map((x,i)=>{
-    const pp=PAIR_LIST.find(p=>p.id===x.dp)||{};
-    const ord=PAIR_CN[PAIR_LIST.filter(p=>!p.hidden).indexOf(pp)]||'裂穴';
-    const label=pp.hidden?'未裂 · 藏':('裂穴 · '+ord);
-    const img=pairHalfImg(pp,x.half);
-    const got=save.got&&save.got['pair:'+x.dp]>0;
-    const mine=save.half&&save.half[x.dp];
-    const rm=save.halfRm&&save.halfRm[x.dp];
-    const isMine=save.pairOff&&save.pairOff[x.dp]===x.tok;
-    let can=false,btnTxt='换',dis='';
-    if(got||rm){btnTxt='已成';dis=' disabled'}
-    else if(isMine||mine===x.half){btnTxt='同一半';dis=' disabled'}
-    else if(mine&&mine!==x.half){can=true}
-    else{btnTxt='缺半卡';dis=' disabled'}
-    return '<div class="pbRow" data-i="'+i+'">'+
-      (img?'<img class="pbImg" src="'+img+'" alt="">':'<div class="pbImg"></div>')+
-      '<div class="pbTx"><b>'+label+'</b>'+esc(x.nick||'一位玩家')+' · '+(isMine?'我的挂单':'挂着半卡')+'</div>'+
-      '<button class="pbBtn" data-tok="'+esc(x.tok||'')+'"'+(can?'':' disabled')+'>'+btnTxt+'</button></div>';
-  }).join('');
-  list.querySelectorAll('.pbBtn[data-tok]:not([disabled])').forEach(b=>{
-    b.onclick=async()=>{
-      const o=live[+b.closest('.pbRow').dataset.i];if(!o)return;
-      b.disabled=true;b.textContent='换…';
-      const ok=await pairBoardJoinDirect(o);
-      if(!ok){b.disabled=false;b.textContent='换'}
-    };
-  });
-}
-async function pairBoardJoinDirect(o){
-  if(!cloud||!tradeCode()){toast('先设置存档码');return false}
-  const mine=save.half&&save.half[o.dp];
-  if(!mine){toast('你手上没有这一对的半卡');return false}
-  if(mine===o.half){toast('两半是一对，换不了');return false}
-  const syncOk=await pairEnsureSave();
-  if(!syncOk){toast('云存档没有同步上，先开一次「云端备份」再试');return false}
-  try{
-    const {data,error}=await cloud.database.rpc('xs_pair_join_v1',{p_code:tradeCode(),p_tok:o.tok});
-    if(error)throw error;
-    const r=data||{};
-    if(r.ok){pairJoinSuccess(o.dp,r.partner_nick||o.nick||'');return true}
-    toast('没换上：'+(r.reason||'挂单已失效'));return false;
-  }catch(e){toast('失败：'+pairErr(e));return false}
-}
-/* 合璧成功统一落账：整卡进图鉴、半卡销毁、墓碑防复活，并在弹层里报喜 */
-function pairJoinSuccess(dpId,nick){
-  save.got=save.got||{};
-  save.got['pair:'+dpId]=(save.got['pair:'+dpId]||0)+1;
-  if(save.half)delete save.half[dpId];
-  if(save.pairOff)delete save.pairOff[dpId];
-  if(save.pairDry)save.pairDry=0;
-  save.halfRm=save.halfRm||{};save.halfRm[dpId]=1;
-  save._t=Date.now();
-  try{localStorage.setItem(SKEY,JSON.stringify(save))}catch(e){}
-  persistNow();
-  renderCave();try{CODEX_ALL=codexAll()}catch(e){}
-  const _fpp=PAIR_LIST.find(x=>x.id===dpId);
-  $('dpT').textContent=(_fpp&&_fpp.hidden)?'未 裂 已 成':'裂 穴 已 成';
-  $('dpSub').textContent='两张整卡，各入两人图鉴';
-  $('dpStage').innerHTML='<img src="'+((_fpp&&pairFullImg(_fpp))||'')+'" style="width:200px;height:140px;object-fit:cover;border-radius:6px" alt="">';
-  $('dpBody').innerHTML='<div class="dpOut">'+esc(nick||'对面那位')+' · 已成</div>';
-  $('dpActs').innerHTML='<button class="dpPri" id="dpLater">收下</button>';
-  $('dpLater').onclick=()=>dpClose();
-  try{if($('codexSheet').classList.contains('on'))buildGrid()}catch(e){}
-}
-/* 搭对前必须先把半卡同步到云存档：服务端 join 时要核「你手上确实是互补那一半」，
-   读的是 xs_saves 里的 half。自动备份是 1.2 秒延迟的异步上传，不等它一定赶不上。 */
-async function pairEnsureSave(){
-  if(!cloud||!save.cloud||!save.cloud.code)return false;
-  try{
-    const payload=JSON.parse(JSON.stringify(save));
-    if(payload.cloud&&payload.cloud.nick)payload.nick=payload.cloud.nick;
-    const r=await cloud.database.rpc('xs_save_put',{p_code:save.cloud.code,p_data:payload});
-    if(r&&r.error)return false;
-    const d=r&&r.data;
-    if(d&&d.code&&save.cloud.code&&d.code!==save.cloud.code){save.cloud.code=d.code;persistNow();renderCloudSave()}
-    return true;
-  }catch(e){return false}
-}
-async function pairMakeCode(dpId){
-  const mine=save.half&&save.half[dpId];
-  if(!mine){toast('手上没有这一影');return}
-  if(!cloud){toast('需联网才能搭对');return}
-  if(!tradeCode()){toast('先设置存档码');return}
-  const btn=$('dpMake');btn.disabled=true;btn.textContent='正在留…';
-  const syncOk=await pairEnsureSave();
-  if(!syncOk){btn.disabled=false;btn.textContent='生出我的口令';toast('云存档没有同步上，先开一次「云端备份」再试');return}
-  try{
-    const {data,error}=await cloud.database.rpc('xs_pair_offer_v1',{p_code:tradeCode(),p_dp:dpId,p_half:mine});
-    btn.disabled=false;btn.textContent='生出我的口令';
-    if(error)throw error;
-    const r=data||{};
-    if(!r.ok){toast(r.reason||'留不上');return}
-    const code=r.tok||'';
-    if(!code)throw new Error('未取到口令');
-    $('dpBody').innerHTML='<div class="dpOut">口令 <b style="color:#f6d67a;font-size:17px;letter-spacing:4px">'+esc(code)+
-      '</b><br>7 日内有效 · 对上一次即消</div>';
-    $('dpActs').innerHTML='<button class="dpSec" id="dpLater">收起</button>';
-    $('dpLater').onclick=()=>dpClose();
-  }catch(e){btn.disabled=false;btn.textContent='生出我的口令';toast('失败：'+pairErr(e))}
-}
-async function pairJoinCode(dpId){
-  const mine=save.half&&save.half[dpId];
-  if(!mine){toast('手上没有这一影');return}
-  const inp=$('dpCodeIn');const tok=(inp&&inp.value||'').trim().toUpperCase();
-  if(!tok){toast('先填口令');return}
-  if(!cloud){toast('需联网才能搭对');return}
-  if(!tradeCode()){toast('先设置存档码');return}
-  const btn=$('dpJoin');btn.disabled=true;btn.textContent='正在对…';
-  const syncOk=await pairEnsureSave();
-  if(!syncOk){btn.disabled=false;btn.textContent='用他的口令';toast('云存档没有同步上，先开一次「云端备份」再试');return}
-  try{
-    const {data,error}=await cloud.database.rpc('xs_pair_join_v1',{p_code:tradeCode(),p_tok:tok});
-    if(error)throw error;
-    const r=data||{};
-    if(r.ok){
-      pairJoinSuccess(dpId,r.partner_nick||'');
-    }else{
-      btn.disabled=false;btn.textContent='用他的口令';
-      toast('没对上：'+(r.reason||'口令无效或已消'));
-    }
-  }catch(e){btn.disabled=false;btn.textContent='用他的口令';toast('失败：'+pairErr(e))}
-}
-function pairErr(e){
-  const m=String((e&&(e.message||e.hint))||e||'');
-  if(/no such offer|not found|invalid/i.test(m))return '口令无效或已过期';
-  if(/same code/i.test(m))return '不能和自己对';
-  if(/not complementary|same half/i.test(m))return '两半不是一对';
-  if(/no half/i.test(m))return '你手上没有这一半了';
-  if(/not online|offline/i.test(m))return '需联网';
-  return m?m.slice(0,50):'稍后再试';
-}
-/* 发起方（出码那位）落卡：他挂单后不会立刻知道有人对上了，
-   下次进站时靠这条同步把整卡补进图鉴、把半卡销毁。
-   join 方在本地已当场落卡，这里对他自然 no-op（half 已不存在）。 */
-async function syncPairDeltas(silent){
-  const code=tradeCode();if(!code||!cloud)return 0;
-  try{
-    const {data,error}=await cloud.database.rpc('xs_pair_mine_v1',{p_code:code});
-    if(error||!Array.isArray(data)||!data.length)return 0;
-    if(!save.pairDone||typeof save.pairDone!=='object')save.pairDone={};
-    let n=0,names=[],hid=false;
-    data.forEach(r=>{
-      if(!r||!r.dp||save.pairDone[r.id])return;
-      const dp=r.dp;
-      const ppRow=PAIR_LIST.find(p=>p.id===dp);
-      if(!ppRow)return;/* 旧对台已下线：残留记录不再补卡 */
-      const mine=save.half&&save.half[dp];
-      if(!mine)return;/* 半卡已不在手上（本地已合璧）→ 无事可做 */
-      save.got=save.got||{};
-      save.got['pair:'+dp]=(save.got['pair:'+dp]||0)+1;
-      delete save.half[dp];
-      save.halfRm=save.halfRm||{};save.halfRm[dp]=1;
-      save.pairDone[r.id]=1;
-      names.push(r.partner_nick||'');
-      if(ppRow.hidden)hid=true;
-      n++;
-    });
-    if(n){
-      save._t=Date.now();
-      try{localStorage.setItem(SKEY,JSON.stringify(save))}catch(e){}
-      persistNow();
-      try{CODEX_ALL=codexAll()}catch(e){}
-      try{if($('codexSheet').classList.contains('on'))buildGrid()}catch(e){}
-      try{if($('caveApp').classList.contains('on'))renderCave()}catch(e){}
-      if(!silent)toast((hid?'未裂已成':'裂穴已成')+' · 有 '+(names.filter(Boolean)[0]||'一位')+' 与你合璧，整卡已入图鉴');
-    }
-    return n;
-  }catch(e){return 0}
+  const pp=PAIR_LIST.find(x=>x.id===dpId);if(!pp||pp.hidden)return;
+  if(pairOwned(dpId)){toast('这一对已得秘卡');return}
+  const pid='pair_'+dpId;
+  if(!PAIR_PACKS[pid]){toast('秘境暂未开启');return}
+  caveOpen(pid);
 }
 
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(window.tt);window.tt=setTimeout(()=>t.classList.remove('on'),1800)}
@@ -4907,17 +4645,14 @@ function doReveal(tok){
   /* v12.74 本次开包已被关闭（仓库退回、令牌自增）→ 这次定时抽卡直接作废，不发卡不扣包 */
   if(tok!=null&&tok!==OP_TOK){if(RV_TOK===tok)revealing=false;return}
   const p=curPack,total=p.pairId?PAIR_PACK_N:(p.cave?CAVE_N:((p.size||1)*curCount)),cards=[];
-  if(p.pairId){
-    /* v12.90 搭档包：撕开拆包才扣 1 杵；中途叉掉不扣 */
-    if(save.chu<CAVE_COST){revealing=false;$('openMask').classList.remove('on');toast('杵不足，先去蔓市换杵');curPack=null;try{renderCave();$('caveApp').classList.add('on')}catch(e){}return}
-    save.chu-=CAVE_COST;
-  }
   if(curOpen&&curOpen.id===p.id)curOpen.done=true;   /* 已开始发卡，不再可退 */
   for(let i=0;i<total;i++)cards.push(drawCard(p));
-  /* v12.1 软保底：水穴包没出 SX 则累积未出次数，下包概率递增；出过（drawCard 内已清零）不重复累加 */
-  if(p.cave&&p.sxIdx!=null&&!cards.some(c=>c.rare==='SX')){save.sxDry=(save.sxDry||0)+1;persist()}
-  /* v12.1 水穴群口包：25 连必有至少一张高稀有保障（不含 SX 本身），SX 概率见 drawCard 的软保底 */
-  if(p.cave&&p.sxIdx!=null&&!cards.some(c=>c.rare==='SX'||c.rare==='SSR'||c.rare==='UR'||c.rare==='X'||c.rare==='ZR'||c.rare==='H')){
+  /* v12.1 软保底：水穴/裂穴包没出秘卡则累积未出次数，下包概率递增；出过（drawCard 内已清零）不重复累加 */
+  if(p.cave&&(p.sxIdx!=null||p.pairId)&&!cards.some(c=>c.rare==='SX')){
+    if(p.pairId)save.pairDry=(save.pairDry||0)+1;else save.sxDry=(save.sxDry||0)+1;persist();
+  }
+  /* v12.1 水穴/裂穴包：25 连必有至少一张高稀有保障（不含秘卡本身），秘卡概率见 drawCard 的软保底 */
+  if(p.cave&&(p.sxIdx!=null||p.pairId)&&!cards.some(c=>c.rare==='SX'||c.rare==='SSR'||c.rare==='UR'||c.rare==='X'||c.rare==='ZR'||c.rare==='H')){
     const hi=ALL.filter(c=>CAVE_EXCL(c)&&['SSR','UR','X','ZR','H'].includes(c.rare));
     if(hi.length)cards[Math.floor(Math.random()*cards.length)]=hi[Math.floor(Math.random()*hi.length)];
   }
@@ -4934,27 +4669,8 @@ function doReveal(tok){
     const hi=ALL.filter(c=>hiList.includes(c.rare));
     if(hi.length)cards[Math.floor(Math.random()*cards.length)]=hi[Math.floor(Math.random()*hi.length)];
   }
-  /* v12.90 搭档包：开完 25 张再掷半卡。隐藏档 0.4% 先掷，否则该对 10% 得一影。
-     得了一影后存进 save.half / pairUsed（墓碑 halfRm 挡合并复活，见 _guardMerge）。 */
-  let pairGot=null;
-  if(p.pairId){
-    const pp=PAIR_LIST.find(x=>x.id===p.pairId);
-    const hid=PAIR_LIST.find(x=>x.hidden);
-    const hidOk=hid&&!(save.half&&save.half[hid.id])&&!(save.got&&save.got['pair:'+hid.id]>0)&&!(save.halfRm&&save.halfRm[hid.id]);
-    let target=null,side=null,isHid=false;
-    const pdry=save.pairDry||0;
-    if(hidOk&&Math.random()<PAIR_HID_RATE){target=hid;side=Math.random()<.5?'a':'b';isHid=true}
-    else if(pp&&pairHalfEligible(pp.id)&&Math.random()<pairHalfPackP(pdry)){target=pp;side=Math.random()<.5?'a':'b'}
-    if(target&&side){
-      if(!save.half||typeof save.half!=='object')save.half={};
-      if(!save.pairUsed||typeof save.pairUsed!=='object')save.pairUsed={};
-      save.half[target.id]=side;save.pairUsed[target.id]=side;
-      save.pairDry=0;
-      pairGot={pp:target,side:side,hidden:isHid};
-    }else{
-      save.pairDry=pdry+1;
-    }
-  }
+  /* v12.96 抽到的神/秘/H卡在本轮结果里先按「已拥有」展示，否则名字会被遮成「？？？」 */
+  REVEAL_KEYS.clear();cards.forEach(c=>REVEAL_KEYS.add(c.key));
   lastCards=cards;
   // 首抽标记：入库前判断，用于显示 NEW! 角标；重复卡不再给扫光特效
   const freshSet=new Set(cards.filter(c=>!save.got[c.key]).map(c=>c.key));
@@ -5009,13 +4725,12 @@ function doReveal(tok){
   try{
     const phb=$('pairHalfBanner');
     if(phb){
-      if(pairGot){
-        const nm=pairGot.side==='a'?pairGot.pp.a:pairGot.pp.b;
-        if(!save.pairOff||typeof save.pairOff!=='object')save.pairOff={};
+      const pairCard=cards.find(c=>c.type==='pair');
+      if(pairCard){
         phb.style.display='block';
-        phb.innerHTML='<div class="phbRow"><div class="phbTx"><b>机缘到了 · 得一影</b><span>'+esc(nm)+
-          (pairGot.hidden?' · 藏':'')+' · 另一半去换卡台换</span></div><button class="phbBtn" id="phbGo">看这一半</button></div>';
-        const go=$('phbGo');if(go)go.onclick=()=>pairShowHalf(pairGot.pp,pairGot.side,pairGot.hidden);
+        phb.innerHTML='<div class="phbRow"><div class="phbTx"><b>机缘到了 · 得秘卡</b><span>'+esc(pairCard.name)+
+          (pairCard.hidden?' · 隐藏款':'')+' · 已整卡入册</span></div><button class="phbBtn" id="phbGo">看这张</button></div>';
+        const go=$('phbGo');if(go)go.onclick=()=>{try{showDetail(pairCard,[pairCard])}catch(e){}};
       }else{phb.style.display='none';phb.innerHTML=''}
     }
   }catch(e){}
@@ -5026,6 +4741,7 @@ function doReveal(tok){
   if(cards.some(c=>['H','SH'].includes(c.rare)))setTimeout(rwMaybePop,2600);
   const hid=cards.find(c=>c.rare==='H');
   if(hid)setTimeout(()=>showHidPop(hid),700);
+  try{REVEAL_KEYS.clear()}catch(e){}
 }
 function showHidPop(c){
   const t=cardText(c);
@@ -5037,14 +4753,6 @@ $('hidOk').onclick=()=>$('hidDialog').classList.remove('on');
 $('opAgain').onclick=()=>{
   if(stagedMode){$('opResult').classList.remove('on');return}
   const p=curPack;
-  if(p&&p.pairId){
-    /* 搭档包：没中半卡就接着开同一对；中了一影/已合璧则回秘境 */
-    $('opResult').classList.remove('on');$('openMask').classList.remove('on');
-    renderCave();$('caveApp').classList.add('on');
-    if(pairHalfEligible(p.pairId))pairOpen(p.pairId);
-    else toast(save.half&&save.half[p.pairId]?'已有一影，另一半去换卡台换':'这一对已合璧');
-    return;
-  }
   if(p&&p.cave){$('opResult').classList.remove('on');$('openMask').classList.remove('on');renderCave();$('caveApp').classList.add('on');return}
   if(!save.packs[p.id]||save.packs[p.id]<=0){startOpen('classic',1);return}startOpen(p.id,curCount)};
 $('shareBtn').onclick=()=>{
@@ -5069,12 +4777,17 @@ function isOldMaster(c){return !!(c&&c.type==='actor'&&/清|民国/.test(String(
 function noPhotoMode(){return !!(save.noPhoto&&location.hash!=='#admin')}
 function albumImgs(c){
   if(noPhotoMode()&&!isOldMaster(c))return null;
-  /* v12.94 裂穴隐藏款（裘英俊·高峰，没裂穴）：整卡用二人新合照 PAIR_HID_IMG */
-  if(c.type==='pair'&&c.data&&c.data.hidden&&typeof PAIR_HID_IMG!=='undefined'&&PAIR_HID_IMG)return [PAIR_HID_IMG];
-  /* v12.108 搭档整卡借同一对 duo 卡的相册（整卡是「两人同台」那张，不是单人照） */
-  if(c.type==='pair'&&c.albumKey){
-    const d=ALL.find(x=>x.key===c.albumKey);
-    if(d){const a=albumImgs(d);if(a&&a.length)return a}
+  if(nameLocked(c))return null;/* v12.96 未拥有的神卡/秘卡/H卡：不露名字也不露图 */
+  /* v12.96 裂穴秘卡：隐藏款用新合照 PAIR_HID_IMG；普通版裘英俊·高峰用旧舞台合照 PAIR_LX10_IMG */
+  if(c.type==='pair'){
+    const pp_=c.data||{};
+    if(pp_.hidden&&typeof PAIR_HID_IMG!=='undefined'&&PAIR_HID_IMG)return [PAIR_HID_IMG];
+    if(pp_.id==='lx10'&&typeof PAIR_LX10_IMG!=='undefined'&&PAIR_LX10_IMG)return [PAIR_LX10_IMG];
+    /* 其余整卡借同一对 duo 卡的相册（整卡是「两人同台」那张，不是单人照） */
+    if(c.albumKey){
+      const d=ALL.find(x=>x.key===c.albumKey);
+      if(d){const a=albumImgs(d);if(a&&a.length)return a}
+    }
   }
   const k=cardImgKey(c);let arr=[];
   if(k&&typeof ALBUM!=='undefined'&&ALBUM){const nm=imgNameOf(k);if(nm&&ALBUM[nm])arr=ALBUM[nm].map(x=>(typeof IMG!=='undefined'&&IMG[x])?IMG[x]:'').filter(Boolean)}
@@ -5091,6 +4804,7 @@ function albumImgs(c){
 let _covers={};try{_covers=JSON.parse(localStorage.getItem('xs_album_cover')||'{}')||{}}catch(e){_covers={}}
 function coverImg(c){
   if(noPhotoMode()&&!isOldMaster(c))return null;
+  if(nameLocked(c))return null;/* v12.96 未拥有的神卡/秘卡/H卡不露图 */
   /* v12.41 根治「图鉴预览没图、点进详情才有图」：sx 群口卡的剧照走 SX_IMGS，
      详情 cardFaceHtml 有 sxPhotos 分支，但格子这里原先只认 actor/duo/history 的
      cardImgKey，对 sx 直接返回 null → 十景群口卡在图鉴里全是空白名帖。
@@ -5100,9 +4814,11 @@ function coverImg(c){
     const ph=(typeof SX_IMGS!=='undefined'&&SX_IMGS[sid])||[];
     return ph.find(IMG_VISIBLE)||ph[0]||null;
   }
-  /* v12.108 搭档整卡：先借同对 duo 卡的封面；没图就退到单人半张，绝不空着当字帖 */
+  /* v12.96 裂穴整卡：隐藏款=新合照，普通版裘英俊·高峰=旧舞台合照；其余借同对 duo 封面，没图退单人照 */
   if(c.type==='pair'){
-    if(c.data&&c.data.hidden&&typeof PAIR_HID_IMG!=='undefined'&&PAIR_HID_IMG)return PAIR_HID_IMG;/* v12.94 隐藏款整卡：二人新合照 */
+    const pp_=c.data||{};
+    if(pp_.hidden&&typeof PAIR_HID_IMG!=='undefined'&&PAIR_HID_IMG)return PAIR_HID_IMG;
+    if(pp_.id==='lx10'&&typeof PAIR_LX10_IMG!=='undefined'&&PAIR_LX10_IMG)return PAIR_LX10_IMG;
     const d=c.albumKey?ALL.find(x=>x.key===c.albumKey):null;
     const pd=d?coverImg(d):null;
     if(pd)return pd;
@@ -5144,10 +4860,13 @@ function cardTextBase(c){
   if(c.type==='history')return {name:d[1],seal:d[1][0],tags:[d[0]].filter(Boolean),desc:d[2]||'',tip:'相声史记',img:c._previewImg||coverImg(c)};
   if(c.type==='region')return {name:d[0],seal:d[0][0],tags:['相声大地图',d[1]].filter(Boolean),desc:d[2]||'',tip:'相声大地图 · 地区卡'};
   if(c.type==='sx')return {name:d.name,seal:d.seal,tags:c.hardest?['最难抽','概率同隐藏卡','秘境隐藏']:['SX 秘境','群口十景',d.sub],desc:d.desc||'',tip:c.hardest?'十包皆有机缘 · 概率同隐藏卡 · 最难抽':'水穴群口卡',sxPhotos:(SX_IMGS[(typeof c.sxId==='string'?c.sxId:c.key.replace(/^sx:/,''))]||[])};
-  if(c.type==='pair')return c.hidden?{name:c.name,seal:(c.name||'裘')[0],tags:['从未裂穴','隐藏整卡'],desc:'从没裂过穴，一直搭到今天。',tip:'裂穴隐藏整卡',img:c._previewImg||coverImg(c)}:{name:c.name,seal:(c.name||'裂')[0],tags:['裂穴秘境','合璧整卡'],desc:'',tip:'裂穴整卡',img:c._previewImg||coverImg(c)};
+  if(c.type==='pair')return c.hidden?{name:c.name,seal:(c.name||'裘')[0],tags:['从未裂穴','隐藏款'],desc:'从没裂过穴，一直搭到今天。',tip:'裂穴隐藏秘卡',img:c._previewImg||coverImg(c)}:{name:c.name,seal:(c.name||'裘')[0],tags:['裂穴秘境','秘卡'],desc:'',tip:'裂穴秘卡',img:c._previewImg||coverImg(c)};
   return {name:c.name||'笑',seal:(c.name||'笑')[0],tags:[],desc:'',tip:'相声纪事'};
 }
-function cardText(c){const t=cardTextBase(c);if(c._tags&&c._tags.length)t.tags=c._tags;return t}
+function cardText(c){
+  /* v12.96 未拥有的神卡/秘卡/H卡：名字、照片、资料一律不公开 */
+  if(c&&nameLocked(c))return {name:'？？？',seal:'？',tags:[rdisp(c.rare)+' · 未拥有'],desc:'尚未抽到，名字与资料暂不公开。',tip:'未拥有 · 抽到后揭晓'};
+  const t=cardTextBase(c);if(c._tags&&c._tags.length)t.tags=c._tags;return t}
 /* v9.23 360° 自由旋转：抽卡结果 / 详情卡均可拖拽转动，轻点仍可翻面 */
 function bindCardSpin(el,base){
   if(!el||el.__spin)return;
@@ -5622,7 +5341,7 @@ function renderDetail(){
   rcRow.querySelectorAll('.rc').forEach(b=>b.onclick=ev=>{ev.stopPropagation();rcTap(c.key,b.dataset.k,rcRow)});
   if(typeof cloud!=='undefined'&&cloud)rcLoad(c.key).then(st=>{if(st)rcPaint(c.key,rcRow,'')});
   /* v9.40 卡面特效入口：独立在卡下（之前塞进翻转体里被卡面盖死，等于没有），改为醒目长条按钮 */
-  if(fxOpen()){
+  if(fxOpen()&&!nameLocked(c)){
     const fxBtn=document.createElement('button');fxBtn.className='dtFxBtn2';
     const cur=fxClasses(c),now=(saveFx[c.key]||{}).fx||(saveFx[c.key]||{}).tex;
     fxBtn.innerHTML=`<span class="ic">✨</span> 卡面特效${now?' · 已装扮「'+((FX_LIST.find(x=>x.id===now)||TEX_LIST.find(x=>x.id===now)||{}).name||'')+'」':''}<span class="ar">›</span>`;
@@ -5644,7 +5363,7 @@ function renderDetail(){
   note.innerHTML='已抽到 '+gotN+' 次'+(bt?' · 边框「'+BRD_NAMES[bt]+'」'+(bn?' · 再集 '+bn.need+' 张升「'+bn.next+'」':' · 满阶彩虹'):' · 多余卡会自动升级边框');
   body.appendChild(note);
   /* v9.30 师承栏：actor 卡（朱绍文除外）显示全网共建师承 */
-  if(c.type==='actor'&&c.key!=='actor:朱绍文'){
+  if(c.type==='actor'&&c.key!=='actor:朱绍文'&&!nameLocked(c)){
     body.appendChild(buildLinSlot(c));
     /* 只在云端数据真的更新时重渲染一次，否则 linLoad().then→renderDetail 会自旋死循环 */
     const _linT0=LIN_T;
@@ -5671,6 +5390,13 @@ function renderDetail(){
     tr.innerHTML='<span class="ic">🔄</span> 发起换卡（换出这张）<span class="ar">›</span>';
     tr.onclick=e=>{e.stopPropagation();openTradePanel(c.key,'make')};
     body.appendChild(tr);
+    /* v12.96 裂穴秘卡：可直接挂到换卡大厅 */
+    if(c.type==='pair'){
+      const hb=document.createElement('button');hb.className='dtFxBtn2';
+      hb.innerHTML='<span class="ic">🏛</span> 挂到换卡大厅（换出这张）<span class="ar">›</span>';
+      hb.onclick=e=>{e.stopPropagation();$('detailSheet').classList.remove('on');setTimeout(()=>openHallPanel(null,c.key),120)};
+      body.appendChild(hb);
+    }
   }
   /* v12.65 未拥有的卡：求卡入口。进换卡大厅挂出一张自己愿意换的卡，想求的卡名预填。
      孤卡保护由服务端保证：用来换的卡必须≥2张（留一张收藏），否则换不了。 */
@@ -5683,9 +5409,11 @@ function renderDetail(){
     };
     body.appendChild(wantBtn);
   }
-  const fix=document.createElement('button');fix.className='fixBtn';fix.textContent='✍ 资料勘误 / 提交照片';
-  fix.onclick=()=>{openFix(c)};
-  body.appendChild(fix);
+  if(!nameLocked(c)){
+    const fix=document.createElement('button');fix.className='fixBtn';fix.textContent='✍ 资料勘误 / 提交照片';
+    fix.onclick=()=>{openFix(c)};
+    body.appendChild(fix);
+  }
   const hint=document.createElement('div');hint.className='dtHint';hint.textContent='左右滑动翻卡 · 按住下拉关闭 · 点按空白处也可关闭';
   body.appendChild(hint);
   $('dtClose').onclick=()=>$('detailSheet').classList.remove('on');
@@ -5713,12 +5441,13 @@ function aliasCardKey(k){
 }
 /* v12.99 交易记录里如果存的是改类型/改名之前的旧 key（region-new-<id> 之类），
    ALL 里已经找不到它，直接回退显示原始 key 很难看懂。这里反查 OVR_KEYMAP 拿回新 key 的名字。 */
-function tradeCardName(key){
+function tradeCardName(key,force){
   let c=ALL.find(x=>x.key===key);
   if(!c&&key&&typeof OVR_KEYMAP!=='undefined'&&OVR_KEYMAP){
     for(const nk in OVR_KEYMAP){if(OVR_KEYMAP[nk]===key){c=ALL.find(x=>x.key===nk);break}}
   }
-  return c?c.name:String(key||'');
+  if(!c)return String(key||'');
+  return force?c.name:cardDispName(c);
 }
 /* v12.59 换卡错误中文化：服务端抛的是英文 reason，直接甩给用户看不懂 */
 const TRADE_ERR={
@@ -5807,7 +5536,7 @@ let _tgQueue=[],_tgShowing=false,_tgCur=null;
 function tgChip(key,cls){
   const c=key?ALL.find(x=>x.key===key):null;
   const img=c?coverImg(c):null;
-  const nm=c?esc(cardText(c).name):esc(String(key||'未知'));
+  const nm=c?esc(c.name||'？？？'):esc(String(key||'未知'));
   return `<span class="tgCardChip ${cls}">${img?`<img src="${esc(img)}" loading="lazy" alt="">`:''}<b>${nm}</b></span>`;
 }
 function queueTradeGain(gains){
@@ -5858,16 +5587,16 @@ function openTradePick(cb,srOnly,fromAll){
   /* v12.62 念招换只让你选 SR+ 卡；换卡大厅/普通换卡显示全部。过滤后再分批渲染，不增加卡顿 */
   /* v12.86 fromAll=true：从全卡池里选（挂单时指定「想换到哪张」，不限于自己已有） */
   const all=fromAll?ALL.slice():(srOnly?ownedCards().filter(c=>MJR_SR[c.rare]):ownedCards());
-  const index=all.map(c=>({c,n:String(c.name||'').toLowerCase()}));
+  const index=all.map(c=>({c,n:nameLocked(c)?'':String(c.name||'').toLowerCase()}));
   const PAGE=40;
   let shown=0,q='';
   const coverCache=new Map();
   const cov=c=>{if(!coverCache.has(c.key))coverCache.set(c.key,coverImg(c));return coverCache.get(c.key)};
   const rowHtml=c=>{
-    const img=cov(c);
+    const img=cov(c),dn=cardDispName(c);
     return `<div data-k="${esc(c.key)}" style="display:flex;align-items:center;gap:9px;padding:7px 9px;border:1px solid #e0d5be;border-radius:9px;background:#fffdf8;cursor:pointer;-webkit-tap-highlight-color:transparent">
-      ${img?`<img src="${esc(img)}" loading="lazy" style="width:34px;height:44px;object-fit:cover;border-radius:4px;background:#eee">`:`<div style="width:34px;height:44px;border-radius:4px;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#efe6d2,#ddd0b4);font:700 15px var(--kai);color:#b09a76">${esc(String(c.name||'?').slice(0,1))}</div>`}
-      <div style="flex:1;min-width:0"><div style="font:13px var(--kai);color:#3a2500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</div><div style="font:10px var(--song);color:#9a7a4a">${esc(c.rare)} · 持有 ${save.got[c.key]||0}</div></div>
+      ${img?`<img src="${esc(img)}" loading="lazy" style="width:34px;height:44px;object-fit:cover;border-radius:4px;background:#eee">`:`<div style="width:34px;height:44px;border-radius:4px;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#efe6d2,#ddd0b4);font:700 15px var(--kai);color:#b09a76">${esc(String(dn||'?').slice(0,1))}</div>`}
+      <div style="flex:1;min-width:0"><div style="font:13px var(--kai);color:#3a2500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(dn)}</div><div style="font:10px var(--song);color:#9a7a4a">${esc(c.rare)} · 持有 ${save.got[c.key]||0}</div></div>
       <span style="font:11px var(--kai);color:#b8860b;flex:none">${fromAll?'要它 ›':'选它 ›'}</span>
     </div>`;
   };
@@ -5892,7 +5621,7 @@ function openTradePick(cb,srOnly,fromAll){
         const c=all.find(x=>x.key===k);
         mask.remove();
         try{cb(k)}catch(e){}
-        if(c)toast('已选：'+c.name);
+        if(c)toast('已选：'+cardDispName(c));
       };
     });
   };
@@ -6111,7 +5840,7 @@ function _swapCardLine(key,label){
   const rar=c?esc(c.rare):'';
   return `<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px dashed #d9c08a;border-radius:9px;background:#fffdf6;margin-bottom:8px">
     <span style="font:11px var(--kai);color:#9a7a4a;flex:none">${label}</span>
-    ${img?`<img src="${esc(img)}" loading="lazy" style="width:34px;height:44px;object-fit:cover;border-radius:5px;flex:none;background:#eee">`:`<div style="width:34px;height:44px;border-radius:5px;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#efe6d2,#ddd0b4);font:700 15px var(--kai);color:#b09a76">${esc(String(c?c.name:'?').slice(0,1))}</div>`}
+    ${img?`<img src="${esc(img)}" loading="lazy" style="width:34px;height:44px;object-fit:cover;border-radius:5px;flex:none;background:#eee">`:`<div style="width:34px;height:44px;border-radius:5px;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#efe6d2,#ddd0b4);font:700 15px var(--kai);color:#b09a76">${esc(String(c?cardDispName(c):'?').slice(0,1))}</div>`}
     <div style="flex:1;min-width:0"><b style="font:800 14px var(--kai);color:#5a2a12;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(key?tradeCardName(key):'未选择')}</b>${rar?`<span style="font:10px var(--kai);color:#9a7a4a">${rar}</span>`:''}</div>
   </div>`;
 }
@@ -6192,12 +5921,12 @@ function openMjrPanel(){
 }
 
 /* ---------- 换卡大厅：挂一张卡 + 指定想换到的那张；别人点这单只能用那张卡换 ---------- */
-function openHallPanel(wantKey){
+function openHallPanel(wantKey,hangKey){
   const code=tradeCode();
   if(!code){toast('先在「⋯更多 → 玩法说明 → 云端存档」设置存档码并备份');return}
   if(!cloud){toast('换卡大厅需要联网，请检查网络');return}
   const {mask,box,H}=_swapShell('换卡大厅','🏛');
-  const st={tab:wantKey?'hang':'list',list:null,mine:null,pick:null,wantKey:wantKey||'',busy:false,rows:[]};
+  const st={tab:(wantKey||hangKey)?'hang':'list',list:null,mine:null,pick:hangKey||null,wantKey:wantKey||'',busy:false,rows:[]};
   const TABS=()=>`<div style="display:flex;gap:5px;padding:10px 12px 0">
     ${[['list','大厅挂单'],['hang','我要挂卡'],['mine','我的挂单']].map(([k,n])=>`<button data-tab="${k}" style="flex:1;padding:8px 3px;border:0;border-radius:9px 9px 0 0;font:800 12px var(--kai);cursor:pointer;background:${st.tab===k?'#fffdf6':'#e3d4b6'};color:${st.tab===k?'#8c2b22':'#8a6a3a'}">${n}</button>`).join('')}
   </div>`;
@@ -7236,7 +6965,7 @@ function genSections(groups,list){
       const g=groups[r];if(!g||!g.length)return;
       const rest=g.filter(c=>c.type!=='pair'),prs=g.filter(c=>c.type==='pair');
       if(rest.length)out.push({rare:r,note:(RARE_NOTE[r]||'')+' · '+rest.filter(c=>save.got[c.key]).length+'/'+rest.length,arr:rest});
-      if(prs.length)out.push({rare:'SX',label:'裂穴',note:'合璧而成 · '+prs.filter(c=>save.got[c.key]).length+'/'+prs.length,arr:prs});
+      if(prs.length)out.push({rare:'SX',label:'裂穴',note:'秘卡 · '+prs.filter(c=>save.got[c.key]).length+'/'+prs.length,arr:prs});
     });
     return out;
   }
@@ -7250,7 +6979,7 @@ function genSections(groups,list){
   });
   const out=Object.keys(map).map(k=>map[k]).sort((a,b)=>(a.d==null?9000:a.d)-(b.d==null?9000:b.d));
   out.forEach(sec=>{sec.note=sec.arr.length+' 张 · 已有 '+sec.arr.filter(c=>save.got[c.key]).length});
-  if(un.length)out.push({gen:'未拥有',note:un.length+' 张 · 缺的卡都收在这里，点开可看是谁、可求卡',arr:un});
+  if(un.length)out.push({gen:'未拥有',note:un.length+' 张 · 缺的卡都收在这里，点开可求卡',arr:un});
   return out;
 }
 /* ============ v12.70 图鉴按需渲染 ============
@@ -7261,6 +6990,7 @@ let _GRID_PLAN=[],_GRID_PTR=0,_GRID_MORE=null;
 const _PY_COLL=new Intl.Collator('zh-Hans-CN-u-co-pinyin');
 const _HAY={};
 function hayOf(c){
+  if(nameLocked(c))return '';/* v12.96 未拥有的神/秘/H卡：名字不参与搜索，避免从搜索反推 */
   let h=_HAY[c.key];
   if(h==null){
     h=[(c.name||''),(c.type==='actor'&&typeof c.data[4]==='string'?c.data[4]:''),
@@ -7289,7 +7019,7 @@ function linLabelMap(){
   _LBL_MAP=m;_LBL_TAG=LIN_T;return m;
 }
 function gridSortArr(arr){
-  if(curSortMode==='gen'||curSortMode==='py'||curSearch)arr.sort((a,b)=>_PY_COLL.compare(a.name,b.name));
+  if(curSortMode==='gen'||curSortMode==='py'||curSearch)arr.sort((a,b)=>_PY_COLL.compare(cardDispName(a),cardDispName(b)));
   else arr.sort((a,b)=>(save.got[b.key]?1:0)-(save.got[a.key]?1:0));
   return arr;
 }
@@ -7328,7 +7058,7 @@ function gridCellNode(c){
   }
   const fxCls=(got&&!isBlacked(c))?fxClasses(c):'';
   const fxDot=fxCls?'<div class="fxDot">✨</div>':'';
-  const nmTxt=got?(isBlacked(c)?'已屏蔽':c.name):(c.name+'<span class="nmUn" style="font-size:9px;color:#b0835a;font-weight:400"> · 未拥有</span>');
+  const nmTxt=got?(isBlacked(c)?'已屏蔽':c.name):(cardDispName(c)+'<span class="nmUn" style="font-size:9px;color:#b0835a;font-weight:400"> · 未拥有</span>');
   cell.innerHTML=thumb+`<div class="nm">${nmTxt}</div><div class="rt">${rdisp(c.rare)}</div>${cnt}${btg}${clin}${fxDot}${(got&&(c.shiny||c.rare==='UR'))?'<div class="sh">✨</div>':''}`;
   if(ci){
     const _im=document.createElement('img');
@@ -7387,7 +7117,7 @@ function buildGrid(){
   if(q&&!list.length&&q.length>=3){
     /* 只对姓名做容错，不拿简介/团体去模糊匹配，否则 2 字查询会命中一堆无关卡 */
     const th=q.length<=4?1:2;
-    list=ALL.filter(c=>pass(c)&&xsFuzzyScore(c.name,q)<=th);
+    list=ALL.filter(c=>pass(c)&&!nameLocked(c)&&xsFuzzyScore(c.name,q)<=th);
     nearN=list.length;
   }
   if(nearN)_GRID_PLAN.push({t:'tip',text:'没有完全匹配「'+curSearch+'」的卡，以下是字形相近的 '+nearN+' 张（例如「涵」与「翰」这类同音形近字）。'});
@@ -7408,11 +7138,11 @@ function buildGrid(){
   }
   /* v12.97 收集进度口径：排除神卡(SH 融铸彩蛋)、私藏卡(ki)，与榜单分子分母完全一致
      v12.108 对台整卡不进主进度：它是独立一册，进分母会让所有人的集卡率凭空掉一截 */
-  const _prog=CODEX_ALL.filter(c=>c.rare!=='SH'&&c.type!=='pair');
+  const _prog=CODEX_ALL.filter(c=>c.rare!=='SH');
   const gotCount=_prog.filter(c=>save.got[c.key]).length;
   $('codexCount').textContent=gotCount+'/'+_prog.length;
   const rs=$('rareStat');rs.innerHTML='';
-  RORDER.forEach(r=>{const span=document.createElement('span');span.className='set-'+r;span.textContent=rdisp(r)+' '+ALL.filter(c=>c.rare===r&&c.type!=='pair'&&save.got[c.key]).length;rs.appendChild(span)});
+  RORDER.forEach(r=>{const span=document.createElement('span');span.className='set-'+r;span.textContent=rdisp(r)+' '+ALL.filter(c=>c.rare===r&&save.got[c.key]).length;rs.appendChild(span)});
 }
 $('codexBtn').onclick=()=>{try{refreshPool(false)}catch(e){}buildFilters();buildGrid();$('codexSheet').classList.add('on')};
 /* v12.8 谱系入口全面开放：长按 logo 直达（旧口令门移除）；作者模式在谱系页内解锁 */
@@ -7501,7 +7231,7 @@ function renderSynth(){
     SYNTH_CARDS.forEach(c=>{
       const n=save.got[c.key]||0;
       const el=document.createElement('div');el.className='synthCard';
-      el.innerHTML=`<div class="scChip">神</div><div class="scInfo"><b>${c.name}</b><span>${c.data[4]}</span></div>${n?'<div class="scOwn">已铸 ×'+n+'</div>':''}<button class="scBtn">${n?'再次融铸':'融铸（随机神卡）'}</button>`;
+      el.innerHTML=`<div class="scChip">神</div><div class="scInfo"><b>${esc(cardDispName(c))}</b><span>${nameLocked(c)?'尚未抽到 · 名字暂不公开':esc(c.data[4]||'')}</span></div>${n?'<div class="scOwn">已铸 ×'+n+'</div>':''}<button class="scBtn">${n?'再次融铸':'融铸（随机神卡）'}</button>`;
       el.querySelector('.scBtn').onclick=ev=>{ev.stopPropagation();doSynth()};
       if(n)el.addEventListener('click',()=>showDetail(c,[c]));
       list.appendChild(el);
