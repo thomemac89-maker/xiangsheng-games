@@ -1,4 +1,4 @@
-/* v12.99-ui 审查站界面升级 */
+/* v13.00-ui 亮色宣纸鎏金审查站 */
 /* v12.23 多人审查工作台：连续浏览、云端草稿、统一原子发布、账号权限。 */
 (function(){
   const RPC_MAP={
@@ -45,12 +45,13 @@
     g.classList.remove('ahidden');document.getElementById('aMain').classList.add('ahidden');
     g.innerHTML='<div class="acard rvLock">'+
       '<div class="rvMark">审</div>'+
+      '<div class="rvKicker">笑林 · 审核工作台</div>'+
       '<h3 class="rvLockT">审 查 台</h3>'+
-      '<p class="rvLockP">多人协作审核 · 修改先存草稿 · 统一发布<br>用 WorkBuddy 账号登录，只在登记在册的审核员能进来。</p>'+
+      '<p class="rvLockP">多人协作审核 · 修改先存草稿 · 统一发布<br>用 WorkBuddy 账号登录，仅登记在册的审核员可进入。</p>'+
       '<div id="aAuthMsg" class="rvAuthMsg">'+(msg||'请使用已授权的 WorkBuddy 审核账号登录。')+'</div>'+
-      '<button class="abtn" id="aLoginBtn">使 用 WorkBuddy 登 录</button>'+
-      '<button class="abtn agray" id="aGameBtn">返 回 游 戏</button>'+
-      '<div class="rvLockTip">页面不保存管理员密钥；每次发布由云端校验审核身份。</div></div>';
+      '<button class="abtn" id="aLoginBtn">使用 WorkBuddy 登录</button>'+
+      '<button class="abtn agray" id="aGameBtn">返回游戏</button>'+
+      '<div class="rvLockTip">页面不保存管理员密钥 · 每次发布由云端校验审核身份</div></div>';
     document.getElementById('aLoginBtn').onclick=()=>login().catch(e=>{document.getElementById('aAuthMsg').textContent=e.message||'登录失败'});
     document.getElementById('aGameBtn').onclick=()=>{location.hash='#game';location.reload()};
   }
@@ -70,13 +71,14 @@
       '<div id="rvAddBar"><button class="abtn asmall agray" id="reviewCheckAll">全选待审</button><button class="abtn asmall" id="reviewPublish">统一发布（0）</button><span class="anote" style="margin:0">申卡、勘误勾选后统一发布；师承与照片用卡上的立即发布</span></div>'+
       '<div id="rvSearchRow" class="rvSearchRow">'+
         '<input id="rvSearch" placeholder="搜索姓名 / 卡名 / 内容 / 编号">'+
-        '<details class="rvFilters"><summary>筛选 / 排序</summary><div class="rvFilterBody">'+
-        '<label>申请日期 <input id="rvDateFrom" type="date"> 至 <input id="rvDateTo" type="date"></label>'+
-        '<label>排序 <select id="rvOrder"><option value="desc">最新提交优先</option><option value="asc">最早提交优先</option></select></label>'+
+        '<details class="rvFilters"><summary><span>筛选与排序</span><span class="rvSumR"><span class="anote" id="rvPageStat"></span></span></summary><div class="rvFilterBody">'+
+        '<label class="rvDateLab">申请日期 <input id="rvDateFrom" type="date"> 至 <input id="rvDateTo" type="date"></label>'+
+        '<label class="rvSortLab">排序 <select id="rvOrder"><option value="desc">最新提交优先</option><option value="asc">最早提交优先</option></select></label>'+
         '<button class="abtn asmall agray" id="rvSearchReset">重置筛选</button>'+
         '</div></details>'+
-        '<span class="anote" id="rvPageStat"></span></div>'+
-      '<div id="reviewConflict" class="anote" style="color:#ff9d92;margin-top:6px"></div></div>');
+        '</div>'+
+      '<div id="reviewConflict" class="anote" style="color:#b33;margin-top:6px"></div></div>');
+    const rbEl=document.getElementById('reviewBar');const rbHost=rbEl&&rbEl.parentElement&&rbEl.parentElement.closest('.acard');if(rbHost&&rbHost.parentElement)rbHost.parentElement.insertBefore(rbEl,rbHost);
     if(reviewer)document.getElementById('reviewWho').textContent=(reviewer.display_name||reviewer.name||reviewer.owner_id||'审核员')+' · '+(reviewer.role==='owner'?'主审核':'审核员');
     const TABS=['add','corr','lin','photo','hold'];
     const TAB_Q={add:'搜索申卡：姓名 / 团体 / 介绍 / 编号',corr:'搜索勘误：姓名 / 卡名 / 内容 / 编号',lin:'搜索待审师承：姓名 / 师父 / 佐证内容 / 关系',photo:'搜索照片：姓名 / 卡名 / 编号',hold:'搜索待定：姓名 / 卡名 / 内容 / 编号'};
@@ -148,7 +150,7 @@
     return {name:c.name,rare:c.rare,era:'',region:'',tags:'',desc:''};
   }
   function rareSel(fieldName,val){
-    return '<select data-field="'+fieldName+'" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #3a4a58;border-radius:8px;background:#0f161e;font:13px var(--kai)">'+
+    return '<select data-field="'+fieldName+'" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #cdbb9c;border-radius:8px;background:#fffdf6;font:13px var(--kai)">'+
       RARES.map(x=>'<option value="'+x+'" '+(x===val?'selected':'')+'>'+x+'</option>').join('')+'</select>';
   }
   function baseDraft(r){
@@ -190,9 +192,9 @@
   function schedule(r){clearTimeout(state.timers[r.id]);state.timers[r.id]=setTimeout(()=>saveDraft(r,true),650)}
   function updatePublishCount(){const b=document.getElementById('reviewPublish');if(b){const n=[...state.selected].filter(id=>{const r=state.rows.find(x=>x.id===id);const d=state.drafts[id];return r&&r.status==='pending'&&d&&d.action}).length;b.textContent='统一发布（'+n+'）'}}
   function field(label,key,val,multiline){
-    return '<label style="display:block;font-size:11px;color:#9fb0be;margin:7px 0 3px">'+label+'</label>'+(multiline?
-      '<textarea data-field="'+key+'" rows="3" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #3a4a58;border-radius:8px;background:#0f161e;font:13px var(--kai)">'+esc(val)+'</textarea>':
-      '<input data-field="'+key+'" value="'+esc(val)+'" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #3a4a58;border-radius:8px;background:#0f161e;font:13px var(--kai)">');
+    return '<label style="display:block;font-size:11px;color:#7a6a50;margin:7px 0 3px">'+label+'</label>'+(multiline?
+      '<textarea data-field="'+key+'" rows="3" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #cdbb9c;border-radius:8px;background:#fffdf6;font:13px var(--kai)">'+esc(val)+'</textarea>':
+      '<input data-field="'+key+'" value="'+esc(val)+'" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #cdbb9c;border-radius:8px;background:#fffdf6;font:13px var(--kai)">');
   }
   /* 图鉴式卡面预览：复用主站的 ovApplyRow / ovMiniCard，把草稿实时渲染成真实卡面。
      before=线上当前卡；after=套用草稿后的卡。改哪个字段，右边卡面立刻跟着变。 */
@@ -222,7 +224,7 @@
     const curName=cur?cur.name:'新卡';
     const original=isAdd?[['姓名',p.n],['类型',types[ty]],['建议评级',p.rare],['年代',p.era],['地区',p.region],['团体',[].concat(p.orgs||[],p.org||[]).filter(Boolean).join(' / ')],['标签',p.tags],['介绍',p.msg],['联系方式',p.ct]]:
       [['目标',p.n||r.target],['卡ID',p.t],['类型',p.ty],['申请人建议评级',p.to],['原话',p.msg],['联系方式',p.ct]];
-    const rows=original.filter(x=>x[1]!=null&&x[1]!=='').map(([k,v])=>'<div style="display:grid;grid-template-columns:84px 1fr;gap:8px;padding:4px 0;border-bottom:1px dashed #2a3745"><span style="color:#8fa0ae">'+esc(k)+'</span><span style="white-space:pre-wrap;word-break:break-word">'+esc(v)+'</span></div>').join('');
+    const rows=original.filter(x=>x[1]!=null&&x[1]!=='').map(([k,v])=>'<div style="display:grid;grid-template-columns:84px 1fr;gap:8px;padding:4px 0;border-bottom:1px dashed #e4d7bd"><span style="color:#8a7a5a">'+esc(k)+'</span><span style="white-space:pre-wrap;word-break:break-word">'+esc(v)+'</span></div>').join('');
     /* 图鉴式卡面预览：直接摆真实卡，改动实时反映（不再只是纯文本表格） */
     let curBox=ty==='photo'?'':previewPair(r,d,isAdd,ty);
     let editor='';
@@ -230,10 +232,10 @@
        过去只能驳回重申（用户还收不到消息）。现在在草稿里改 ty，发布时按新类型建卡。
        改类型只影响这张还没进卡池的申请，不涉及任何玩家已持有的卡，无存档风险。 */
     if(isAdd){
-      const tySel='<label style="display:block;font-size:11px;color:#9fb0be;margin:7px 0 3px">卡类型（申错了直接改，发布按这里建卡）</label>'+
-        '<select data-field="ty" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #3a4a58;border-radius:8px;background:#0f161e;font:13px var(--kai)">'+
+      const tySel='<label style="display:block;font-size:11px;color:#7a6a50;margin:7px 0 3px">卡类型（申错了直接改，发布按这里建卡）</label>'+
+        '<select data-field="ty" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #cdbb9c;border-radius:8px;background:#fffdf6;font:13px var(--kai)">'+
         Object.keys(types).map(k=>'<option value="'+k+'" '+(k===ty?'selected':'')+'>'+types[k]+'卡</option>').join('')+'</select>';
-      const rareRow='<label style="display:block;font-size:11px;color:#9fb0be;margin:7px 0 3px">评级</label>'+rareSel('rare',d.row.rare);
+      const rareRow='<label style="display:block;font-size:11px;color:#7a6a50;margin:7px 0 3px">评级</label>'+rareSel('rare',d.row.rare);
       const descRow=field('介绍','desc',d.row.desc,true);
       if(ty==='actor')editor=tySel+field('姓名','n',d.row.n)+rareRow+field('年代','era',d.row.era)+field('地区','region',d.row.region)+field('所属团体（每行一个）','orgs',(d.row.orgs||[]).join('\n'),true)+field('标签','tags',d.row.tags)+descRow;
       else if(ty==='duo'||ty==='master')editor=tySel+field(ty==='duo'?'甲':'师父','a',d.row.a)+field(ty==='duo'?'乙':'徒弟','b',d.row.b)+rareRow+descRow;
@@ -241,10 +243,10 @@
       else if(ty==='spring')editor=tySel+field('年份','year',d.row.year)+field('节目名','n',d.row.n)+field('表演者','who',d.row.who)+rareRow;
       else if(ty==='history')editor=tySel+field('年代','year',d.row.year)+field('事件名','n',d.row.n)+rareRow+descRow;
       else editor=tySel+field('地区名','n',d.row.n)+field('分类标签','tag',d.row.tag)+rareRow+descRow;
-    }else if(ty==='rare')editor='<label style="display:block;font-size:11px;color:#9fb0be;margin:7px 0 3px">发布评级</label>'+rareSel('rare',d.row.rare)+field('标签','tags',d.row.tags);
+    }else if(ty==='rare')editor='<label style="display:block;font-size:11px;color:#7a6a50;margin:7px 0 3px">发布评级</label>'+rareSel('rare',d.row.rare)+field('标签','tags',d.row.tags);
     else if(ty==='lin')editor='<div class="anote" style="margin:8px 0">该申请发布后写入待审师承，不会直接定格。</div>';
-    else if(ty==='photo')editor='<div class="anote" style="margin:8px 0;background:#14202c;border:1px dashed #3a4a58;padding:9px 11px;border-radius:8px">这是一张观众上传的照片（直传通道未成功，已转人工）。<b>通过</b>即全站上线，<b>驳回</b>则不再显示。</div>';
-    else editor='<label style="display:block;font-size:11px;color:#9fb0be;margin:7px 0 3px">评级</label>'+rareSel('rare',d.row.rare)+field('修正后的介绍 / 内容','desc',d.row.desc,true)+field('年代','era',d.row.era)+field('地区','region',d.row.region)+field('团体','org',d.row.org)+field('标签','tags',d.row.tags);
+    else if(ty==='photo')editor='<div class="anote" style="margin:8px 0;background:#fff6e8;border:1px dashed #cdbb9c;padding:9px 11px;border-radius:8px">这是一张观众上传的照片（直传通道未成功，已转人工）。<b>通过</b>即全站上线，<b>驳回</b>则不再显示。</div>';
+    else editor='<label style="display:block;font-size:11px;color:#7a6a50;margin:7px 0 3px">评级</label>'+rareSel('rare',d.row.rare)+field('修正后的介绍 / 内容','desc',d.row.desc,true)+field('年代','era',d.row.era)+field('地区','region',d.row.region)+field('团体','org',d.row.org)+field('标签','tags',d.row.tags);
     /* v12.29 勘误也走统一发布：申卡 + 勘误都用「加入发布清单」；照片与师承申请保留立即发布（各自独立通道） */
     const batchable=ty!=='photo'&&ty!=='lin';
     const acts=(batchable
@@ -253,7 +255,7 @@
       +(r.status==='pending'?'<button class="abtn asmall agray" data-act="hold">转入待定</button>':'')
       +(r.status==='hold'?'<button class="abtn asmall" data-act="unhold">恢复待审</button>':'');
     const actsHint=batchable?'改动先存草稿，勾选后点上方「统一发布」才生效':(ty==='photo'?'照片即刻生效，点按钮即发布':'师承即刻写入待审，点按钮即发布');
-    let lin=(d.lineage||[]).map((x,i)=>'<div class="rvLin" data-i="'+i+'" style="display:grid;grid-template-columns:96px 1fr 28px;gap:5px;margin-top:5px"><select data-lin-rel style="padding:7px 4px;border:1px solid #3a4a58;border-radius:7px;background:#0f161e">'+rels.map(([v,n])=>'<option value="'+v+'" '+(v===x.rel?'selected':'')+'>'+n+'</option>').join('')+'</select><input data-lin-name value="'+esc(x.parent_name||'')+'" style="min-width:0;padding:7px;border:1px solid #3a4a58;border-radius:7px;background:#0f161e"><button type="button" data-lin-del style="border:0;background:none;color:#ff9d92">×</button></div>').join('');
+    let lin=(d.lineage||[]).map((x,i)=>'<div class="rvLin" data-i="'+i+'" style="display:grid;grid-template-columns:96px 1fr 28px;gap:5px;margin-top:5px"><select data-lin-rel style="padding:7px 4px;border:1px solid #cdbb9c;border-radius:7px;background:#fff">'+rels.map(([v,n])=>'<option value="'+v+'" '+(v===x.rel?'selected':'')+'>'+n+'</option>').join('')+'</select><input data-lin-name value="'+esc(x.parent_name||'')+'" style="min-width:0;padding:7px;border:1px solid #cdbb9c;border-radius:7px;background:#fff"><button type="button" data-lin-del style="border:0;background:none;color:#b33">×</button></div>').join('');
     const stTxt=r.status==='pending'?'待审':(r.status==='hold'?'待定':(r.status==='pass'?'已通过':'已驳回'));
     const stCls=r.status==='pending'?'pending':(r.status==='hold'?'hold':(r.status==='pass'?'pass':'rej'));
     const isPhoto=ty==='photo';
@@ -299,7 +301,7 @@
         '<span class="rvSt '+stCls+'">'+stTxt+'</span>'+
         (d.action?'<span class="rvDirty '+(d.action==='pass'?'pass':'rej')+'">'+(d.action==='pass'?'已选通过':'已选驳回')+' · 未发布</span>':'')+
       '</div>'+
-      '<div class="rvName">'+esc(p.n||r.target||'申请')+(compact&&!isAdd&&curName&&curName!==(p.n||r.target)?' <span style="font:10px var(--song);color:#8fa0ae">当前：'+esc(curName)+'</span>':'')+'</div>'+
+      '<div class="rvName">'+esc(p.n||r.target||'申请')+(compact&&!isAdd&&curName&&curName!==(p.n||r.target)?' <span style="font:10px var(--song);color:#8a7a5a">当前：'+esc(curName)+'</span>':'')+'</div>'+
       '<div class="rvMeta">'+esc(new Date(r.created_at).toLocaleString('zh-CN'))+' · 版本 '+(r.review_version||0)+'</div>'+
       digest+'</div>'+
       '<div class="abd"><div class="rvDetail">'+detail+'</div>'+
@@ -342,7 +344,7 @@
       refreshPrev();schedule(r);
       toast(fem.checked?'已标记女相声演员，发布后并入巾帼芳华包':'已取消巾帼包标记');
     };
-    const addLin=()=>{const box=el.querySelector('#rvLinBox'),row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:96px 1fr 28px;gap:5px;margin-top:5px';row.innerHTML='<select data-lin-rel style="padding:7px 4px;border:1px solid #3a4a58;border-radius:7px">'+rels.map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join('')+'</select><input data-lin-name style="min-width:0;padding:7px;border:1px solid #3a4a58;border-radius:7px"><button type="button" data-lin-del style="border:0;background:none;color:#ff9d92">×</button>';row.querySelector('[data-lin-del]').onclick=()=>{row.remove();syncLin()};box.appendChild(row);ppAttach(row.querySelector('[data-lin-name]'))};
+    const addLin=()=>{const box=el.querySelector('#rvLinBox'),row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:96px 1fr 28px;gap:5px;margin-top:5px';row.innerHTML='<select data-lin-rel style="padding:7px 4px;border:1px solid #cdbb9c;border-radius:7px">'+rels.map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join('')+'</select><input data-lin-name style="min-width:0;padding:7px;border:1px solid #cdbb9c;border-radius:7px"><button type="button" data-lin-del style="border:0;background:none;color:#b33">×</button>';row.querySelector('[data-lin-del]').onclick=()=>{row.remove();syncLin()};box.appendChild(row);ppAttach(row.querySelector('[data-lin-name]'))};
     const syncLin=()=>{d.lineage=[...el.querySelectorAll('.rvLin')].map(row=>{const name=row.querySelector('[data-lin-name]').value.trim(),c=(window.ALL||[]).find(x=>x.type==='actor'&&x.name===name);return c?{rel:row.querySelector('[data-lin-rel]').value,parent_key:c.key,parent_name:name}:null}).filter(Boolean);schedule(r)};
     const linAddBtn=el.querySelector('#rvLinAdd');if(linAddBtn)linAddBtn.onclick=addLin;
     el.querySelectorAll('[data-lin-rel],[data-lin-name]').forEach(x=>x.oninput=syncLin);
@@ -457,7 +459,7 @@
         state.loading=false;setTimeout(()=>loadPage(reset,true),500);return;
       }
       /* 失败不再清空旧列表：有旧数据时只提示+重试；无旧数据时显示重试卡片。 */
-      if(hadRows){list.insertAdjacentHTML('beforeend','<div class="aempty" style="padding:9px;color:#ff9d92">刷新失败，已保留上次内容：'+msg+' <button class="abtn asmall" id="rvRetry">重试</button></div>')}
+      if(hadRows){list.insertAdjacentHTML('beforeend','<div class="aempty" style="padding:9px;color:#a33">刷新失败，已保留上次内容：'+msg+' <button class="abtn asmall" id="rvRetry">重试</button></div>')}
       else{list.innerHTML='<div class="aempty">加载失败：'+msg+' <button class="abtn asmall" id="rvRetry">重试</button></div>'}
       const rb=document.getElementById('rvRetry');if(rb)rb.onclick=()=>loadPage(reset);
       toast('加载失败：'+(raw||'网络异常'));
@@ -468,7 +470,7 @@
     try{const el=document.createElement('div');el.innerHTML=cardHtml(r);const card=el.firstElementChild;if(!card)throw new Error('卡片结构为空');box.appendChild(card);bindCard(r,card)}
     catch(e){
       /* 单条脏数据不再拖垮整页：坏卡单独降级，其他勘误照常显示。 */
-      const c=document.createElement('div');c.className='aempty';c.style.cssText='padding:10px;color:#ff9d92';
+      const c=document.createElement('div');c.className='aempty';c.style.cssText='padding:10px;color:#a33';
       c.textContent='#'+r.id+' 这条记录渲染失败：'+((e&&e.message)||e)+'（其他记录不受影响）';
       const b=document.createElement('button');b.className='abtn asmall agray';b.textContent='重试';b.style.marginLeft='8px';
       b.onclick=()=>{c.remove();appendCard(box,r)};c.appendChild(b);box.appendChild(c);
@@ -608,9 +610,9 @@
     const meta=p?linTime(p.created_at)+(p.owner?' · '+esc(String(p.owner).slice(0,26)):'')+(p.yes?' · 赞'+p.yes:''):'';
     return '<div class="rvLinEdit" data-lin-id="'+((p&&p.id)||'')+'" style="margin-top:6px">'+
       '<div class="rvLinRowGrid">'+
-        '<select data-lin-rel style="padding:7px 4px;border:1px solid #3a4a58;border-radius:7px;background:#0f161e;font-family:var(--kai)">'+rels.map(([v,n])=>'<option value="'+v+'" '+(v===(p&&p.rel)?'selected':'')+'>'+n+'</option>').join('')+'</select>'+
-        '<input data-lin-name value="'+esc(p?String(p.parent_key||'').replace(/^[^:]+:/,''):'')+'" placeholder="师父姓名" style="min-width:0;padding:7px;border:1px solid #3a4a58;border-radius:7px;background:#0f161e">'+
-        '<button type="button" data-lin-del style="border:0;background:none;color:#ff9d92;font-size:16px">×</button></div>'+
+        '<select data-lin-rel style="padding:7px 4px;border:1px solid #cdbb9c;border-radius:7px;background:#fff;font-family:var(--kai)">'+rels.map(([v,n])=>'<option value="'+v+'" '+(v===(p&&p.rel)?'selected':'')+'>'+n+'</option>').join('')+'</select>'+
+        '<input data-lin-name value="'+esc(p?String(p.parent_key||'').replace(/^[^:]+:/,''):'')+'" placeholder="师父姓名" style="min-width:0;padding:7px;border:1px solid #cdbb9c;border-radius:7px;background:#fff">'+
+        '<button type="button" data-lin-del style="border:0;background:none;color:#b33;font-size:16px">×</button></div>'+
       (st||meta?'<div class="rvLinRelMeta" style="margin:3px 0 0 2px">'+st+(meta?' · '+meta:'')+'</div>':'')+
       (note?evHtml(note):'')+
       '</div>';
@@ -625,7 +627,7 @@
     const edit=document.createElement('div');edit.className='rvLinSec';
     edit.innerHTML='<div class="rvLinSecT"><b>查询并编辑师承</b><span class="rvLinSecHint">改完点「保存」，立即写入总谱 · 覆盖此人全部上级关系</span></div>'+
       '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'+
-        '<input id="linName" placeholder="输入姓名，例如 高晓攀" value="'+esc(state.linKey.replace(/^[^:]+:/,''))+'" style="flex:1;min-width:150px;padding:8px 10px;border:1px solid #3a4a58;border-radius:8px;background:#0f161e;font:14px var(--kai)">'+
+        '<input id="linName" placeholder="输入姓名，例如 高晓攀" value="'+esc(state.linKey.replace(/^[^:]+:/,''))+'" style="flex:1;min-width:150px;padding:8px 10px;border:1px solid #cdbb9c;border-radius:8px;background:#fffdf6;font:14px var(--kai)">'+
         '<button class="abtn asmall" id="linLoad">查询</button></div>'+
       '<div id="linBody" style="margin-top:10px"></div>';
     list.appendChild(edit);
@@ -636,7 +638,7 @@
        表现为"搜不到卡池里的人"（如侯一尘）。改为接入自建可搜索候选（同 ppAttach），仍可手填。 */
     ppAttach(document.getElementById('linName'));
     if(state.linKey)loadLin();
-    else document.getElementById('linBody').innerHTML='<div class="anote" style="font-size:12px;color:#9fb0be;line-height:1.9">输入姓名（支持自动补全）点「查询」，即可查看并增删改此人的师承关系。<br>上级关系为「覆盖式保存」——保存后此人上级以编辑区为准，请核对后再保存。</div>';
+    else document.getElementById('linBody').innerHTML='<div class="anote" style="font-size:12px;color:#7a6440;line-height:1.9">输入姓名（支持自动补全）点「查询」，即可查看并增删改此人的师承关系。<br>上级关系为「覆盖式保存」——保存后此人上级以编辑区为准，请核对后再保存。</div>';
     loadLinPending();
   }
   /* 玩家/作者提交的待审师承：集中列出，点一下直接核定 */
@@ -688,15 +690,15 @@
           const meta=linTime(r.created_at)+(r.owner?' · 提交人 '+esc(String(r.owner).slice(0,24)):'');
           return '<div class="rvLinRel" data-rel-id="'+r.id+'">'+
             '<div class="rvLinRelTop"><span class="nm">'+esc(nm)+'</span><span class="rel">'+esc(relName(r.rel))+'</span>'+
-            '<span class="rel" style="background:#1c2836">师父/父：'+esc(pn)+'</span>'+evTag+picTag+'</div>'+
+            '<span class="rel" style="background:#f0e6d2">师父/父：'+esc(pn)+'</span>'+evTag+picTag+'</div>'+
             (meta?'<div class="rvLinRelMeta">'+meta+'</div>':'')+evTxt+evImg+
             '<div class="rvLinDecide"><button class="abtn asmall" data-decide="confirm" data-id="'+r.id+'">通过</button>'+
             '<button class="abtn asmall ared" data-decide="reject" data-id="'+r.id+'">驳回</button>'+
             '<button class="abtn asmall agray" data-ignore="'+r.id+'">清除</button>'+
             '<button class="abtn asmall agray" data-jump="'+esc(g.child)+'">细审编辑</button></div></div>';
         }).join('');
-        return '<div style="margin:9px 0;border:1px solid #2e3c49;border-radius:12px;padding:10px 12px;background:#111a23">'+
-          '<b style="font:800 14px var(--kai);color:#ffe4a2">'+esc(nm)+'</b> <span class="rvGroupN" style="margin-left:6px">'+(g.n||0)+' 条待审</span>'+relLines+'</div>';
+        return '<div style="margin:9px 0;border:1px solid #e2d4b8;border-radius:12px;padding:10px 12px;background:#fffdf8">'+
+          '<b style="font:800 14px var(--kai);color:#3d3020">'+esc(nm)+'</b> <span class="rvGroupN" style="margin-left:6px">'+(g.n||0)+' 条待审</span>'+relLines+'</div>';
       }).join('');
       box.querySelectorAll('[data-decide]').forEach(b=>b.onclick=()=>decideLin(+b.dataset.id,b.dataset.decide));
       box.querySelectorAll('[data-ignore]').forEach(b=>b.onclick=()=>ignoreLin(+b.dataset.ignore));
@@ -710,11 +712,11 @@
         rel.insertAdjacentElement('afterend',holder);b.textContent='收起编辑';
         holder.scrollIntoView({behavior:'smooth',block:'nearest'});
         try{const info=await adminRpc('xs_lin_info_v3',{p_key:key})||{};renderLinEditor(holder,key,info)}
-        catch(e){holder.innerHTML='<div class="anote" style="color:#ff9d92">编辑内容加载失败：'+esc(e.message||e)+' <button type="button" class="abtn asmall agray">重试</button></div>';
+        catch(e){holder.innerHTML='<div class="anote" style="color:#b33">编辑内容加载失败：'+esc(e.message||e)+' <button type="button" class="abtn asmall agray">重试</button></div>';
           holder.querySelector('button').onclick=()=>b.click()}
       });
       box.querySelectorAll('[data-evzoom]').forEach(im=>im.onclick=()=>window.open(im.src,'_blank'));
-    }catch(e){box.innerHTML='<div class="anote" style="color:#ff9d92">待审师承读取失败：'+esc(e.message||e)+'</div>';if(cnt)cnt.textContent='读取失败'}
+    }catch(e){box.innerHTML='<div class="anote" style="color:#b33">待审师承读取失败：'+esc(e.message||e)+'</div>';if(cnt)cnt.textContent='读取失败'}
   }
   function renderLinEditor(body,key,info){
     const parents=info.parents||[],children=info.children||[];
@@ -740,7 +742,7 @@
     const body=document.getElementById('linBody');if(!body)return;
     body.innerHTML='<div class="anote">查询中…</div>';
     try{const info=await adminRpc('xs_lin_info_v3',{p_key:state.linKey})||{};renderLinEditor(body,state.linKey,info)}
-    catch(e){body.innerHTML='<div class="anote" style="color:#ff9d92">查询失败：'+esc(e.message||e)+'</div>'}
+    catch(e){body.innerHTML='<div class="anote" style="color:#b33">查询失败：'+esc(e.message||e)+'</div>'}
   }
   async function saveLin(key,body){
     key=key||state.linKey;body=body||document.getElementById('linBody');if(!body)return;
