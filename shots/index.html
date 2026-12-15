@@ -2071,7 +2071,7 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
         <button id="cavEx1">换 1 杵</button><button id="cavExMax">全换</button></div>
       <div class="cavSec" id="cavSecTitle">群口十景 · 卡包（每包1杵 / 25连）</div>
       <div class="cavGrid" id="cavGrid"></div>
-      <!-- v12.93 裂穴秘境：原「秘藏·对台」下线下线，改成十对旧搭档；水穴十景全部抽尽后才显示 -->
+      <!-- v12.93 裂穴秘境：原「秘藏·对台」下线，改成九对旧搭档 + 一对隐藏；水穴十景全部抽尽后才显示 -->
       <div id="pairSecWrap" style="display:none">
         <div class="cavSec pairSec">裂 穴 秘 境</div>
         <div class="pairGrid" id="pairGrid"></div>
@@ -2080,7 +2080,8 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
       <div class="cavSec">说明</div>
       <div style="font:11px/1.9 var(--kai);color:#79b894;background:#0e2018;border:1px solid #2a5a42;border-radius:12px;padding:12px">
         · 群口十景：一杵一包 25 连，必出高稀有保障；本包专属 SX 越抽越易出，得之则此景隐去；十景全得后启裂穴秘境。<br>
-        · 裂穴秘境：十对旧搭档，一杵一包 25 张，半卡爆率与群口 SX 同档（每包约 3.7%，连 15 包不出则逐包递增）；得了一影后去换卡台挂单，持另一半的人点「换」即合成，也可用口令码交换。<br>
+        · 裂穴秘境：九对旧搭档，一杵一包 25 张，半卡爆率与群口 SX 同档（每包约 3.7%，连 15 包不出则逐包递增）；得了一影后去换卡台挂单，持另一半的人点「换」即合成，也可用口令码交换。<br>
+        · 另有一对从未裂穴的隐藏整卡：不设专属包，开任意裂穴包时约有 0.87% 逢上一影；合璧后在图鉴「裂穴」册现身。<br>
         · 两半合一，才成一张裂穴整卡入图鉴；半卡不进普通卡池。<br>
         · 秘境可抽到其他各包所有卡；两张神卡不入此池。<br>
         · 杵只通用于秘境，兑换后不可换回蔓，请斟酌。
@@ -3964,6 +3965,7 @@ function pairHalfImg(pp,side){
   return arr[0]||'';
 }
 function pairFullImg(pp){
+  if(pp.hidden&&typeof PAIR_HID_IMG!=='undefined'&&PAIR_HID_IMG)return PAIR_HID_IMG;/* v12.94 隐藏款：裘英俊·高峰新合照 */
   const cands=['duo:'+pp.a+'·'+pp.b,'duo:'+pp.b+'·'+pp.a];
   for(const k of cands){const c=ALL.find(x=>x.key===k);if(c){let a=[];try{a=albumImgs(c)||[]}catch(e){}if(a[0])return a[0]}}
   /* v12.93 裂穴十对中部分没有合影片：整卡回落用其中一影的单人照，不留空图 */
@@ -3984,7 +3986,7 @@ function pairHalfEligible(dpId){
 }
 function pairPackOf(pp){
   const n=PAIR_LIST.indexOf(pp);
-  return {id:'pairpack_'+pp.id,pairId:pp.id,name:'裂穴 · '+(PAIR_CN[n]||'裂穴'),sub:'裂穴包 · 25 张',
+  return {id:'pairpack_'+pp.id,pairId:pp.id,name:pp.hidden?'未裂 · 藏':('裂穴 · '+(PAIR_CN[n]||'裂穴')),sub:'裂穴包 · 25 张',
     seal:'裂',c1:pp.c1,c2:pp.c2,cave:true,tier:2,size:1};
 }
 function hidePairBanner(){const b=$('pairHalfBanner');if(b){b.style.display='none';b.innerHTML=''}}
@@ -4042,11 +4044,11 @@ function pairOpen(dpId){
 /* 取影弹层 */
 function pairShowHalf(pp,side,isHidden){
   const nm=side==='a'?pp.a:pp.b;
-  $('dpT').textContent=isHidden?'裂 穴 · 藏':'取 一 影';
+  $('dpT').textContent=isHidden?'未 裂 · 藏':'取 一 影';
   $('dpSub').textContent=isHidden?'这一包底下还有一层':'一包终得一影 · 另一半去换卡台换';
   $('dpStage').innerHTML=pairHalfHtml(pp,side,isHidden?'藏':'半');
   $('dpBody').innerHTML='<div class="dpOut">'+esc(nm)+'<br>'+
-    (isHidden?'':'只此一影 · 另一半在别处')+'</div>';
+    (isHidden?'从没裂过穴 · 另一半在别处':'只此一影 · 另一半在别处')+'</div>';
   const acts=$('dpActs');acts.innerHTML='<button class="dpPri" id="dpGoMerge">去看看</button><button class="dpSec" id="dpLater">收起</button>';
   $('dpGoMerge').onclick=()=>{dpClose();pairMergePanel(pp.id)};
   $('dpLater').onclick=()=>dpClose();
@@ -4127,6 +4129,7 @@ async function pairBoardLoad(autoCheck){
   list.innerHTML=live.map((x,i)=>{
     const pp=PAIR_LIST.find(p=>p.id===x.dp)||{};
     const ord=PAIR_CN[PAIR_LIST.filter(p=>!p.hidden).indexOf(pp)]||'裂穴';
+    const label=pp.hidden?'未裂 · 藏':('裂穴 · '+ord);
     const img=pairHalfImg(pp,x.half);
     const got=save.got&&save.got['pair:'+x.dp]>0;
     const mine=save.half&&save.half[x.dp];
@@ -4139,7 +4142,7 @@ async function pairBoardLoad(autoCheck){
     else{btnTxt='缺半卡';dis=' disabled'}
     return '<div class="pbRow" data-i="'+i+'">'+
       (img?'<img class="pbImg" src="'+img+'" alt="">':'<div class="pbImg"></div>')+
-      '<div class="pbTx"><b>裂穴 · '+ord+'</b>'+esc(x.nick||'一位玩家')+' · '+(isMine?'我的挂单':'挂着半卡')+'</div>'+
+      '<div class="pbTx"><b>'+label+'</b>'+esc(x.nick||'一位玩家')+' · '+(isMine?'我的挂单':'挂着半卡')+'</div>'+
       '<button class="pbBtn" data-tok="'+esc(x.tok||'')+'"'+(can?'':' disabled')+'>'+btnTxt+'</button></div>';
   }).join('');
   list.querySelectorAll('.pbBtn[data-tok]:not([disabled])').forEach(b=>{
@@ -4178,9 +4181,9 @@ function pairJoinSuccess(dpId,nick){
   try{localStorage.setItem(SKEY,JSON.stringify(save))}catch(e){}
   persistNow();
   renderCave();try{CODEX_ALL=codexAll()}catch(e){}
-  $('dpT').textContent='裂 穴 已 成';
-  $('dpSub').textContent='两张整卡，各入两人图鉴';
   const _fpp=PAIR_LIST.find(x=>x.id===dpId);
+  $('dpT').textContent=(_fpp&&_fpp.hidden)?'未 裂 已 成':'裂 穴 已 成';
+  $('dpSub').textContent='两张整卡，各入两人图鉴';
   $('dpStage').innerHTML='<img src="'+((_fpp&&pairFullImg(_fpp))||'')+'" style="width:200px;height:140px;object-fit:cover;border-radius:6px" alt="">';
   $('dpBody').innerHTML='<div class="dpOut">'+esc(nick||'对面那位')+' · 已成</div>';
   $('dpActs').innerHTML='<button class="dpPri" id="dpLater">收下</button>';
@@ -4263,11 +4266,12 @@ async function syncPairDeltas(silent){
     const {data,error}=await cloud.database.rpc('xs_pair_mine_v1',{p_code:code});
     if(error||!Array.isArray(data)||!data.length)return 0;
     if(!save.pairDone||typeof save.pairDone!=='object')save.pairDone={};
-    let n=0,names=[];
+    let n=0,names=[],hid=false;
     data.forEach(r=>{
       if(!r||!r.dp||save.pairDone[r.id])return;
       const dp=r.dp;
-      if(!PAIR_LIST.some(p=>p.id===dp))return;/* 旧对台已下线：残留记录不再补卡 */
+      const ppRow=PAIR_LIST.find(p=>p.id===dp);
+      if(!ppRow)return;/* 旧对台已下线：残留记录不再补卡 */
       const mine=save.half&&save.half[dp];
       if(!mine)return;/* 半卡已不在手上（本地已合璧）→ 无事可做 */
       save.got=save.got||{};
@@ -4276,6 +4280,7 @@ async function syncPairDeltas(silent){
       save.halfRm=save.halfRm||{};save.halfRm[dp]=1;
       save.pairDone[r.id]=1;
       names.push(r.partner_nick||'');
+      if(ppRow.hidden)hid=true;
       n++;
     });
     if(n){
@@ -4285,7 +4290,7 @@ async function syncPairDeltas(silent){
       try{CODEX_ALL=codexAll()}catch(e){}
       try{if($('codexSheet').classList.contains('on'))buildGrid()}catch(e){}
       try{if($('caveApp').classList.contains('on'))renderCave()}catch(e){}
-      if(!silent)toast('裂穴已成 · 有 '+(names.filter(Boolean)[0]||'一位')+' 与你合璧，整卡已入图鉴');
+      if(!silent)toast((hid?'未裂已成':'裂穴已成')+' · 有 '+(names.filter(Boolean)[0]||'一位')+' 与你合璧，整卡已入图鉴');
     }
     return n;
   }catch(e){return 0}
@@ -5036,6 +5041,8 @@ function isOldMaster(c){return !!(c&&c.type==='actor'&&/清|民国/.test(String(
 function noPhotoMode(){return !!(save.noPhoto&&location.hash!=='#admin')}
 function albumImgs(c){
   if(noPhotoMode()&&!isOldMaster(c))return null;
+  /* v12.94 裂穴隐藏款（裘英俊·高峰，没裂穴）：整卡用二人新合照 PAIR_HID_IMG */
+  if(c.type==='pair'&&c.data&&c.data.hidden&&typeof PAIR_HID_IMG!=='undefined'&&PAIR_HID_IMG)return [PAIR_HID_IMG];
   /* v12.108 搭档整卡借同一对 duo 卡的相册（整卡是「两人同台」那张，不是单人照） */
   if(c.type==='pair'&&c.albumKey){
     const d=ALL.find(x=>x.key===c.albumKey);
@@ -5067,6 +5074,7 @@ function coverImg(c){
   }
   /* v12.108 搭档整卡：先借同对 duo 卡的封面；没图就退到单人半张，绝不空着当字帖 */
   if(c.type==='pair'){
+    if(c.data&&c.data.hidden&&typeof PAIR_HID_IMG!=='undefined'&&PAIR_HID_IMG)return PAIR_HID_IMG;/* v12.94 隐藏款整卡：二人新合照 */
     const d=c.albumKey?ALL.find(x=>x.key===c.albumKey):null;
     const pd=d?coverImg(d):null;
     if(pd)return pd;
@@ -5108,7 +5116,7 @@ function cardTextBase(c){
   if(c.type==='history')return {name:d[1],seal:d[1][0],tags:[d[0]].filter(Boolean),desc:d[2]||'',tip:'相声史记',img:c._previewImg||coverImg(c)};
   if(c.type==='region')return {name:d[0],seal:d[0][0],tags:['相声大地图',d[1]].filter(Boolean),desc:d[2]||'',tip:'相声大地图 · 地区卡'};
   if(c.type==='sx')return {name:d.name,seal:d.seal,tags:c.hardest?['最难抽','概率同隐藏卡','秘境隐藏']:['SX 秘境','群口十景',d.sub],desc:d.desc||'',tip:c.hardest?'十包皆有机缘 · 概率同隐藏卡 · 最难抽':'水穴群口卡',sxPhotos:(SX_IMGS[(typeof c.sxId==='string'?c.sxId:c.key.replace(/^sx:/,''))]||[])};
-  if(c.type==='pair')return {name:c.name,seal:(c.name||'裂')[0],tags:['裂穴秘境','合璧整卡'],desc:'',tip:'裂穴整卡',img:c._previewImg||coverImg(c)};
+  if(c.type==='pair')return c.hidden?{name:c.name,seal:(c.name||'裘')[0],tags:['从未裂穴','隐藏整卡'],desc:'从没裂过穴，一直搭到今天。',tip:'裂穴隐藏整卡',img:c._previewImg||coverImg(c)}:{name:c.name,seal:(c.name||'裂')[0],tags:['裂穴秘境','合璧整卡'],desc:'',tip:'裂穴整卡',img:c._previewImg||coverImg(c)};
   return {name:c.name||'笑',seal:(c.name||'笑')[0],tags:[],desc:'',tip:'相声纪事'};
 }
 function cardText(c){const t=cardTextBase(c);if(c._tags&&c._tags.length)t.tags=c._tags;return t}
