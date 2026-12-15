@@ -2713,7 +2713,10 @@ async function loadDirectPhotos(){
       (next[r.t]=next[r.t]||[]).push(r.img);
     });
     if(typeof BAKED_DIRECT!=='undefined'&&BAKED_DIRECT){
-      for(const k in BAKED_DIRECT)if(!next[k])next[k]=BAKED_DIRECT[k].slice();
+      /* 全量静态直发照片 + 云端新增（旧图已从云端剥离，按 key 并集去重） */
+      for(const k in BAKED_DIRECT){
+        next[k]=[...BAKED_DIRECT[k],...(next[k]||[])].filter((x,i,a)=>a.indexOf(x)===i);
+      }
     }
     for(const k in next)next[k]=[...new Set(next[k])];/* 同图去重 */
     OVR_DIRECT=next;
@@ -3098,6 +3101,28 @@ const RENAME_KEYS={'actor:钱程':'actor:钱城','duo:钱程·隋意':'duo:钱�
 })();
 /* ============ v9.19 审核直通：云端 overrides 实时生效（作者审核台改完即上线，无需改包）============ */
 let OVR=[],OVR_ON=false;
+/* 全量静态基线：老照片已全部烘进 ov_baked.js（BAKED_OVR/BAKED_DIRECT）。
+   云端 xs_ov_all_v2 为省云资源点数，对老 photos 行只回结构不回 album；
+   用同 id 的静态相册补回，审查站新发布的 photos 行（id 更大）仍自带 album 原样生效。 */
+let __BAKED_MEDIA_BY_ID=null;
+function hydrateBakedOvMedia(){
+  if(__BAKED_MEDIA_BY_ID===null){
+    __BAKED_MEDIA_BY_ID={};
+    if(typeof BAKED_OVR!=='undefined'&&BAKED_OVR)for(const b of BAKED_OVR){
+      if(b&&b.id!=null&&b.row&&b.row.album&&b.row.album.length)__BAKED_MEDIA_BY_ID[b.id]=b.row;
+    }
+  }
+  if(!Array.isArray(OVR))return;
+  for(const o of OVR){
+    if(!o||o.kind!=='photos'||!o.row)continue;
+    if(o.row.album&&o.row.album.length)continue;
+    const b=__BAKED_MEDIA_BY_ID[o.id];
+    if(b){
+      o.row=Object.assign({},o.row,{album:b.album.slice()});
+      if(o.row.cover==null&&b.cover!=null)o.row.cover=b.cover;
+    }
+  }
+}
 /* v9.43 同一次会话内已「建过卡」的 add 记录号：重放 add 时跳过。
    没有它，被后续改名记录挪走 key 的卡在每次重放时都会被 add 记录再建一张重复卡。 */
 const OVR_SEEN=new Set();
@@ -3283,6 +3308,7 @@ function applyOverrides(force){
   if(!OVR.length)return;
   if(!force&&OVR_ON)return;
   OVR_ON=true;
+  try{hydrateBakedOvMedia()}catch(_){}
   /* 重跑前清空派生表，保证审查站改完即时重载不会重复叠加图集/封面/卡包 */
   if(typeof OVR_ALBUM!=='undefined')OVR_ALBUM={};
   if(typeof OVR_FULL!=='undefined')OVR_FULL={};
