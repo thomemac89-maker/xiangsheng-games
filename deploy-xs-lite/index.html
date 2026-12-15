@@ -6618,19 +6618,22 @@ function openCrop(file,cb,tip){
       zr.oninput=()=>{z=Math.max(1,parseInt(zr.value,10)/100);zv.textContent=Math.round(z*100)+'%';clamp();paint()};
         mask.querySelector('#cropCancel').onclick=()=>{mask.remove();toast('已取消，未添加照片')};
       mask.querySelector('#cropOK').onclick=()=>{
-        /* v12.8 自适应压缩：600×840 q0.8 太大时逐档降到 ~150KB 内（部分玩家反馈照片一直传不上去，
-           收紧体积既提速又稳）；三档肉眼几乎无差 */
+        /* v12.9 极限压缩：卡面最大 236×336，存 400×560 足够清晰；优先 WebP，不支持则 JPEG。
+           云资源省到最低：一张从 70~90KB 压到约 5~10KB，五档兜底仍超上限继续降。 */
+        const probe=document.createElement('canvas');probe.width=1;probe.height=1;
+        const webp=probe.toDataURL('image/webp').indexOf('data:image/webp')===0;
+        const mime=webp?'image/webp':'image/jpeg',cap=webp?32*1024:48*1024;
+        const steps=webp?[[400,560,.62],[360,504,.56],[320,448,.5],[280,392,.45],[240,336,.4]]:[[400,560,.55],[360,504,.5],[320,448,.45],[280,392,.4],[240,336,.36]];
         const enc=(W,H,q)=>{
           const f=W/bw,s=base*z*f;
           const cv=document.createElement('canvas');cv.width=W;cv.height=H;
           const ctx=cv.getContext('2d');
           ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);
           ctx.drawImage(img,W/2+dx*f-(img.width*s)/2,H/2+dy*f-(img.height*s)/2,img.width*s,img.height*s);
-          return cv.toDataURL('image/jpeg',q);
+          return cv.toDataURL(mime,q);
         };
-        let d=enc(600,840,.8);
-        if(d.length>170*1024)d=enc(520,728,.62);
-        if(d.length>170*1024)d=enc(440,616,.5);
+        let d='';
+        for(const st of steps){d=enc(st[0],st[1],st[2]);if(d.length<=cap)break}
         mask.remove();
         cb(d);
       };
@@ -9796,7 +9799,7 @@ function aPhotoInit(){
   };
   inp.oninput=render;render();
 }
-/* 相册图片压缩为 dataURI（最长边 1280，JPEG 0.82），避免超大图撑爆存档/RPC */
+/* 相册图片压缩为 dataURI（最长边 400×560，WebP优先约 5~15KB，JPEG兜底），避免超大图撑爆存档/RPC */
 function aFileToDataUrl(file){
   return new Promise((resolve,reject)=>{
     const fr=new FileReader();
@@ -9805,12 +9808,20 @@ function aFileToDataUrl(file){
       const img=new Image();
       img.onerror=()=>reject(new Error('图片解码失败'));
       img.onload=()=>{
-        const MAX=1280;let w=img.width,h=img.height;
-        if(w>h&&w>MAX){h=Math.round(h*MAX/w);w=MAX}else if(h>=w&&h>MAX){w=Math.round(w*MAX/h);h=MAX}
         try{
-          const cv=document.createElement('canvas');cv.width=w;cv.height=h;
-          cv.getContext('2d').drawImage(img,0,0,w,h);
-          resolve(cv.toDataURL('image/jpeg',0.82));
+          const probe=document.createElement('canvas');probe.width=1;probe.height=1;
+          const webp=probe.toDataURL('image/webp').indexOf('data:image/webp')===0;
+          const mime=webp?'image/webp':'image/jpeg',cap=webp?32*1024:48*1024;
+          const k0=Math.min(1,400/img.width,560/img.height);
+          const steps=webp?[.62,.56,.5,.45,.4]:[.55,.5,.45,.4,.36];
+          let d='';
+          for(let i=0;i<5;i++){
+            const k=k0*Math.pow(.88,i),w=Math.max(1,Math.round(img.width*k)),h=Math.max(1,Math.round(img.height*k));
+            const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+            const ctx=cv.getContext('2d');ctx.fillStyle='#0b1220';ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);
+            d=cv.toDataURL(mime,steps[i]);if(d.length<=cap)break;
+          }
+          resolve(d);
         }catch(e){resolve(fr.result)}
       };
       img.src=fr.result;
