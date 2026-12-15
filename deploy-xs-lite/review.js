@@ -251,7 +251,7 @@
       +(r.status==='pending'?'<button class="abtn asmall agray" data-act="hold">转入待定</button>':'')
       +(r.status==='hold'?'<button class="abtn asmall" data-act="unhold">恢复待审</button>':'');
     const actsHint=batchable?'改动先存草稿，勾选后点上方「统一发布」才生效':(ty==='photo'?'照片即刻生效，点按钮即发布':'师承即刻写入待审，点按钮即发布');
-    let lin=(d.lineage||[]).map((x,i)=>'<div class="rvLin" data-i="'+i+'" style="display:grid;grid-template-columns:96px 1fr 28px;gap:5px;margin-top:5px"><select data-lin-rel style="padding:7px 4px;border:1px solid #cdbb9c;border-radius:7px;background:#fff">'+rels.map(([v,n])=>'<option value="'+v+'" '+(v===x.rel?'selected':'')+'>'+n+'</option>').join('')+'</select><input data-lin-name value="'+esc(x.parent_name||'')+'" list="rvPeople" style="min-width:0;padding:7px;border:1px solid #cdbb9c;border-radius:7px;background:#fff"><button type="button" data-lin-del style="border:0;background:none;color:#b33">×</button></div>').join('');
+    let lin=(d.lineage||[]).map((x,i)=>'<div class="rvLin" data-i="'+i+'" style="display:grid;grid-template-columns:96px 1fr 28px;gap:5px;margin-top:5px"><select data-lin-rel style="padding:7px 4px;border:1px solid #cdbb9c;border-radius:7px;background:#fff">'+rels.map(([v,n])=>'<option value="'+v+'" '+(v===x.rel?'selected':'')+'>'+n+'</option>').join('')+'</select><input data-lin-name value="'+esc(x.parent_name||'')+'" style="min-width:0;padding:7px;border:1px solid #cdbb9c;border-radius:7px;background:#fff"><button type="button" data-lin-del style="border:0;background:none;color:#b33">×</button></div>').join('');
     const stTxt=r.status==='pending'?'待审':(r.status==='hold'?'待定':(r.status==='pass'?'已通过':'已驳回'));
     const stCls=r.status==='pending'?'pending':(r.status==='hold'?'hold':(r.status==='pass'?'pass':'rej'));
     const isPhoto=ty==='photo';
@@ -340,7 +340,7 @@
       refreshPrev();schedule(r);
       toast(fem.checked?'已标记女相声演员，发布后并入巾帼芳华包':'已取消巾帼包标记');
     };
-    const addLin=()=>{const box=el.querySelector('#rvLinBox'),row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:96px 1fr 28px;gap:5px;margin-top:5px';row.innerHTML='<select data-lin-rel style="padding:7px 4px;border:1px solid #cdbb9c;border-radius:7px">'+rels.map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join('')+'</select><input data-lin-name list="rvPeople" style="min-width:0;padding:7px;border:1px solid #cdbb9c;border-radius:7px"><button type="button" data-lin-del style="border:0;background:none;color:#b33">×</button>';row.querySelector('[data-lin-del]').onclick=()=>{row.remove();syncLin()};box.appendChild(row);ppAttach(row.querySelector('[data-lin-name]'))};
+    const addLin=()=>{const box=el.querySelector('#rvLinBox'),row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:96px 1fr 28px;gap:5px;margin-top:5px';row.innerHTML='<select data-lin-rel style="padding:7px 4px;border:1px solid #cdbb9c;border-radius:7px">'+rels.map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join('')+'</select><input data-lin-name style="min-width:0;padding:7px;border:1px solid #cdbb9c;border-radius:7px"><button type="button" data-lin-del style="border:0;background:none;color:#b33">×</button>';row.querySelector('[data-lin-del]').onclick=()=>{row.remove();syncLin()};box.appendChild(row);ppAttach(row.querySelector('[data-lin-name]'))};
     const syncLin=()=>{d.lineage=[...el.querySelectorAll('.rvLin')].map(row=>{const name=row.querySelector('[data-lin-name]').value.trim(),c=(window.ALL||[]).find(x=>x.type==='actor'&&x.name===name);return c?{rel:row.querySelector('[data-lin-rel]').value,parent_key:c.key,parent_name:name}:null}).filter(Boolean);schedule(r)};
     const linAddBtn=el.querySelector('#rvLinAdd');if(linAddBtn)linAddBtn.onclick=addLin;
     el.querySelectorAll('[data-lin-rel],[data-lin-name]').forEach(x=>x.oninput=syncLin);
@@ -606,7 +606,7 @@
     return '<div class="rvLinEdit" data-lin-id="'+((p&&p.id)||'')+'" style="margin-top:6px">'+
       '<div class="rvLinRowGrid">'+
         '<select data-lin-rel style="padding:7px 4px;border:1px solid #cdbb9c;border-radius:7px;background:#fff;font-family:var(--kai)">'+rels.map(([v,n])=>'<option value="'+v+'" '+(v===(p&&p.rel)?'selected':'')+'>'+n+'</option>').join('')+'</select>'+
-        '<input data-lin-name list="rvPeople" value="'+esc(p?String(p.parent_key||'').replace(/^[^:]+:/,''):'')+'" placeholder="师父姓名" style="min-width:0;padding:7px;border:1px solid #cdbb9c;border-radius:7px;background:#fff">'+
+        '<input data-lin-name value="'+esc(p?String(p.parent_key||'').replace(/^[^:]+:/,''):'')+'" placeholder="师父姓名" style="min-width:0;padding:7px;border:1px solid #cdbb9c;border-radius:7px;background:#fff">'+
         '<button type="button" data-lin-del style="border:0;background:none;color:#b33;font-size:16px">×</button></div>'+
       (st||meta?'<div class="rvLinRelMeta" style="margin:3px 0 0 2px">'+st+(meta?' · '+meta:'')+'</div>':'')+
       (note?evHtml(note):'')+
@@ -622,7 +622,7 @@
     const edit=document.createElement('div');edit.className='rvLinSec';
     edit.innerHTML='<div class="rvLinSecT"><b>查询并编辑师承</b><span class="rvLinSecHint">改完点「保存」，立即写入总谱 · 覆盖此人全部上级关系</span></div>'+
       '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'+
-        '<input id="linName" list="rvPeople" placeholder="输入姓名，例如 高晓攀" value="'+esc(state.linKey.replace(/^[^:]+:/,''))+'" style="flex:1;min-width:150px;padding:8px 10px;border:1px solid #cdbb9c;border-radius:8px;background:#fffdf6;font:14px var(--kai)">'+
+        '<input id="linName" placeholder="输入姓名，例如 高晓攀" value="'+esc(state.linKey.replace(/^[^:]+:/,''))+'" style="flex:1;min-width:150px;padding:8px 10px;border:1px solid #cdbb9c;border-radius:8px;background:#fffdf6;font:14px var(--kai)">'+
         '<button class="abtn asmall" id="linLoad">查询</button></div>'+
       '<div id="linBody" style="margin-top:10px"></div>';
     list.appendChild(edit);

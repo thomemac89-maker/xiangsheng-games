@@ -1843,6 +1843,7 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
 @supports (-webkit-touch-callout:none){
   input,textarea,select,input[type=date],input[type=search]{-webkit-text-size-adjust:100%!important}
   #aMain input,#aMain textarea,#aMain select,
+  #ovEditor input,#ovEditor textarea,#ovEditor select,
   #reviewBar input,#reviewBar select,
   .rvCard input,.rvCard select,.rvCard textarea,
   #fixSheet input,#fixSheet textarea,
@@ -9634,9 +9635,12 @@ function ovEdit(r){
     if(m==='none'){ovOps=[];$('ovLinPick').innerHTML='';linSync();return}
     if(['haiqing','bukao'].indexOf(m)>=0){ovOps=ovOps.filter(o=>o.mode!==m);ovOps.push({mode:m,key:''});$('ovLinPick').innerHTML='';linSync();return}
     /* 需要选人：master / extra / fuzi / daila / tiaomen / qingmen */
-    $('ovLinPick').innerHTML='<div class="anote" style="margin:0 0 4px">为「'+OV_LIN_LABEL[m]+'」选择一位（卡池内搜索）：</div><input id="ovLinQ" placeholder="输入姓名搜索" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #b9c8e8;border-radius:8px;background:#fff;font-size:13px;font-family:var(--kai)"><div id="ovLinHits" class="arow" style="flex-wrap:wrap;margin-top:6px"></div>';
+    $('ovLinPick').innerHTML='<div class="anote" style="margin:0 0 4px">为「'+OV_LIN_LABEL[m]+'」选择一位（卡池内搜索）：</div><input id="ovLinQ" placeholder="点这里输入姓名搜索，如：侯" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #b9c8e8;border-radius:8px;background:#fff;font-size:16px;font-family:var(--kai);-webkit-user-select:text;user-select:text;color:#3a2f20"><div id="ovLinHits" class="arow" style="flex-wrap:wrap;margin-top:6px"></div>';
     const q=$('ovLinQ'),hits=$('ovLinHits');
-    q.focus();
+    /* v12.98.2 手机输入法修复：不再由程序自动 focus——iOS/微信内置浏览器对脚本 focus 的输入框不弹键盘，
+       且已被 focus 后再点也不重新拉起键盘，表现为「师承编辑不了」。交给用户直接点输入框，原生聚焦必弹键盘。
+       聚焦后把输入框滚到屏幕中间，避免被键盘挡住。 */
+    q.addEventListener('focus',()=>setTimeout(()=>{try{q.scrollIntoView({block:'center'})}catch(_){}},260));
     q.oninput=()=>{
       const v=q.value.trim().toLowerCase();if(!v){hits.innerHTML='';return}
       const list=ALL.filter(x=>x.type==='actor'&&(!c||x.key!==c.key)&&String(x.name).toLowerCase().includes(v)).slice(0,8);
