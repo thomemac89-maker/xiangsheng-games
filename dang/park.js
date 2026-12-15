@@ -4603,8 +4603,13 @@
     };
   }
 
+  /* 过审搭档并进 PARK_DATA 之后叫一声：清掉班子缓存，园子在开着就重画 */
+  function dataSync() {
+    bust();
+    if (root) render();
+  }
   window.PARK = {
-    mount: mount, paint: render, state: function () { return S; },
+    mount: mount, paint: render, dataSync: dataSync, state: function () { return S; },
     runNight: runNight, apply: applyResult, reset: reset,
     auto: autoLineup, pairs: allPairs,
     /* 调试/校验用：赔率口径必须和实演对得上 */

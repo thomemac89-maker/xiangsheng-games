@@ -12,7 +12,7 @@
 */
 (function () {
   'use strict';
-  window.__APP_VER = '34';
+  window.__APP_VER = '35';
   var $ = function (s) { return document.querySelector(s); };
   var main = $('#main');
   var LS = 'DANG_HJ_V3';
@@ -2324,16 +2324,44 @@
     });
   }
 
-  /* ---------- 已过审的搭档：开机并入卡池 ---------- */
+  /* ---------- 已过审的搭档：开机并入卡池，同时并进园子档案 ---------- */
+  /* 园子只认 PARK_DATA 里的五维档和 p（搭过的人）：过审搭档的两个演员
+     如果本来不在档案里（比如张鹤擎），或者互相没挂上 p，卡进了卡池也排不上台。
+     所以这里直接补齐：缺档案按演员卡的介绍建一份，两边互相挂上。 */
+  function parkActor(name, fallbackG) {
+    var P = window.PARK_DATA;
+    if (!P) return null;
+    if (!P[name]) {
+      var g = '';
+      for (var i = 0; i < CARDS.length; i++) {
+        var c = CARDS[i];
+        if (c && c.g === 'actor' && c.a && c.a.n === name && c.a.g) { g = c.a.g; break; }
+      }
+      P[name] = { v: [10, 10, 10, 10, 10], g: g || fallbackG || '青年演员', k: '', p: [], s: 0 };
+    }
+    if (!P[name].p) P[name].p = [];
+    return P[name];
+  }
+  function syncParkPair(x) {
+    var P = window.PARK_DATA;
+    if (!P || !x || !x.a || !x.b) return false;
+    var A = parkActor(x.a), B = parkActor(x.b);
+    if (!A || !B) return false;
+    var changed = false;
+    if (A.p.indexOf(x.b) < 0) { A.p.push(x.b); changed = true; }
+    if (B.p.indexOf(x.a) < 0) { B.p.push(x.a); changed = true; }
+    return changed;
+  }
   function loadPairs() {
     if (!DANG_CLOUD.isOn()) return;
     DANG_CLOUD.pairs().then(function (r) {
       var arr = (r && r.list) || [];
-      var added = 0;
+      var added = 0, synced = false;
       arr.forEach(function (x) {
+        if (!x || !x.a || !x.b) return;
+        if (syncParkPair(x)) synced = true;
         var id = 'x' + String(x.id).padStart(3, '0');
         if (BYID[id]) return;
-        if (!x.a || !x.b) return;
         var ka = 'ap' + x.id + 'a', kb = 'ap' + x.id + 'b';
         if (x.img_a) PHOTOS[ka] = x.img_a;
         if (x.img_b) PHOTOS[kb] = x.img_b;
@@ -2352,6 +2380,7 @@
         PAIR_IDX[id] = PAIRS.length - 1;
         added++;
       });
+      if (synced && window.PARK && window.PARK.dataSync) window.PARK.dataSync();
       if (added && view.tab === 'pack') render();
     });
   }
