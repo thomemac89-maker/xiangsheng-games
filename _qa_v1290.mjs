@@ -144,7 +144,7 @@ async function newPage(seed, opts = {}) {
   const { ctx, page, errs } = await newPage(seed, { annRead: true });
   await page.goto(URL, { waitUntil: 'load', timeout: 60000 });
   await page.waitForTimeout(1200);
-  await page.evaluate(() => { Math.random = () => 0.05; }); // 隐藏不中(0.05>0.004)，普通半卡中(0.05<0.1)，side=a
+  await page.evaluate(() => { Math.random = () => 0.01; }); // 隐藏不中(0.01>0.0087)，普通半卡中(0.01<0.0369)，side=a
   await page.evaluate(() => document.getElementById('caveEntry').click());
   await page.waitForTimeout(400);
   await page.click('#pairGrid [data-open="dp2"]');
@@ -176,7 +176,7 @@ async function newPage(seed, opts = {}) {
     openBtn: !!document.querySelector('#pairGrid [data-open="dp2"]'),
     halfTxt: document.querySelectorAll('#pairGrid .dpPool')[1].innerText
   }));
-  ok('C3 该对只剩搭对、不可再开包', r3.mergeBtn && !r3.openBtn && /一影在手/.test(r3.halfTxt), r3);
+  ok('C3 该对只剩换卡入口、不可再开包', r3.mergeBtn && !r3.openBtn && /一影在手/.test(r3.halfTxt) && /去换卡台换/.test(r3.halfTxt), r3);
   // 强制再开该对：pairOpen 应被拦（直接调用看 toast / 状态不变）
   const blocked = await page.evaluate(() => { pairOpen('dp2'); return { chu: save.chu, half: save.half.dp2 }; });
   ok('C4 已有半卡时禁止再开该对', blocked.chu === 4 && blocked.half === 'a', blocked);

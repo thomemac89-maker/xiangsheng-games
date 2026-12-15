@@ -1052,6 +1052,11 @@ body.zzz *,body.zzz *::before,body.zzz *::after{animation-play-state:paused!impo
 .anHead .anNav{flex:none;display:flex;gap:4px}
 .anHead .anNav button{width:22px;height:22px;border:1px solid #e0b98a;background:#fffdf5;border-radius:50%;color:#9e2b20;font:700 13px/1 var(--kai);padding:0 0 1px;cursor:pointer}
 .anHead .anNav button:disabled{opacity:.3;cursor:default}
+.anHead .anHideBtn{flex:none;border:1px solid #e0b98a;background:#fffdf5;color:#8a6d3b;border-radius:6px;padding:2px 7px;font:700 10px var(--kai);cursor:pointer}
+.anHead .anHideBtn:active{transform:scale(.96)}
+.authorNote.anOff{padding-bottom:8px}
+.authorNote.anOff .anHead{padding-bottom:0}
+.authorNote.anOff .anTrack,.authorNote.anOff .anDots,.authorNote.anOff .anNav,.authorNote.anOff .anDate{display:none}
 .anTrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .anTrack::-webkit-scrollbar{display:none}
 .anCard{flex:0 0 100%;scroll-snap-align:start;box-sizing:border-box;padding:0 11px}
@@ -1803,6 +1808,15 @@ body.adminMode #adminRoot{display:block;position:relative;z-index:5}
 .dpPanel .dpField{width:100%;padding:10px;border-radius:9px;background:#0a0908;border:1px solid #4a3f2a;
   color:#e8dfc8;font:14px var(--kai);text-align:center;letter-spacing:3px;margin-top:10px}
 .dpPanel .dpOut{font:11px/1.8 var(--kai);color:#a99a7a;margin-top:10px;text-align:center;word-break:break-all}
+.pbList{max-height:290px;overflow-y:auto;margin-top:8px;display:flex;flex-direction:column;gap:6px;text-align:left}
+.pbRow{display:flex;align-items:center;gap:8px;padding:8px;border-radius:10px;background:#0a0908;border:1px solid #3a3226}
+.pbImg{width:34px;height:46px;border-radius:5px;object-fit:cover;flex:none;background:#151518}
+.pbTx{flex:1;min-width:0;font:11px/1.5 var(--kai);color:#c9b795;word-break:break-all}
+.pbTx b{display:block;font-size:11.5px;color:#f0d9a5}
+.pbBtn{flex:none;padding:6px 10px;border-radius:8px;border:0;font:800 11px var(--kai);background:linear-gradient(180deg,#f6d67a,#c9963c);color:#3a2500;cursor:pointer}
+.pbBtn:disabled{background:#3a3a3a;color:#8a8a8a;cursor:not-allowed}
+.pairBoardBtn{display:block;width:100%;margin:8px 0 4px;padding:9px 0;border-radius:10px;border:1px solid #2f6a4c;background:#10251c;color:#9fd6b4;font:800 11px var(--kai);letter-spacing:1px;cursor:pointer}
+.pairBoardBtn:active{transform:scale(.985)}
 /* SX 稀有度卡面 */
 .set-SX{--rc:#ffe0ec;--rd:#8a0f3c;--chip:linear-gradient(120deg,#8a0f3c,#ff5b9a 50%,#8a0f3c);--chip-ink:#fff}
 .fx-SX{--fx:#e85b8a77;animation:sxbreath 2.4s ease-in-out infinite}
@@ -1984,6 +1998,7 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
         <span class="anLbl">作者手记</span>
         <span class="anDate" id="anDate"></span>
         <span class="anNav"><button type="button" id="anPrev" aria-label="上一条">‹</button><button type="button" id="anNext" aria-label="下一条">›</button></span>
+        <button type="button" class="anHideBtn" id="anToggle">隐藏</button>
       </div>
       <div class="anTrack" id="anTrack"></div>
       <div class="anDots" id="anDots"></div>
@@ -2088,10 +2103,11 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
            仍不写姓名与规则细账，靠池面与取影自述。 -->
       <div class="cavSec pairSec">秘 藏 · 对 台</div>
       <div class="pairGrid" id="pairGrid"></div>
+      <button class="pairBoardBtn" id="pairBoardBtn">对 台 换 卡 台 · 全服半卡挂单</button>
       <div class="cavSec">说明</div>
       <div style="font:11px/1.9 var(--kai);color:#79b894;background:#0e2018;border:1px solid #2a5a42;border-radius:12px;padding:12px">
         · 群口十景：一杵一包 25 连，必出高稀有保障；本包专属 SX 越抽越易出。<br>
-        · 秘藏对台：一杵一包 25 张，每包有缘得该对其中一影；得了一影后，另一半只能与人搭对换回。<br>
+        · 秘藏对台：一杵一包 25 张，半卡爆率与群口 SX 同档（每包约 3.7%，连 15 包不出递增；隐藏档约 0.87%）；得了一影后挂上换卡台，持另一半的人点「换」即合璧，也可用口令码交换。<br>
         · 两影合璧，才成一张搭档整卡入图鉴；隐藏档不设专属包，开任意搭档包时极低概率逢上。<br>
         · 秘境可抽到其他各包所有卡；两张神卡不入此池。<br>
         · 杵只通用于秘境，兑换后不可换回蔓，请斟酌。
@@ -3939,17 +3955,24 @@ function caveOpen(id){
   reveal(true);/* 25 连一次开完 */
 }
 $('caveEntry').onclick=()=>{renderCave();$('caveApp').classList.add('on')};
+$('pairBoardBtn').onclick=()=>pairBoardOpen();
 $('cavBack').onclick=()=>{$('caveApp').classList.remove('on')};
 
-/* ================= v12.90 水穴 · 搭档秘境（改成「抽搭档」模式）=================
-   规则（对齐搭档江湖的抽搭档，不含园子模拟）：
-   · 一包 25 张，1 杵；抽的是普通池，25 张里可能逢上该对其中一影（每包 10%，隐藏档 0.4% 另掷）；
-   · 同一对得了一影之后不能再开这一对的包——另一半只能经「搭对」口令找持对面的人换；
+/* ================= v12.90 水穴 · 搭档秘境（抽搭档 + 搭档江湖换卡台模式）=================
+   规则（对齐搭档江湖的抽搭档与换卡台，不含园子模拟）：
+   · 一包 25 张，1 杵；抽的是普通池，25 张里可能逢上该对其中一影；
+   · v12.91 半卡爆率与「水穴群口 SX」同档：普通半卡每包按群口 SX 单抽概率折算 25 连
+     （前段 .0015 → 约 3.7%/包；连 15 包不出逐包 +.0004 爬升、封顶 .005）；隐藏档同 H 级 .00035 → 约 0.87%/包；
+   · 同一对得了一影之后不能再开这一对的包——去「对台换卡台」把半卡挂单，持互补那一半的人点「换」即双方合璧；
+     也可生口令 / 交换码私下换；
    · 两影合璧才成一张搭档整卡入图鉴；整卡只给互补两半的两人；
-   · 半卡仍不进 save.got、不进换卡系统；隐藏档不设专属包。 */
-const PAIR_HID_RATE=0.004;   /* 隐藏档半卡：每开一包搭档包 0.4% */
-const PAIR_HALF_RATE=0.10;   /* 普通半卡：每开一包该对搭档包 10%（搭档江湖同款） */
+   · 半卡仍不进 save.got、不进普通换卡系统；隐藏档不设专属包。 */
 const PAIR_PACK_N=25;        /* 一包 25 张 */
+function pairHalfPackP(dry){
+  const p=(dry>=CAVE_SX_RAMP)?Math.min(CAVE_SX_BASE+(dry-CAVE_SX_RAMP+1)*CAVE_SX_STEP,CAVE_SX_CAP):CAVE_SX_BASE;
+  return 1-Math.pow(1-p,PAIR_PACK_N);
+}
+const PAIR_HID_RATE=1-Math.pow(1-CAVE_HID_RATE,PAIR_PACK_N);   /* 隐藏档半卡：每包约 0.87%，同群口隐藏卡几率 */
 const PAIR_CN=['壹','贰','叁','肆','伍','陆','柒','捌','玖','拾'];
 function pairHalfImg(pp,side){
   const nm=side==='a'?pp.a:pp.b;
@@ -3996,9 +4019,9 @@ function renderPairGrid(){
         '<div class="dpPreview"><img src="'+(pairFullImg(pp)||pairHalfImg(pp,'a'))+'" style="width:100%;height:100%;object-fit:cover" alt=""></div>'+
         '<div class="dpSeal">已 合 璧</div>';
     }else if(half){
-      inner+='<div class="dpWord">一影在手</div><div class="dpMeta">另一半只能找人搭对</div>'+
+      inner+='<div class="dpWord">一影在手</div><div class="dpMeta">另一半去换卡台换</div>'+
         '<div class="dpPreview">'+pairHalfHtml(pp,half,'半')+'</div>'+
-        '<button class="dpBtn" data-merge="'+pp.id+'">搭 对</button>';
+        '<button class="dpBtn" data-merge="'+pp.id+'">去 换 卡</button>';
     }else{
       inner+='<div class="dpWord">一包二十五张</div><div class="dpMeta">1 杵开一包 · 有缘得一影</div>'+
         '<button class="dpBtn" data-open="'+pp.id+'"'+(save.chu<CAVE_COST?' disabled':'')+'>'+
@@ -4014,7 +4037,7 @@ function renderPairGrid(){
 function pairOpen(dpId){
   const pp=PAIR_LIST.find(x=>x.id===dpId);if(!pp)return;
   if(!pairHalfEligible(dpId)){
-    toast((save.half&&save.half[dpId])?'已有一影，另一半只能找人搭对':'这一对已合璧');
+    toast((save.half&&save.half[dpId])?'已有一影，另一半去换卡台换':'这一对已合璧');
     return;
   }
   if(save.chu<CAVE_COST){toast('杵不足，先去蔓市换杵');return}
@@ -4035,7 +4058,7 @@ function pairOpen(dpId){
 function pairShowHalf(pp,side,isHidden){
   const nm=side==='a'?pp.a:pp.b;
   $('dpT').textContent=isHidden?'对 台 · 藏':'取 一 影';
-  $('dpSub').textContent=isHidden?'这一包底下还有一层':'一包终得一影 · 另一半只能找人搭对';
+  $('dpSub').textContent=isHidden?'这一包底下还有一层':'一包终得一影 · 另一半去换卡台换';
   $('dpStage').innerHTML=pairHalfHtml(pp,side,isHidden?'藏':'半');
   $('dpBody').innerHTML='<div class="dpOut">'+esc(nm)+'<br>'+
     (isHidden?'':'只此一影 · 另一半在别处')+'</div>';
@@ -4046,24 +4069,137 @@ function pairShowHalf(pp,side,isHidden){
   $('dpMask').classList.add('on');
 }
 function dpClose(){$('dpMask').classList.remove('on')}
-/* 搭对面板：手上有半卡时，两条路——出码给别人，或输别人的码换过来 */
+/* 搭对面板：手上有半卡时，三条路——挂换卡台（推荐）/ 生口令给别人 / 用他的口令或交换码 */
 function pairMergePanel(dpId){
   const pp=PAIR_LIST.find(x=>x.id===dpId);if(!pp)return;
   const mine=save.half&&save.half[dpId];
   if(!mine){toast('手上没有这一影');return}
   const nm=mine==='a'?pp.a:pp.b;
-  $('dpT').textContent='搭 对';
+  $('dpT').textContent='去 换 卡';
   $('dpSub').textContent='你手上：'+nm;
   $('dpStage').innerHTML=pairHalfHtml(pp,mine,'半');
   $('dpBody').innerHTML=
-    '<div class="dpOut">留一个口令，等另一半来对；<br>或拿到别人的口令，把他那一半对上来。</div>'+
+    '<div class="dpOut">挂上换卡台，持另一半的人点「换」即合璧；<br>也可生口令或交换码私下对。</div>'+
     '<input class="dpField" id="dpCodeIn" maxlength="12" placeholder="输入对方口令">';
   const acts=$('dpActs');
-  acts.innerHTML='<button class="dpPri" id="dpMake">生出我的口令</button><button class="dpSec" id="dpJoin">用他的口令</button>';
+  acts.innerHTML='<button class="dpPri" id="dpOffer">挂到换卡台</button><button class="dpSec" id="dpMake">生口令</button><button class="dpSec" id="dpJoin">用口令</button>';
+  $('dpOffer').onclick=()=>pairOfferBoard(dpId);
   $('dpMake').onclick=()=>pairMakeCode(dpId);
   $('dpJoin').onclick=()=>pairJoinCode(dpId);
   $('dpClose').onclick=()=>dpClose();
   $('dpMask').classList.add('on');
+}
+/* ===== v12.91 对台换卡台（搭档江湖同款模式）：全服挂单 → 持互补半卡者点「换」双方合璧 ===== */
+async function pairOfferBoard(dpId){
+  const mine=save.half&&save.half[dpId];
+  if(!mine){toast('手上没有这一影');return}
+  if(!cloud){toast('需联网才能挂换卡台');return}
+  if(!tradeCode()){toast('先设置存档码');return}
+  const btn=$('dpOffer');if(btn){btn.disabled=true;btn.textContent='正在挂…'}
+  const syncOk=await pairEnsureSave();
+  if(!syncOk){if(btn){btn.disabled=false;btn.textContent='挂到换卡台'}toast('云存档没有同步上，先开一次「云端备份」再试');return}
+  try{
+    const {data,error}=await cloud.database.rpc('xs_pair_offer_v1',{p_code:tradeCode(),p_dp:dpId,p_half:mine});
+    if(error)throw error;
+    const r=data||{};
+    if(!r.ok){if(btn){btn.disabled=false;btn.textContent='挂到换卡台'}toast(r.reason||'挂不上');return}
+    if(!save.pairOff||typeof save.pairOff!=='object')save.pairOff={};
+    if(r.tok)save.pairOff[dpId]=r.tok;
+    toast('已挂上换卡台 · 等持另一半的人来换');
+    await pairBoardOpen(true);
+  }catch(e){if(btn){btn.disabled=false;btn.textContent='挂到换卡台'}toast('失败：'+pairErr(e))}
+}
+async function pairBoardOpen(autoCheck){
+  $('dpT').textContent='对 台 换 卡 台';
+  $('dpSub').textContent='全服挂着的半卡 · 持互补那一半就能点「换」';
+  $('dpStage').innerHTML='';
+  $('dpBody').innerHTML='<div class="dpOut" id="pbTip">读取中…</div><div class="pbList" id="pbList"></div>';
+  $('dpActs').innerHTML='<button class="dpSec" id="pbClose2">收起</button>';
+  $('pbClose2').onclick=dpClose;$('dpClose').onclick=dpClose;
+  $('dpMask').classList.add('on');
+  await pairBoardLoad(autoCheck);
+}
+async function pairBoardLoad(autoCheck){
+  const tip=$('pbTip'),list=$('pbList');if(!list)return;
+  if(!cloud){if(tip)tip.textContent='需联网才能看换卡台';return}
+  let arr=null;
+  try{
+    const {data,error}=await cloud.database.rpc('xs_pair_board_v1');
+    if(error)throw error;
+    arr=typeof data==='string'?JSON.parse(data):data;
+  }catch(e){if(tip)tip.textContent='换卡台读取失败，稍后再试';return}
+  if(!Array.isArray(arr))arr=[];
+  /* 挂单后自动看看有没有互补的现成挂单（搭档江湖「一挂即配」）；有就对掉 */
+  if(autoCheck){
+    const mine=save.half||{};
+    const hit=arr.find(x=>x&&x.dp&&mine[x.dp]&&x.half&&x.half!==mine[x.dp]&&x.dp);
+    if(hit){try{const done=await pairBoardJoinDirect(hit);if(done)return}catch(e){}}
+  }
+  if(!list.isConnected)return;
+  const live=arr.filter(x=>x&&x.dp&&PAIR_LIST.some(p=>p.id===x.dp));
+  if(!live.length){if(tip)tip.textContent='换卡台暂时没有挂单 · 你可以先挂上去';list.innerHTML='';return}
+  if(tip)tip.textContent='共 '+live.length+' 张半卡挂着';
+  list.innerHTML=live.map((x,i)=>{
+    const pp=PAIR_LIST.find(p=>p.id===x.dp)||{};
+    const ord=PAIR_CN[PAIR_LIST.filter(p=>!p.hidden).indexOf(pp)]||'对台';
+    const img=pairHalfImg(pp,x.half);
+    const got=save.got&&save.got['pair:'+x.dp]>0;
+    const mine=save.half&&save.half[x.dp];
+    const rm=save.halfRm&&save.halfRm[x.dp];
+    const isMine=save.pairOff&&save.pairOff[x.dp]===x.tok;
+    let can=false,btnTxt='换',dis='';
+    if(got||rm){btnTxt='已成';dis=' disabled'}
+    else if(isMine||mine===x.half){btnTxt='同一半';dis=' disabled'}
+    else if(mine&&mine!==x.half){can=true}
+    else{btnTxt='缺半卡';dis=' disabled'}
+    return '<div class="pbRow" data-i="'+i+'">'+
+      (img?'<img class="pbImg" src="'+img+'" alt="">':'<div class="pbImg"></div>')+
+      '<div class="pbTx"><b>秘藏 · '+ord+'</b>'+esc(x.nick||'一位玩家')+' · '+(isMine?'我的挂单':'挂着半卡')+'</div>'+
+      '<button class="pbBtn" data-tok="'+esc(x.tok||'')+'"'+(can?'':' disabled')+'>'+btnTxt+'</button></div>';
+  }).join('');
+  list.querySelectorAll('.pbBtn[data-tok]:not([disabled])').forEach(b=>{
+    b.onclick=async()=>{
+      const o=live[+b.closest('.pbRow').dataset.i];if(!o)return;
+      b.disabled=true;b.textContent='换…';
+      const ok=await pairBoardJoinDirect(o);
+      if(!ok){b.disabled=false;b.textContent='换'}
+    };
+  });
+}
+async function pairBoardJoinDirect(o){
+  if(!cloud||!tradeCode()){toast('先设置存档码');return false}
+  const mine=save.half&&save.half[o.dp];
+  if(!mine){toast('你手上没有这一对的半卡');return false}
+  if(mine===o.half){toast('两半是一对，换不了');return false}
+  const syncOk=await pairEnsureSave();
+  if(!syncOk){toast('云存档没有同步上，先开一次「云端备份」再试');return false}
+  try{
+    const {data,error}=await cloud.database.rpc('xs_pair_join_v1',{p_code:tradeCode(),p_tok:o.tok});
+    if(error)throw error;
+    const r=data||{};
+    if(r.ok){pairJoinSuccess(o.dp,r.partner_nick||o.nick||'');return true}
+    toast('没换上：'+(r.reason||'挂单已失效'));return false;
+  }catch(e){toast('失败：'+pairErr(e));return false}
+}
+/* 合璧成功统一落账：整卡进图鉴、半卡销毁、墓碑防复活，并在弹层里报喜 */
+function pairJoinSuccess(dpId,nick){
+  save.got=save.got||{};
+  save.got['pair:'+dpId]=(save.got['pair:'+dpId]||0)+1;
+  if(save.half)delete save.half[dpId];
+  if(save.pairOff)delete save.pairOff[dpId];
+  if(save.pairDry)save.pairDry=0;
+  save.halfRm=save.halfRm||{};save.halfRm[dpId]=1;
+  save._t=Date.now();
+  try{localStorage.setItem(SKEY,JSON.stringify(save))}catch(e){}
+  persistNow();
+  renderCave();try{CODEX_ALL=codexAll()}catch(e){}
+  $('dpT').textContent='对 台 已 成';
+  $('dpSub').textContent='两张整卡，各入两人图鉴';
+  $('dpStage').innerHTML='<img src="'+(pairFullImg(PAIR_LIST.find(x=>x.id===dpId))||'')+'" style="width:200px;height:140px;object-fit:cover;border-radius:6px" alt="">';
+  $('dpBody').innerHTML='<div class="dpOut">'+esc(nick||'对面那位')+' · 已成</div>';
+  $('dpActs').innerHTML='<button class="dpPri" id="dpLater">收下</button>';
+  $('dpLater').onclick=()=>dpClose();
+  try{if($('codexSheet').classList.contains('on'))buildGrid()}catch(e){}
 }
 /* 搭对前必须先把半卡同步到云存档：服务端 join 时要核「你手上确实是互补那一半」，
    读的是 xs_saves 里的 half。自动备份是 1.2 秒延迟的异步上传，不等它一定赶不上。 */
@@ -4116,22 +4252,7 @@ async function pairJoinCode(dpId){
     if(error)throw error;
     const r=data||{};
     if(r.ok){
-      /* 服务端已记账，两端各自把整卡落进 got、把半卡销毁 */
-      save.got=save.got||{};
-      save.got['pair:'+dpId]=(save.got['pair:'+dpId]||0)+1;
-      delete save.half[dpId];
-      save.halfRm=save.halfRm||{};save.halfRm[dpId]=1;
-      save._t=Date.now();
-      try{localStorage.setItem(SKEY,JSON.stringify(save))}catch(e){}
-      persistNow();
-      renderCave();try{CODEX_ALL=codexAll()}catch(e){}
-      $('dpT').textContent='对 台 已 成';
-      $('dpSub').textContent='两张整卡，各入两人图鉴';
-      $('dpStage').innerHTML='<img src="'+(pairFullImg(PAIR_LIST.find(x=>x.id===dpId))||'')+'" style="width:200px;height:140px;object-fit:cover;border-radius:6px" alt="">';
-      $('dpBody').innerHTML='<div class="dpOut">'+esc(r.partner_nick||'对面那位')+' · 已成</div>';
-      $('dpActs').innerHTML='<button class="dpPri" id="dpLater">收下</button>';
-      $('dpLater').onclick=()=>dpClose();
-      try{if($('codexSheet').classList.contains('on'))buildGrid()}catch(e){}
+      pairJoinSuccess(dpId,r.partner_nick||'');
     }else{
       btn.disabled=false;btn.textContent='用他的口令';
       toast('没对上：'+(r.reason||'口令无效或已消'));
@@ -4801,13 +4922,17 @@ function doReveal(tok){
     const hid=PAIR_LIST.find(x=>x.hidden);
     const hidOk=hid&&!(save.half&&save.half[hid.id])&&!(save.got&&save.got['pair:'+hid.id]>0)&&!(save.halfRm&&save.halfRm[hid.id]);
     let target=null,side=null,isHid=false;
+    const pdry=save.pairDry||0;
     if(hidOk&&Math.random()<PAIR_HID_RATE){target=hid;side=Math.random()<.5?'a':'b';isHid=true}
-    else if(pp&&pairHalfEligible(pp.id)&&Math.random()<PAIR_HALF_RATE){target=pp;side=Math.random()<.5?'a':'b'}
+    else if(pp&&pairHalfEligible(pp.id)&&Math.random()<pairHalfPackP(pdry)){target=pp;side=Math.random()<.5?'a':'b'}
     if(target&&side){
       if(!save.half||typeof save.half!=='object')save.half={};
       if(!save.pairUsed||typeof save.pairUsed!=='object')save.pairUsed={};
       save.half[target.id]=side;save.pairUsed[target.id]=side;
+      save.pairDry=0;
       pairGot={pp:target,side:side,hidden:isHid};
+    }else{
+      save.pairDry=pdry+1;
     }
   }
   lastCards=cards;
@@ -4866,9 +4991,10 @@ function doReveal(tok){
     if(phb){
       if(pairGot){
         const nm=pairGot.side==='a'?pairGot.pp.a:pairGot.pp.b;
+        if(!save.pairOff||typeof save.pairOff!=='object')save.pairOff={};
         phb.style.display='block';
         phb.innerHTML='<div class="phbRow"><div class="phbTx"><b>机缘到了 · 得一影</b><span>'+esc(nm)+
-          (pairGot.hidden?' · 藏':'')+' · 另一半只能找人搭对</span></div><button class="phbBtn" id="phbGo">看这一半</button></div>';
+          (pairGot.hidden?' · 藏':'')+' · 另一半去换卡台换</span></div><button class="phbBtn" id="phbGo">看这一半</button></div>';
         const go=$('phbGo');if(go)go.onclick=()=>pairShowHalf(pairGot.pp,pairGot.side,pairGot.hidden);
       }else{phb.style.display='none';phb.innerHTML=''}
     }
@@ -4896,7 +5022,7 @@ $('opAgain').onclick=()=>{
     $('opResult').classList.remove('on');$('openMask').classList.remove('on');
     renderCave();$('caveApp').classList.add('on');
     if(pairHalfEligible(p.pairId))pairOpen(p.pairId);
-    else toast(save.half&&save.half[p.pairId]?'已有一影，另一半只能找人搭对':'这一对已合璧');
+    else toast(save.half&&save.half[p.pairId]?'已有一影，另一半去换卡台换':'这一对已合璧');
     return;
   }
   if(p&&p.cave){$('opResult').classList.remove('on');$('openMask').classList.remove('on');renderCave();$('caveApp').classList.add('on');return}
@@ -7910,6 +8036,16 @@ const AUTHOR_NOTES=[
   if(next)next.onclick=()=>go(idx+1);
   box.classList.add('on');
   paint();
+  /* v12.91 作者手记可隐藏：点右上「隐藏」收起成一行，偏好记在本机 localStorage */
+  const anTog=$('anToggle'),AN_HIDE_KEY='xs_an_hide';
+  let anOff=false;try{anOff=localStorage.getItem(AN_HIDE_KEY)==='1'}catch(e){}
+  function setAnOff(on){
+    anOff=!!on;box.classList.toggle('anOff',anOff);
+    if(anTog)anTog.textContent=anOff?'展开':'隐藏';
+    try{localStorage.setItem(AN_HIDE_KEY,anOff?'1':'0')}catch(e){}
+  }
+  setAnOff(anOff);
+  if(anTog)anTog.onclick=()=>{setAnOff(!anOff);if(!anOff){track.scrollLeft=Math.max(0,idx)*(track.clientWidth||1);paint()}};
   window.addEventListener('resize',()=>{track.scrollLeft=Math.max(0,idx)*(track.clientWidth||1);paint()});
 })();
 
