@@ -1975,6 +1975,338 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
 .dcard3d{transform:perspective(1100px) rotateY(var(--ry,0deg)) rotateX(var(--rx,0deg))!important;transform-origin:50% 50%}
 .card3d{transform:perspective(1100px) rotateY(var(--ry,180deg)) rotateX(var(--rx,0deg))!important;transform-origin:50% 50%}
 </style>
+<style id="rvSkin">
+/* ================= v12.99 审查站皮肤：暗色 · 简洁 · 灵动（对齐搭档江湖审查站） ================= */
+/* 全部作用域限定在 #adminRoot / body.adminMode，绝不影响主站游戏界面 */
+body.adminMode{background:radial-gradient(1100px 480px at 50% -160px,#1c2a38 0%,#0e151c 58%,#0b1118 100%) fixed!important;color:#dfe7ee!important}
+body.adminMode #adminRoot{color:#dfe7ee;font-family:var(--song)}
+#adminRoot *{box-sizing:border-box}
+#adminRoot{--rb:#0f161e;--rline:#2e3c49;--rmut:#8fa0ae;--rdim:#6d7c88;--ramb:#ffe4a2;--rgold:#e8c078;--rgold2:#c99a4a}
+#adminRoot .awrap{max-width:520px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 12px calc(30px + env(safe-area-inset-bottom))}
+#adminRoot .ahidden{display:none!important}
+
+/* ---------- 顶部标题（#aMain） ---------- */
+#adminRoot .rvTop{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+#adminRoot .rvTop .rvSeal{width:28px;height:28px;border-radius:6px;flex:none;display:grid;place-items:center;font:800 15px/1 var(--kai);color:#ffe4a2;background:linear-gradient(145deg,#9c2f24,#5b100d);border:1px solid #f4d78a;box-shadow:inset 0 0 0 2px #6d1d16}
+#adminRoot .rvTop b{font:800 16px/1 var(--kai);letter-spacing:3px;color:#f0dfb4}
+#adminRoot .rvTop #rvTopN{margin-left:auto;font:11px/1 var(--kai);color:#8fa0ae;letter-spacing:.5px}
+#adminRoot .awrap>.asub{font:11px/1.6 var(--kai);color:#6d7c88;letter-spacing:.5px;margin:-2px 0 12px}
+
+/* ---------- 登录门（搭档江湖 lock 风） ---------- */
+#aGate .acard.rvLock{max-width:400px!important;margin:10vh auto 0!important;text-align:center;padding:26px 18px 20px!important;border-radius:18px!important;background:linear-gradient(168deg,#1c2733,#121a23)!important;border:1px solid #3d4a56!important;box-shadow:0 18px 46px -22px #000a!important}
+#aGate .rvMark{width:54px;height:54px;margin:0 auto 14px;border-radius:14px;display:grid;place-items:center;font:800 25px/1 var(--kai);color:#ffe4a2;background:linear-gradient(145deg,#9c2f24,#5b100d);border:1px solid #f4d78a;box-shadow:inset 0 0 0 3px #6d1d16,0 6px 18px -8px #000}
+#aGate .rvLockT{margin:0 0 8px;font:800 18px/1.4 var(--kai);letter-spacing:4px;color:#f0dfb4}
+#aGate .rvLockP{margin:0 0 16px;font:12px/1.9 var(--kai);color:#8fa0ae}
+#aGate .rvAuthMsg{margin:0 0 14px;font:12px/1.7 var(--kai);color:#e8b39a}
+#aGate .rvLockTip{margin-top:14px;font:11px/1.7 var(--kai);color:#6d7c88}
+#aGate .abtn{width:100%;height:44px;margin:0;border-radius:11px;font-size:13.5px;letter-spacing:2px}
+#aGate .abtn.agray{height:40px;margin-top:9px!important}
+#aGate .akey{display:none}
+
+/* ---------- 卡片 / 说明文字 ---------- */
+#adminRoot .acard{background:linear-gradient(168deg,#1b2632,#121a23);border:1px solid #2e3c49;border-radius:14px;padding:12px;margin-bottom:12px;color:#dfe7ee;box-shadow:none}
+#adminRoot .anote{color:#7d8d9c}
+#adminRoot .aempty{color:#6d7c88;font-family:var(--kai)}
+#adminRoot .astat{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;font:11px/1.5 var(--kai);color:#8fa0ae}
+#adminRoot .astat b{padding:3px 10px;border-radius:8px;background:#ffffff0f;border:1px solid #33414e;color:#ffe4a2;font-weight:700}
+
+/* ---------- 顶部九个栏目：横向滚动药丸 ---------- */
+#adminRoot .aTabs{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#adminRoot .aTabs::-webkit-scrollbar{display:none}
+#adminRoot .aTab{flex:none;padding:8px 13px;border-radius:10px;border:1px solid #33414e;background:#111a23;color:#8fa0ae;font:800 11.5px/1 var(--kai);letter-spacing:.5px;cursor:pointer;white-space:nowrap;transition:.18s}
+#adminRoot .aTab.on{background:linear-gradient(180deg,#e8c078,#c99a4a);border-color:#c99a4a;color:#3a2500;box-shadow:0 3px 10px -4px #8a5a1a88}
+#adminRoot #aTreeBtn{background:#ffffff10!important;border:1px solid #42525f!important;color:#c5d0da!important;box-shadow:none!important;height:32px;font-size:11.5px;font-weight:700!important}
+
+/* ---------- 按钮系统 ---------- */
+#adminRoot .abtn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:34px;padding:0 14px;margin:0 6px 0 0;border-radius:10px;border:1px solid #d6ab62;background:linear-gradient(180deg,#e8c078,#c99a4a);color:#3a2500!important;font:800 12px/1 var(--kai);letter-spacing:1px;cursor:pointer;box-shadow:0 3px 10px -4px #8a5a1a88;white-space:nowrap;transition:transform .12s,filter .15s}
+#adminRoot .abtn:active{transform:scale(.97)}
+#adminRoot .abtn.agray{background:#ffffff10;color:#c5d0da!important;border:1px solid #42525f;box-shadow:none}
+#adminRoot .abtn.agray:hover{background:#ffffff1c}
+#adminRoot .abtn.ared{background:#ffffff10;color:#f0a292!important;border:1px solid #7a4030;box-shadow:none}
+#adminRoot .abtn.ared:hover{background:#e8b39a1c}
+#adminRoot .abtn.asmall{height:30px;padding:0 11px;font-size:11px;border-radius:8px}
+#adminRoot .abtn.on{background:linear-gradient(180deg,#e8c078,#c99a4a)!important;border-color:#d6ab62!important;color:#3a2500!important;box-shadow:0 3px 10px -4px #8a5a1a88!important}
+#adminRoot .abtn.hold{background:#2a2440!important;color:#c9bcf5!important;border-color:#544a8a!important}
+#adminRoot .abtn[disabled]{opacity:.55;pointer-events:none}
+
+/* ---------- 表单控件（override 内联浅色背景） ---------- */
+#adminRoot input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+#adminRoot select,#adminRoot textarea{background:#0f161e!important;color:#dfe7ee!important;border:1px solid #3a4a58!important;border-radius:9px!important;font-family:var(--kai);font-size:13px;outline:none}
+#adminRoot input:focus,#adminRoot select:focus,#adminRoot textarea:focus{border-color:#c99a4a!important;box-shadow:0 0 0 2px #c99a4a33}
+#adminRoot ::placeholder{color:#5f7080;opacity:1}
+#adminRoot input[type="checkbox"],#adminRoot input[type="radio"]{accent-color:#d9a84a;width:16px;height:16px}
+#adminRoot input[type="range"]{accent-color:#d9a84a}
+#adminRoot #aPaste{min-height:96px;font-family:ui-monospace,Consolas,monospace;line-height:1.6}
+#adminRoot .aPickSearch{height:38px;background:#0f161e!important;color:#dfe7ee!important}
+#adminRoot .fixPhotoBtn{background:#ffffff0d;border:1px dashed #5a6a78;color:#c5d0da;border-radius:10px}
+
+/* ---------- 筛选项 chips ---------- */
+#adminRoot .aChip{flex:none;padding:6px 12px;border-radius:9px;border:1px solid #33414e;background:#111a23;color:#8fa0ae;font:800 11.5px/1 var(--kai);letter-spacing:.5px;cursor:pointer;white-space:nowrap;transition:.16s}
+#adminRoot .aChip.on{background:linear-gradient(180deg,#e8c078,#c99a4a);border-color:#c99a4a;color:#3a2500;box-shadow:none}
+#adminRoot .aChip .ct{opacity:.7;font-weight:400}
+#adminRoot .aChipLbl{color:#6d7c88}
+#adminRoot .aChips{padding:4px 0}
+
+/* ---------- 审核工作台 reviewBar ---------- */
+#adminRoot #reviewBar{position:sticky;top:8px;z-index:20;padding:11px 12px 12px;background:linear-gradient(168deg,#1d2937,#121a23);border:1px solid #33414e;box-shadow:0 10px 26px -12px #000c}
+#adminRoot .rvMe{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+#adminRoot .rvMe .rvAv{width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;background:#2b3a48;color:#ffe4a2;font:800 13px/1 var(--kai)}
+#adminRoot .rvMe #reviewWho{font:800 13px/1.2 var(--kai);color:#f0dfb4;letter-spacing:.3px}
+#adminRoot .rvMe #reviewSaveStat{margin-left:auto;font:10.5px/1 var(--kai);color:#6d7c88;letter-spacing:.3px}
+#adminRoot #reviewTabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(58px,1fr));gap:6px;margin:0;background:none;border:0;padding:0;border-radius:0}
+#adminRoot #reviewTabs .abtn{flex:none;width:100%;height:34px;margin:0;padding:0 4px;border-radius:10px;border:1px solid #33414e!important;background:#111a23!important;color:#8fa0ae!important;box-shadow:none!important;font:800 12px/1 var(--kai);letter-spacing:.5px;transition:.16s}
+#adminRoot #reviewTabs .abtn.on{background:linear-gradient(180deg,#e8c078,#c99a4a)!important;border-color:#c99a4a!important;color:#3a2500!important;box-shadow:0 3px 10px -4px #8a5a1a88!important}
+#adminRoot #rvAddBar{margin-top:10px;gap:7px!important}
+#adminRoot #rvSearchRow{margin-top:10px;gap:7px!important}
+#adminRoot #rvSearchRow>#rvSearch{flex:1 1 100%!important;min-width:0!important;height:38px;padding:0 11px!important}
+#adminRoot .rvFilters{flex:1 1 100%;border:1px solid #2e3c49;border-radius:10px;background:#0f161e;padding:0 10px}
+#adminRoot .rvFilters>summary{list-style:none;cursor:pointer;padding:9px 0;font:700 11.5px/1 var(--kai);color:#8fa0ae;letter-spacing:.5px;display:flex;align-items:center;justify-content:space-between}
+#adminRoot .rvFilters>summary::-webkit-details-marker{display:none}
+#adminRoot .rvFilters>summary:after{content:"▾";font-size:11px;color:#6d7c88;transition:transform .18s}
+#adminRoot .rvFilters[open]>summary:after{transform:rotate(180deg)}
+#adminRoot .rvFilterBody{display:flex;gap:7px;flex-wrap:wrap;align-items:center;padding:2px 0 10px;border-top:1px dashed #263340;padding-top:9px}
+#adminRoot .rvFilterBody label{display:flex;gap:4px;align-items:center;font:11px/1.4 var(--kai);color:#8fa0ae;flex-wrap:wrap}
+#adminRoot .rvFilterBody input[type="date"]{height:32px;padding:0 6px!important;font-size:12px}
+#adminRoot .rvFilterBody select{height:32px;padding:0 6px!important;font-size:12px}
+#adminRoot #rvPageStat{margin:0;color:#6d7c88}
+#adminRoot #reviewConflict{color:#ff9d92!important}
+
+/* ---------- 审核卡片（rvCard） ---------- */
+#adminRoot .aitem{background:linear-gradient(168deg,#1b2632,#121a23);border:1px solid #2e3c49;border-radius:14px;padding:12px;margin-bottom:10px;color:#dfe7ee}
+#adminRoot .aitem.pending,#adminRoot .aitem[data-st="pending"],
+#adminRoot .aitem.pass,#adminRoot .aitem[data-st="pass"],
+#adminRoot .aitem.rej,#adminRoot .aitem[data-st="rej"]{background:linear-gradient(168deg,#1b2632,#121a23);border:1px solid #2e3c49;box-shadow:none;opacity:1}
+#adminRoot .aitem.rvCard{margin:12px 0;border-radius:16px;overflow:hidden;box-shadow:0 10px 26px -18px #000c}
+#adminRoot .aitem.rvCard[data-action="pass"]{box-shadow:0 0 0 1.5px #3fb08366,0 10px 26px -16px #000c}
+#adminRoot .aitem.rvCard[data-action="rej"]{box-shadow:0 0 0 1.5px #d9675a66,0 10px 26px -16px #000c}
+#adminRoot .rvHead{padding:13px 14px 12px 18px;background:linear-gradient(180deg,#1e2a38,#16202b);border-bottom:1px solid #263340}
+#adminRoot .rvId{color:#6d7c88}
+#adminRoot .rvKind{font:700 10.5px/1.5 var(--kai);padding:3px 9px;border-radius:8px;background:#ffffff0d;color:#9fb0be;border:1px solid #33414e}
+#adminRoot .rvSt{font:800 10.5px/1.5 var(--kai);padding:3px 9px;border-radius:8px;border:1px solid transparent;white-space:nowrap}
+#adminRoot .rvSt.pending{background:#e8b64a1c;color:#ffd58a;border-color:#8a6420}
+#adminRoot .rvSt.pass{background:#3fb0831f;color:#8fe0b8;border-color:#2f6b52}
+#adminRoot .rvSt.rej{background:#d9675a1f;color:#ffb3a8;border-color:#7a3a33}
+#adminRoot .rvSt.hold{background:#8f7fd21f;color:#c9bcf5;border-color:#544a8a}
+#adminRoot .rvDirty{margin-left:auto;font:800 10.5px/1.5 var(--kai);padding:3px 9px;border-radius:8px;background:#3a6fc026;color:#a9c8f5;border:1px solid #3a5a8a}
+#adminRoot .rvDirty.pass{background:#3fb0831f;color:#8fe0b8;border-color:#2f6b52}
+#adminRoot .rvDirty.rej{background:#d9675a1f;color:#ffb3a8;border-color:#7a3a33}
+#adminRoot .rvDirty.hold{background:#8f7fd21f;color:#c9bcf5;border-color:#544a8a}
+#adminRoot .rvName{color:#ffe4a2;font-size:17px}
+#adminRoot .rvMeta{color:#6d7c88}
+#adminRoot .rvColT{color:#f0b9a6;border-left:3px solid #c05a4a;font-family:var(--kai)}
+#adminRoot .rvColT.blue{color:#9cc4f5;border-left-color:#4a7fc4}
+#adminRoot .rvPhoto{border:1px solid #33414e;border-radius:12px}
+#adminRoot .rvFem{background:#2a1f2c;border:1px solid #5a3a52;color:#f0b9d2;border-radius:10px}
+#adminRoot .rvLinWrap{border:1px dashed #3a4a58;background:#0f161e;border-radius:11px;padding:10px}
+#adminRoot .rvLinT{color:#b8c7d4}
+#adminRoot .rvLinT span{color:#6d7c88}
+#adminRoot .rvActs{border-top:1px solid #263340;gap:7px}
+#adminRoot .rvActsHint{color:#6d7c88}
+#adminRoot .rvPickBox{accent-color:#d9a84a}
+
+/* 卡面对照预览 */
+#adminRoot .rvPrev{background:#0f161e;border:1px solid #2e3c49;border-radius:13px;box-shadow:none;padding:12px 10px 9px}
+#adminRoot .rvPrevHint{color:#6d7c88}
+#adminRoot .rvPrev .ovMiniTitle,#adminRoot .ovMiniTitle{color:#9fb0be}
+#adminRoot .ovMiniStage{background:linear-gradient(160deg,#22303d,#141d26);box-shadow:inset 0 0 0 1px #2e3c49}
+#adminRoot .ovArrow{color:#e8b39a;text-shadow:none}
+#adminRoot .ovMiniEmpty{color:#6d7c88}
+
+/* 勘误紧凑模式 */
+#adminRoot .rvDigest{background:#0f161e;border:1px solid #2a3745;border-radius:10px}
+#adminRoot .rvDigestRow{color:#b7c6d3}
+#adminRoot .rvDigestRow .k{color:#6d7c88}
+#adminRoot .rvDigestRow .chg{color:#ffb3a8}
+#adminRoot .rvFoldBtn{background:#ffffff10;border:1px solid #42525f;color:#c5d0da;border-radius:14px}
+#adminRoot .rvQuick .abtn{flex:1}
+
+/* 分组 */
+#adminRoot .rvGroup{background:linear-gradient(168deg,#18232f,#111922);border:1px solid #2e3c49;border-radius:14px;box-shadow:none;overflow:hidden}
+#adminRoot .rvGroupHead b{color:#ffe4a2}
+#adminRoot .rvGroupN{background:#ffffff0f;border:1px solid #33414e;color:#9fb0be}
+#adminRoot .rvGroupTag{color:#8fa0ae}
+
+/* 师承面板 */
+#adminRoot .rvLinSec{background:linear-gradient(168deg,#1b2632,#121a23);border:1px solid #2e3c49;border-radius:14px;box-shadow:none;padding:12px}
+#adminRoot .rvLinSecT b{color:#ffe4a2}
+#adminRoot .rvLinSecT .rvLinSecN{background:#ffffff0f;border:1px solid #33414e;color:#ffe4a2}
+#adminRoot .rvLinSecT .rvLinSecHint{color:#6d7c88}
+#adminRoot .rvLinBadge.pending{color:#ffd58a;background:#e8b64a1c;border-color:#8a6420}
+#adminRoot .rvLinBadge.confirmed{color:#8fe0b8;background:#3fb0831f;border-color:#2f6b52}
+#adminRoot .rvLinBadge.rejected{color:#ffb3a8;background:#d9675a1c;border-color:#7a3a33}
+#adminRoot .rvLinRel{background:#141e29;border:1px solid #2d3b49;border-radius:12px}
+#adminRoot .rvLinRel.is-rejected{background:#1a1518}
+#adminRoot .rvLinRelTop .nm{color:#ffe4a2}
+#adminRoot .rvLinRelTop .rel{background:#1c2836;color:#9fb0be}
+#adminRoot .rvLinRelMeta{color:#6d7c88}
+#adminRoot .rvRelLegend{background:#0f161e;border:1px dashed #2e3c49;color:#7d8d9c}
+#adminRoot .rvRelLegend b{color:#9fb0be}
+#adminRoot .rvLinInlineEdit{background:#0f1823;border:1px solid #3a5a8a;border-radius:12px}
+#adminRoot .rvLinInlineHead{border-bottom-color:#263340}
+#adminRoot .rvLinInlineHead b{color:#9cc4f5}
+#adminRoot .rvLinInlineHead span{color:#7d8d9c}
+#adminRoot .rvLinKid{background:#141e29;border:1px solid #2d3b49;color:#b7c6d3}
+#adminRoot .rvLinSaveRow{border-top-color:#263340}
+#adminRoot .rvEv{background:#141e29;border:1px solid #2d3b49}
+#adminRoot .rvEvType{background:#3a1f1a;border-color:#7a3a33;color:#ffb3a8}
+#adminRoot .rvEvPic{background:#143024;border-color:#2f6b52;color:#8fe0b8}
+#adminRoot .rvEvTxt{color:#b7c6d3}
+#adminRoot .rvEvImg{border-color:#33414e}
+#adminRoot .rvLinHead b{color:#ffe4a2}
+#adminRoot .rvLinEdit input,#adminRoot .rvLinEdit select{font-family:var(--kai)}
+#adminRoot #linParents .rvLinEdit input{background:#0f161e!important}
+
+/* 自动补全浮层 */
+#adminRoot .ppMenu{background:#131c26;border:1px solid #3a4a58;box-shadow:0 12px 34px #000b;border-radius:11px}
+.ppMenu{background:#131c26!important;border:1px solid #3a4a58!important;box-shadow:0 12px 34px #000b!important;border-radius:11px!important}
+.ppItem{color:#dfe7ee!important}
+.ppItem:hover,.ppItem.on{background:#1e2a38!important}
+.ppItem small{color:#8fa0ae!important}
+.ppEmpty{color:#8fa0ae!important}
+.ppHint{color:#6d7c88!important;border-top:1px dashed #2e3c49!important}
+
+/* 分节折叠头（老列表） */
+#adminRoot .asecHead{background:linear-gradient(180deg,#1a2532,#131c26);border:1px solid #2e3c49;color:#f0dfb4}
+#adminRoot .asecHead .asecArrow{color:#8fa0ae}
+#adminRoot .asecHead .asecCt{background:#0f161e;color:#ffe4a2}
+
+/* ---------- 后台其他栏目 ---------- */
+/* 评级批量 */
+#adminRoot .grChip{background:#111a23;border-color:#33414e;color:#8fa0ae}
+#adminRoot .grChip.on{background:linear-gradient(180deg,#e8c078,#c99a4a);border-color:#c99a4a;color:#3a2500;font-weight:800}
+#adminRoot .grChip.grXChip{background:#1f1a2c;border-color:#5b4a78;color:#d3b8ef}
+#adminRoot .grChip.grXChip.on{background:linear-gradient(180deg,#e6cdf5,#c9a4e0);border-color:#9a6ab8;color:#30113f}
+#adminRoot .grSec{color:#9fb0be;letter-spacing:1px}
+#adminRoot .grSec b{background:#1c2836;color:#ffe4a2;border:1px solid #33414e}
+#adminRoot .grSec i{color:#6d7c88}
+#adminRoot .grItem{background:#141e29;border:1px solid #2d3b49;color:#c8d5e0}
+#adminRoot .grItem.on{background:linear-gradient(180deg,#e8c078,#c99a4a);border-color:#c99a4a;color:#3a2500;box-shadow:none}
+#adminRoot .grItem .rt2{background:#ffffff14;color:#c5d0da}
+#adminRoot .grItem .ty2{background:#1c2836;color:#8fa0ae}
+#adminRoot .grItem.on .rt2{background:#ffffffaa;color:#3a2500}
+#adminRoot .grItem.on .ty2{background:#ffffff66;color:#4a3208}
+#adminRoot .grFoot{background:linear-gradient(180deg,#16212d,#0d141b);border:1px solid #2e3c49;border-bottom:0;box-shadow:0 -8px 24px #000a}
+#adminRoot .grFootTop,#adminRoot .grSetLbl{color:#9fb0be}
+
+/* 图鉴式选卡 */
+#adminRoot .aPick{background:#16202b;box-shadow:inset 0 0 0 2px #2e3c49,0 2px 6px #0007}
+#adminRoot .aPick .apr{background:#0e151c;color:#ffe4a2;border:1px solid #33414e}
+#adminRoot .aPick .apNone{color:#6d7c88;background:radial-gradient(circle at 50% 34%,#ffffff12,transparent 68%)}
+
+/* 图片排版 */
+#adminRoot .phRow{background:#141e29;border:1px solid #2d3b49}
+#adminRoot .phRow.dragover{background:#1c2a38;border-color:#c99a4a}
+#adminRoot .phRow .phGrip{color:#6d7c88}
+#adminRoot .peTitle{color:#ffe4a2}
+#adminRoot .peHero{background:#0f161e;border-color:#2e3c49;box-shadow:none}
+#adminRoot .peHero .peHeroTag{background:#0e151ce0;color:#ffe4a2}
+#adminRoot .peTile{background:#141e29;border:1px solid #2d3b49;box-shadow:none}
+#adminRoot .peTile.cover{border-color:#c99a4a;box-shadow:0 0 0 2px #c99a4a55}
+#adminRoot .peTile .peNo{background:#0e151ce0;color:#ffe4a2}
+#adminRoot .peOps button{background:#111a23;border:1px solid #33414e;color:#b7c6d3}
+#adminRoot .peOps button.on{background:linear-gradient(180deg,#e8c078,#c99a4a);border-color:#c99a4a;color:#3a2500}
+#adminRoot .peOps button.del{color:#ff9d92;border-color:#7a4030}
+#adminRoot .peFoot{background:linear-gradient(180deg,#0e151c00,#0e151c 26%)}
+
+/* 改动可视化 */
+#adminRoot .ovDiffRow{background:#141e29;border:1px solid #2d3b49;color:#b7c6d3}
+#adminRoot .ovDiffRow b{color:#ffe4a2}
+#adminRoot .ovDiffOld{color:#ff9d92}
+#adminRoot .ovDiffNew{color:#8fe0b8}
+#adminRoot .ovDiffSame{color:#7d8d9c}
+#adminRoot .ovDiffChip{background:#1c2836;border:1px solid #33414e;color:#b7c6d3}
+#adminRoot .ovDiffChip.hot{background:#3a1c1a;border-color:#7a3a33;color:#ffb3a8}
+#adminRoot .ovDiffChip.ok{background:#143024;border-color:#2f6b52;color:#8fe0b8}
+#adminRoot .ovLogFull{border-top:1px dashed #2e3c49}
+#adminRoot .ovFbVisual{background:#141e29;border:1px solid #2d3b49}
+#adminRoot .ovFbAsk .t{color:#ffe4a2}
+#adminRoot .ovLinRow{background:#141e29;border:1px solid #2d3b49;color:#b7c6d3}
+#adminRoot .ovLinRow .k{color:#ffe4a2}
+#adminRoot .ovLinRow .v{color:#dfe7ee}
+#adminRoot .ovLinRow.hot{background:#2a1f16;border-color:#8a6420}
+#adminRoot .ovLinRow.hot .v{color:#ffd58a}
+
+/* 用户上传 */
+#adminRoot .aUpCard{background:#141e29;border:1px solid #2d3b49}
+#adminRoot .aUpCard img{background:#0f161e}
+#adminRoot .aUpCard .upMeta{color:#c5d0da}
+#adminRoot .aUpCard .upMeta .upT{color:#6d7c88}
+#adminRoot .aUpCard .upActs button{background:#111a23;border:1px solid #33414e;color:#9fb0be}
+#adminRoot .aUpCard .upActs .off{background:linear-gradient(180deg,#e8c078,#c99a4a);border-color:#c99a4a;color:#3a2500}
+
+/* 留言板 */
+#adminRoot .bdARow{background:#141e29;border:1px solid #2d3b49;border-radius:11px}
+#adminRoot .bdARow.off{background:#10161d;border-style:dashed}
+#adminRoot .bdARNick{color:#ffe4a2}
+#adminRoot .bdARMeta{color:#6d7c88}
+#adminRoot .bdARMsg{color:#dfe7ee}
+
+/* 谱系定谱弹层（treeWrap）内的标题条 */
+#adminRoot #treeWrap{background:#0b1118!important}
+
+/* ---------- 完整编辑器 ovEditor ---------- */
+#adminRoot #ovEditor{background:rgba(6,10,15,.78);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#adminRoot #ovEditor>div{background:linear-gradient(168deg,#1b2632,#0f1720)!important;border:1px solid #2e3c49;border-radius:18px!important;box-shadow:0 22px 60px -18px #000!important;color:#dfe7ee;padding:16px 15px!important;max-width:460px!important}
+#adminRoot #ovEditor .atitle{display:block;margin:0 0 4px;font:800 18px/1.35 var(--kai);letter-spacing:1px;color:#ffe4a2}
+#adminRoot #ovEditor .atitle .anum{color:#ffe4a2;background:none;border:0;box-shadow:none;width:auto;height:auto;padding:0;font:inherit;display:inline}
+#adminRoot #ovEditor .asub{color:#8fa0ae;font:11px/1.7 var(--kai);margin-bottom:10px}
+#adminRoot #ovEditor label{color:#9fb0be!important}
+#adminRoot #ovEditor div[style*="background:#f2f6ff"],#adminRoot #ovEditor div[style*="background:#fff6e8"],#adminRoot #ovEditor div[style*="background:#fff8e8"]{background:#14202c!important;border-color:#33414e!important}
+#adminRoot #ovEditor div[style*="background:#fff6e2"],#adminRoot #ovEditor div[style*="background:#fff2f7"]{background:#221a2a!important;border-color:#5a3a52!important}
+#adminRoot #ovEditor [style*="color:#3a4a6a"],#adminRoot #ovEditor [style*="color:#5a6a8a"]{color:#9cc4f5!important}
+#adminRoot #ovEditor [style*="color:#8a4a68"]{color:#f0b9d2!important}
+#adminRoot #ovEditor [style*="color:#7a6a50"]{color:#9fb0be!important}
+#adminRoot #ovEditor [style*="color:#3a2f20"]{color:#dfe7ee!important}
+#adminRoot #ovEditor [style*="color:#a3722a"]{color:#ffe4a2!important}
+#adminRoot #ovEditor [style*="border-top:1px dashed #d9c69f"]{border-top-color:#2e3c49!important}
+#adminRoot #ovEditor #ovLinCur{color:#8fa0ae!important}
+
+/* 阅后反馈条 */
+#adminRoot .reviewDone{background:#143024;border:1px solid #2f6b52;color:#8fe0b8}
+
+/* 小屏适配 */
+@media(max-width:380px){
+  #adminRoot .rvTop b{font-size:15px}
+  #adminRoot .rvMe #reviewWho{font-size:12px}
+  #adminRoot #reviewTabs{grid-template-columns:repeat(auto-fit,minmax(52px,1fr))}
+}
+
+/* ---------- 补充：搜索行 / 操作行 / 备份工具折叠 ---------- */
+#adminRoot #rvAddBar{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+#adminRoot #rvSearchRow{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:10px}
+#adminRoot details.rvLegacy{margin-bottom:12px;padding:0 12px}
+#adminRoot details.rvLegacy>summary{list-style:none;cursor:pointer;padding:11px 0;font:700 11.5px/1 var(--kai);color:#8fa0ae;letter-spacing:.5px;display:flex;align-items:center;justify-content:space-between}
+#adminRoot details.rvLegacy>summary::-webkit-details-marker{display:none}
+#adminRoot details.rvLegacy>summary:after{content:"▾";color:#6d7c88;font-size:11px;transition:transform .18s}
+#adminRoot details.rvLegacy[open]>summary:after{transform:rotate(180deg)}
+#adminRoot details.rvLegacy[open]>summary{border-bottom:1px dashed #263340;margin-bottom:10px}
+#adminRoot details.rvLegacy .arow{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+
+/* ---------- 补充 2：卡包行 / 编辑器稀有度 chips / 谱系行 ---------- */
+#adminRoot .pkRow{background:#141e29!important;border:1px solid #2d3b49!important}
+#adminRoot .pkRow>span:not(.pkRare){color:#dfe7ee!important}
+#adminRoot .pkRow .pkRare{color:#3a2500!important}
+#adminRoot #ovEditor .fchip{background:#0f161e;border:1px solid #3a4a58;color:#c5d0da;border-radius:10px;padding:5px 12px;font:700 11px var(--kai);cursor:pointer}
+#adminRoot #ovEditor .fchip.on{background:linear-gradient(180deg,#e8c078,#c99a4a);border-color:#c99a4a;color:#3a2500}
+#adminRoot #ovEditor label[style*="background:#fff"]{background:#14202c!important;border-color:#33414e!important}
+#adminRoot .rvTreeRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+#adminRoot .rvTreeRow .abtn{margin:0}
+#adminRoot .rvTreeRow .anote{margin:0;color:#6d7c88}
+
+/* ---------- 补充 3：复选框 / 稀有度行 / 离线提示 ---------- */
+body.adminMode #__cloudOff{display:none!important}
+#adminRoot input[type="checkbox"]{appearance:none;-webkit-appearance:none;width:17px!important;height:17px!important;border:1.5px solid #54687a;border-radius:5px;background:#0f161e;cursor:pointer;flex:none;position:relative;vertical-align:-3px;transition:.15s}
+#adminRoot input[type="checkbox"]:checked{background:#d9a84a;border-color:#e8c078}
+#adminRoot input[type="checkbox"]:checked::after{content:"";position:absolute;left:4px;top:1px;width:4px;height:8px;border:solid #2a1a00;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#adminRoot #ovEditor #ovRareChips{display:flex;flex-wrap:wrap;gap:6px}
+
+/* ---------- 补充 4：轻动效（克制） ---------- */
+@keyframes rvIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#adminRoot .rvCard,#adminRoot .rvLinSec,#adminRoot .rvGroup{animation:rvIn .24s cubic-bezier(.22,.8,.28,1) both}
+@media (prefers-reduced-motion:reduce){#adminRoot .rvCard,#adminRoot .rvLinSec,#adminRoot .rvGroup{animation:none}}
+
+</style>
+
 </head>
 <body>
 <canvas id="sky"></canvas>
@@ -2415,18 +2747,19 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
   </div>
   <div id="adminRoot">
     <div class="awrap" id="aGate">
-      <div class="acard" style="max-width:340px;margin:12vh auto 0;text-align:center">
-        <h1 class="atitle"><span class="anum">勘误审核台</span></h1>
-        <div class="asub">笑林集卡 · 仅作者本人使用</div>
-        <input type="password" class="akey" id="aKey" placeholder="输入审核密钥">
-        <button class="abtn" id="aKeyBtn">进入</button>
-        <button class="abtn agray" id="aGameBtn" style="margin-top:10px">返回游戏</button>
-        <div class="anote" style="margin-top:10px">仅作者本人使用 · 修改密钥请找作者改 index.html</div>
+      <div class="acard rvLock">
+        <div class="rvMark">审</div>
+        <h3 class="rvLockT">审 查 台</h3>
+        <p class="rvLockP">多人协作审核 · 修改先存草稿 · 统一发布<br>用 WorkBuddy 账号登录，只在登记在册的审核员能进来。</p>
+        <div id="aAuthMsg" class="rvAuthMsg">请使用已授权的 WorkBuddy 审核账号登录。</div>
+        <button class="abtn" id="aLoginBtn">使 用 WorkBuddy 登 录</button>
+        <button class="abtn agray" id="aGameBtn">返 回 游 戏</button>
+        <div class="rvLockTip">登录后会跳一次授权页，回来就在这一页。</div>
       </div>
     </div>
     <div class="awrap ahidden" id="aMain">
-      <h1 class="atitle"><span class="anum">勘误审核台</span></h1>
-      <div class="asub">观众勘误 → 你直接审核、编辑、发布 → 全站实时生效，无需改包重新部署</div>
+      <div class="rvTop"><span class="rvSeal">审</span><b>笑林审查</b><span id="rvTopN">—</span></div>
+      <div class="asub">多人协作审核 · 改动自动存草稿 · 勾选后统一发布</div>
       <div class="aTabs" id="aTabs">
         <div class="aTab on" data-p="fb">观众勘误</div>
         <div class="aTab" data-p="uploads">用户上传</div>
@@ -2438,9 +2771,9 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
         <div class="aTab" data-p="board">留言板管理</div>
         <div class="aTab" data-p="log">改动可视化 · 统计</div>
       </div>
-      <div class="arow" style="margin-top:12px"><button class="abtn" id="aTreeBtn" style="background:linear-gradient(180deg,#f9e4a8,#e0b95a);border-color:#c9a24e;color:#3a2500;font-weight:800">谱系定谱 · 图上直接定格 / 退回 / 删除</button><span class="anote">进入审核台后免口令直达 · 关闭后自动退出</span></div>
+      <div class="arow rvTreeRow" style="margin-top:2px"><button class="abtn asmall" id="aTreeBtn">谱系定谱</button><span class="anote">图上直接定格 / 退回 / 删除 · 免口令直达</span></div>
       <div class="aPage on" data-p="fb">
-      <div class="acard">
+      <details class="acard rvLegacy"><summary>备份工具 · 粘贴勘误码 / 导出备份 JSON</summary>
         <div class="astat" id="aStat"></div>
         <textarea id="aPaste" placeholder="粘贴一条或多条勘误码（XSQW1:...，可整段多行）"></textarea>
         <div class="arow">
@@ -2449,7 +2782,7 @@ body:has(#caveApp.on) #detailSheet{z-index:190}
           <button class="abtn agray" id="aExport">导出备份 JSON</button>
         </div>
         <div class="anote" style="margin-top:8px">数据保存在本机浏览器。老版「粘贴勘误码」通道保留备用；观众云端申请会实时出现在下方。</div>
-      </div>
+      </details>
       <div class="acard">
         <div class="astat" id="aCloudStat">云端申请加载中…</div>
         <div class="arow" style="margin-top:10px;align-items:center;gap:8px;flex-wrap:wrap">
