@@ -30,10 +30,13 @@
   var WAGE = 44, START_CASH = 3000, CAP = 24;
   /* 连演：一夜不落地开门，票价往上走。断一晚归零——这是"天天开锣"的唯一硬回报 */
   var STREAK_STEP = 0.02, STREAK_MAX = 15;
-  /* 人心：铁了心（ren -2）不再上台；添份子才能把人拢回来，铁了心那一步最贵。
-     走了的人要请回来，得掏两倍身价；淤了的人永不再用，放到街上别人半价可收。 */
-  var GIFT_CUT = 0.10, GIFT_MUL = { '-2': 5, '-1': 1.2, '0': 1.7, '1': 2.4 };
-  var REHIRE_MUL = 2, LETGO_MUL = 0.5;
+  /* v44 人心：ren -2..2（-2 = 想走）。掉到 -2 还肯上台；连着六夜同一口气（SULK_LIMIT），
+     才撂挑子不上台；撂挑子后再连着三夜没收心，人才走（LEAVE_GRACE）。
+     这六夜里台上使响、押中、升场、添份子都能拢回来。
+     添份子按身价三六个点起（想走那档最贵）；请回来掏两成身价（REHIRE_MUL 0.2）；
+     淤了的人永不再用，放到街上别家半价可收。 */
+  var GIFT_CUT = 0.03, GIFT_MUL = { '-2': 3, '-1': 1, '0': 1.5, '1': 2 };
+  var REHIRE_MUL = 0.2, LETGO_MUL = 0.5;
   /* 赶场：同一夜同一个人的两场，场次挨着（或撞在同一场）就得赌；赌不中就是误场。
      误了场，退票钱园子出，演员倒贴一半——抵不上赔的。 */
   var CHASE_P = 0.5, CHASE_FEE = 1.2, CHASE_BACK = 0.5;
@@ -252,7 +255,7 @@
     if (k !== 'zou' && k !== 'bie') return '';
     var w = S.why && S.why[n];
     if (!w || !w.say) return '';
-    if (absDay() - (w.d || 0) > 4) return '';
+    if (absDay() - (w.d || 0) > 8) return '';
     return w.say;
   }
   /* 人市入手一个人 = 发一张他的演员卡（进图鉴，也进班子） */
@@ -303,7 +306,7 @@
     ((D[n] && D[n].p) || []).forEach(function (p) {
       if (!have[p] || !D[p]) return;
       if (pool && pool[p]) return;
-      if (renOf(p) <= -2) return;   /* 铁了心的不上台，不算能搭的人 */
+      if (isRefuse(p)) return;   /* 已经撂挑子不上台的，不算能搭的人（想走但还肯上台的算） */
       if (isLegendPair(n, p) && !legendOwned()) return;   /* 限量传奇没整卡搭不上 */
       out.push(p);
     });
@@ -328,9 +331,9 @@
   function allPairs() {
     var list = roster(), out = [];
     for (var i = 0; i < list.length; i++) {
-      if (renOf(list[i]) <= -2) continue;
+      if (isRefuse(list[i])) continue;
       for (var j = i + 1; j < list.length; j++) {
-        if (renOf(list[j]) <= -2) continue;
+        if (isRefuse(list[j])) continue;
         if (legal(list[i], list[j])) out.push([list[i], list[j]]);
       }
     }
@@ -361,7 +364,7 @@
       pairs.push(q); used[q.a] = 1; used[q.b] = 1;
     }
     var solos = roster().filter(function (n) {
-      return D[n].s && !used[n] && !isOut(n) && !busy[n] && renOf(n) > -2;
+      return D[n].s && !used[n] && !isOut(n) && !busy[n] && !isRefuse(n);
     });
     solos.sort(function (a, b) {
       var A = dims(a), B = dims(b);
@@ -535,7 +538,7 @@
       mix: [32, 6, 2], quota: 0, guide: 0, broke: 0, market: null,
       streak: 0, bestStreak: 0, poach: 0, news: 0,
       out: {}, sus: {}, ride: 0, kept: 0,
-      fired: {}, gone: {}, leave: {}, why: {},
+      fired: {}, gone: {}, leave: {}, why: {}, sulk: {}, slotRec: {},
       st: {},
       history: []
     };
@@ -557,6 +560,12 @@
     if (!S.gone) S.gone = {};
     if (!S.leave) S.leave = {};
     if (!S.why || typeof S.why !== 'object') S.why = {};
+    if (!S.sulk || typeof S.sulk !== 'object') S.sulk = {};
+    if (!S.slotRec || typeof S.slotRec !== 'object') S.slotRec = {};
+    /* v44 迁移：旧档里 leave 是「刚掉到想走」的记号；新规则只有忍满六夜（sulk）才开始算走人倒计时 */
+    Object.keys(S.leave).forEach(function (n) {
+      if ((S.sulk[n] || 0) < SULK_LIMIT) delete S.leave[n];
+    });
     if (!S.st) S.st = {};
     if (typeof S.ride !== 'number') S.ride = 0;
     if (typeof S.kept !== 'number') S.kept = 0;
@@ -933,17 +942,19 @@
   function renOf(n) { return (S.cast[n] && S.cast[n].ren) || 0; }
   function faOf(n) { return (S.cast[n] && S.cast[n].fa) || 0; }
 
-  /* ---------- 人心：添份子、铁了心、走人、请回、淤了 ----------
-     人情只有一条线：ren -2..2。掉到 -2 就是铁了心——不上台了；
-     连着三夜还没回心转意，人才走（v42）；走了要请回来，得掏两倍身价。
-     铁了心以前，台上演得好、押中、照实派出去都能拢人心；
-     到了铁了心这一步，那些都不作数，只有掏钱「添份子」管用，而且最贵。
-     淤了是另一条路：踢出园子，永不再用；他会落到街上，别家收他便宜些。 */
+  /* ---------- 人心：添份子、想走、撂挑子、走人、请回、淤了 ----------
+     人情只有一条线：ren -2..2。掉到 -2 是「想走」——还肯上台，不是马上撂挑子。
+     v44：连着六夜都是这口气（SULK_LIMIT），才撂挑子不上台；这六夜里台上使响、
+     押中、升场、添份子都能把他往回拉（不再油盐不进）。
+     撂挑子之后再连着三夜没收心，才真走（LEAVE_GRACE）；走了请回来掏两成身价。
+     淤了是另一条路：踢出园子，永不再用；落到街上别家收他半价。 */
+  function sulkOf(n) { return (S && S.sulk && S.sulk[n]) || 0; }
+  function isRefuse(n) {
+    return !!n && renOf(n) <= -2 && sulkOf(n) >= SULK_LIMIT && !isGone(n) && !isFired(n);
+  }
   function addRen(n, d, force, why) {
     if (!n || !d || !S || !S.cast[n]) return;
     var before = S.cast[n].ren;
-    /* 铁了心之后，台上的赏、押底押中、照实外派都不作数——只有添份子（force）能往上抬 */
-    if (before <= -2 && d > 0 && !force) return;
     /* v42：一次打击最多掉一档；再差的场子也不会让人心一夜跌两级 */
     if (d < 0) d = Math.max(d, -1);
     var after = clamp(before + d, -2, 2);
@@ -952,15 +963,15 @@
       /* 记下他寒心的缘由：点表情时气泡第一句就说这个 */
       if (!S.why) S.why = {};
       var oldWhy = S.why[n] && S.why[n].say;
-      S.why[n] = { d: absDay(), say: why || (before <= -2 && oldWhy) || '心里不痛快。' };
+      S.why[n] = { d: absDay(), say: why || oldWhy || '心里不痛快。' };
     } else if (after > before) {
       if (S.why && S.why[n]) delete S.why[n];
     }
     if (after > -2) {
+      /* 回心转意了：撂挑子的日子与想走的计数一笔勾销 */
       if (S.leave && S.leave[n]) delete S.leave[n];
+      if (S.sulk && S.sulk[n]) delete S.sulk[n];
     } else if (before > -2) {
-      if (!S.leave) S.leave = {};
-      if (!S.leave[n]) S.leave[n] = absDay();
       stat('leave');
     }
   }
@@ -976,7 +987,7 @@
     var ms = slMembers(sl), have = ownedSet();
     for (var i = 0; i < ms.length; i++) {
       var n = ms[i];
-      if (!D[n] || !have[n] || renOf(n) <= -2 || isGone(n) || isFired(n) || isOut(n)) return false;
+      if (!D[n] || !have[n] || isRefuse(n) || isGone(n) || isFired(n) || isOut(n)) return false;
     }
     /* 人是抽到的还不够：单人场只能是单活出身，一对必须真搭过，群口得有一对真搭过（或三个都能单口） */
     if (sl.c) return !!(sl.b && g3ok(sl.a, sl.b, sl.c));
@@ -1017,17 +1028,47 @@
     if (!S.gone) S.gone = {};
     S.gone[n] = 1;
     if (S.leave) delete S.leave[n];
+    if (S.sulk) delete S.sulk[n];
+    if (S.slotRec) delete S.slotRec[n];
     S.market = null;
     bust();
   }
   function absDay() { return ((S.season || 1) - 1) * 30 + (S.day || 1); }
-  /* 翻夜之后盘一遍：铁了心连着三夜都没回心转意的，才收拾东西走人。
-     v42：原来只隔一夜，夜里说句气话第二天人就没了；现在给足三夜回转的工夫。 */
+  /* v44：翻夜之后盘两笔账——
+     ① 掉到「想走」还肯上台的，连着六夜同一口气（SULK_LIMIT）没收心，才撂挑子不上台；
+     ② 撂挑子之后再连着三夜（LEAVE_GRACE）还没回心转意，才收拾东西走人。 */
+  var SULK_LIMIT = 6;
   var LEAVE_GRACE = 3;
+  function sulkCheck() {
+    if (!S.sulk) S.sulk = {};
+    var started = [];
+    roster().forEach(function (n) {
+      if (isGone(n) || isFired(n)) {
+        delete S.sulk[n];
+        if (S.leave) delete S.leave[n];
+        return;
+      }
+      if (renOf(n) <= -2) {
+        S.sulk[n] = (S.sulk[n] || 0) + 1;
+        if (S.sulk[n] >= SULK_LIMIT) {
+          if (!S.leave) S.leave = {};
+          if (!S.leave[n]) { S.leave[n] = absDay() - 1; started.push(n); }
+        }
+      } else {
+        delete S.sulk[n];
+        if (S.leave) delete S.leave[n];
+      }
+    });
+    return started;
+  }
   function walkCheck(r) {
     var walked = [];
     Object.keys(S.leave || {}).forEach(function (n) {
-      if (isGone(n) || isFired(n) || renOf(n) > -2) { delete S.leave[n]; return; }
+      if (isGone(n) || isFired(n) || renOf(n) > -2) {
+        delete S.leave[n];
+        if (S.sulk) delete S.sulk[n];
+        return;
+      }
       if (S.leave[n] + LEAVE_GRACE < absDay()) {
         goGone(n);
         walked.push(n);
@@ -1042,7 +1083,7 @@
   function giftCost(n) {
     var r = renOf(n);
     if (r >= 2) return 0;
-    var b = Math.max(200, (priceOf(n) || 0) * GIFT_CUT);
+    var b = Math.max(30, (priceOf(n) || 0) * GIFT_CUT);
     var mul = GIFT_MUL[String(r)] || 1.7;
     return Math.round(b * mul / 10) * 10;
   }
@@ -1940,7 +1981,11 @@
       /* v42：人心按各自那一场算——谁那场使泥谁掉心，谁那场使响了谁长心，不再拿攒底一场连坐全台。
          梯度：泥了/闭住了/很温馨 −1，小呲牙 0，大咔嚓/山崩地 +1，兜四角/挑房盖 +2；
          一个人一夜上几场取平均（单次最多掉一档，addRen 里又兜了一道）。 */
-      var stageRen = {};
+      /* v44：在各自那一场的基础上，再算一笔「调场次」的人心账——
+         跟昨儿比：往后挪（开场→腰、腰→攒底……）是升场，心里痛快 +1；
+         往前挪（攒底→倒二、头场→开场……）是降场，心里憋屈 −1。
+         一夜总变化仍然封顶 −1..+2。 */
+      var stageRen = {}, curSlot = {};
       for (var si = 0; si < 5; si++) {
         var sli = S.lineup[si], tai = r.acts[si] ? r.acts[si].t : 3;
         if (!sli) continue;
@@ -1948,19 +1993,47 @@
         slMembers(sli).forEach(function (n) {
           if (!stageRen[n]) stageRen[n] = [];
           stageRen[n].push({ d: di, t: tai, i: si });
+          curSlot[n] = si;
         });
       }
+      if (r.acts[4].t >= 6) {
+        var s5 = S.lineup[4];
+        [s5.a, s5.b].forEach(function (n) {
+          if (!n) return;
+          if (!stageRen[n]) stageRen[n] = [];
+          stageRen[n].push({ d: 1, t: r.acts[4].t, i: 4, bonus: 1 });
+        });
+      }
+      if (!S.slotRec || typeof S.slotRec !== 'object') S.slotRec = {};
+      var today = absDay();
+      var arrLog = [];
       Object.keys(stageRen).forEach(function (n) {
         var arr = stageRen[n], sum = 0, worst = null;
         arr.forEach(function (x) { sum += x.d; if (x.d < 0 && (!worst || x.d < worst.d || (x.d === worst.d && x.t < worst.t))) worst = x; });
         var dv2 = clamp(Math.round(sum / arr.length), -1, 2);
-        if (dv2 < 0) addRen(n, dv2, 0, stageWhy(worst));
-        else if (dv2 > 0) addRen(n, dv2);
+        var ad = 0, prevI = -1, rec = S.slotRec[n];
+        if (rec && rec.d === today - 1 && curSlot[n] !== undefined) {
+          prevI = rec.i;
+          if (curSlot[n] > rec.i) ad = 1;
+          else if (curSlot[n] < rec.i) ad = -1;
+        }
+        var tot = clamp(dv2 + ad, -1, 2);
+        if (ad) arrLog.push({ n: n, from: prevI, to: curSlot[n], d: ad, net: tot });
+        if (tot !== 0) {
+          var why = '';
+          if (tot < 0) {
+            var downWhy = ad < 0
+              ? ('昨儿还在' + POSNAME[prevI] + '，今儿把我挪到' + POSNAME[curSlot[n]] + '——这不是寒碜人吗？') : '';
+            var stWhy = dv2 < 0 ? stageWhy(worst) : '';
+            why = (stWhy && downWhy) ? (stWhy + '　再说，' + downWhy) : (downWhy || stWhy || '心里不痛快。');
+          }
+          addRen(n, tot, 0, why);
+        }
       });
-      if (r.acts[4].t >= 6) {
-        var s5 = S.lineup[4];
-        [s5.a, s5.b].forEach(function (n) { if (n) addRen(n, 1); });
-      }
+      Object.keys(curSlot).forEach(function (n) {
+        S.slotRec[n] = { d: today, i: curSlot[n] };
+      });
+      if (arrLog.length) r.arr = arrLog;
       for (var i = 1; i < 5; i++) {
         var sl = S.lineup[i];
         if (!sl || !sl.b || sl.c) continue;
@@ -2080,8 +2153,12 @@
       S.day++;
       if (S.day > 30) { S.day = 1; S.season++; }
     }
-    /* 铁了心的人连着三夜还没收心，才走——只在翻夜之后盘 */
-    if (allDone) walkCheck(r);
+    /* v44：想走的连着六夜没收心才撂挑子不上台；撂挑子后再三夜不收心才走——只在翻夜之后盘 */
+    if (allDone) {
+      var newOut = sulkCheck();
+      walkCheck(r);
+      if (newOut.length) { r.refused = newOut; purgeLineup(); }
+    }
     bust();
     recordPx();   /* v38 身价折线：每夜给班子在册的人记一格 */
     /* 欠到这个份上，园子就撑不住了：真结束，不是数字游戏 */
@@ -2352,8 +2429,8 @@
         if (fp > 0) sub += '　<span class="warn">听腻了 −' + fp + '%</span>';
         if (i === 4 && d.bao < 12) sub += '　<span class="warn">火不够，压不住</span>';
         if (!slCanPlay(sl)) {
-          var sad = slMembers(sl).filter(function (n) { return renOf(n) <= -2; });
-          sub += '　<span class="warn">' + (sad.length ? '铁了心，不上台' : '上不了台') + '</span>';
+          var sad = slMembers(sl).filter(function (n) { return isRefuse(n); });
+          sub += '　<span class="warn">' + (sad.length ? '撂挑子，不上台' : '上不了台') + '</span>';
         } else if (chaseOn(sl, i)) {
           sub += '　<span class="warn">赶场</span>';
         }
@@ -2371,13 +2448,18 @@
     }
     h += '</div>';
 
-    var quitN = roster().filter(function (n) { return renOf(n) <= -2; }).length;
-    if (quitN) {
-      h += '<div class="p2-notice">班子里有 <b>' + quitN + '</b> 个人铁了心要走——已经不上台了；'
-        + '点开他，掏钱<b>添份子</b>还能把人拢回来，不然连着三夜没回心转意，人就走了。</div>';
+    var refN = roster().filter(function (n) { return isRefuse(n); }).length;
+    var sulkN = roster().filter(function (n) { return renOf(n) <= -2 && !isRefuse(n); }).length;
+    if (sulkN) {
+      h += '<div class="p2-notice">班子里有 <b>' + sulkN + '</b> 个人<b>心里想走</b>，可还肯上台——连着六夜同一口气没收心，才撂挑子不上台。'
+        + '点开他<b>添份子</b>、把场次往后挪（升场）、台上使响了，都能把人哄回来。</div>';
+    }
+    if (refN) {
+      h += '<div class="p2-notice">班子里有 <b>' + refN + '</b> 个人<b>已经撂挑子不上台</b>了——'
+        + '点开他掏钱<b>添份子</b>还能请回来；再连着三夜没收心，人就走了。</div>';
     }
     if (!S.lineup.every(function (x) { return x; })) {
-      var np = allPairs().length, ns = roster().filter(function (n) { return D[n].s && renOf(n) > -2; }).length;
+      var np = allPairs().length, ns = roster().filter(function (n) { return D[n].s && !isRefuse(n); }).length;
       if (!roster().length) {
         h += '<div class="p2-notice">班子里还没人——<b>去「卡包」抽卡</b>，或去<b>「人市」入手一张他的演员卡</b>。'
           + '演员卡会自己进班子；凑成对，还得是真搭过的两个人。'
@@ -2563,7 +2645,7 @@
     list.forEach(function (n) {
       if (!hitQ(q, n)) return;
       hit++;
-      if (renOf(n) <= -2) { quit.push(n); return; }
+      if (isRefuse(n)) { quit.push(n); return; }
       if (D[n].s) { solo.push(n); return; }
       if (partnersInHand(n).length) can.push(n); else lack.push(n);
     });
@@ -2588,10 +2670,10 @@
       h += '</div>';
     }
     if (quit.length) {
-      h += '<div class="p2-cap" style="margin-top:16px"><h4>铁 了 心 要 走</h4>'
-        + '<span>已经不上台了 · 点开添份子收心，不然走人</span></div>';
+      h += '<div class="p2-cap" style="margin-top:16px"><h4>撂 挑 子 了</h4>'
+        + '<span>已经不上台 · 点开添份子请回来，三夜不收心就走</span></div>';
       h += '<div class="p2-roster">';
-      quit.forEach(function (n) { h += manRow(n, '点开他：添份子收心，三夜不收心就走'); });
+      quit.forEach(function (n) { h += manRow(n, '点开他：添份子请回来，三夜不收心就走'); });
       h += '</div>';
     }
     /* 走了的、淤了的：人已经不在册上了，单列出来 */
@@ -2604,7 +2686,7 @@
     });
     if (goneL.length) {
       h += '<div class="p2-cap" style="margin-top:16px"><h4>走 了 的</h4>'
-        + '<span>请回来得掏两倍身价</span></div>';
+        + '<span>请回来得掏两成身价</span></div>';
       h += '<div class="p2-roster">';
       goneL.forEach(function (n) { h += manRow(n, '他走了 · 点开请回来'); });
       h += '</div>';
@@ -2636,7 +2718,11 @@
     else if ((S.sus && S.sus[n]) > 0) tags += '<span class="tag">记着一笔</span>';
     if (isGone(n)) tags += '<span class="tag">走 了</span>';
     if (isFired(n)) tags += '<span class="tag">淤 了</span>';
-    if (renOf(n) <= -2 && !isGone(n) && !isFired(n)) tags += '<span class="tag">铁了心</span>';
+    if (renOf(n) <= -2 && !isGone(n) && !isFired(n)) {
+      tags += isRefuse(n)
+        ? '<span class="tag">撂挑子不上台</span>'
+        : '<span class="tag">想走 · 还忍 ' + Math.max(0, SULK_LIMIT - sulkOf(n)) + ' 夜</span>';
+    }
     var off = !D[n].s && !partnersInHand(n).length;
     var md0 = MDEF(moodOf(n));
     return '<div class="p2-man' + (off ? ' off' : '') + '" data-man="' + esc(n) + '">'
@@ -2934,12 +3020,12 @@
     });
     h += '</div>';
 
-    /* 铁了心走掉的人：请回来得掏两倍身价 */
+    /* 走了的人：请回来掏两成身价 */
     if (!q) {
       var gl = Object.keys(S.gone || {}).filter(function (n) { return D[n] && !isFired(n); });
       if (gl.length) {
         h += '<div class="p2-cap" style="margin-top:14px"><h4>走 了 的</h4>'
-          + '<span>请回来得掏两倍身价</span></div><div class="p2-pick">';
+          + '<span>请回来得掏两成身价</span></div><div class="p2-pick">';
         gl.forEach(function (n) {
           var cost = rehireCost(n);
           h += '<div class="p2-pi' + (S.cash >= cost ? ' hot' : ' poor') + '" data-rehire="' + esc(n) + '">'
@@ -2988,7 +3074,7 @@
       + '入手就发一张<b>他的演员卡</b>——进图鉴，也进班子。角儿全服只有一份——被别家记住的，'
       + '只能按 <b>1.5 倍</b>撬，撬价三成记到原主账上。'
       + '<b>行尾写着「撬」的，点开是撬价</b>；没人记着的，点了就是买断。'
-      + '铁了心走了的人要请回来，得掏<b>两倍身价</b>；别家园子淤出来的人，价便宜。'
+      + '走了的人要请回来，得掏<b>两成身价</b>；别家园子淤出来的人，价便宜。'
       + '<b>马三立·张庆森</b>是限量传奇：全服 20 张、身价是常人的<b>两百倍</b>、撬价更贵；'
       + '得等有人抽到整卡之后，这二位才会在人市里露面。</div>'
       + sBox('p2Q_market', SX.market, '搜人名 / 团体 / 搭过的人')
@@ -3063,7 +3149,7 @@
   }
 
   /* ---------- 添份子 / 淤了 / 请回来 / 收下别家放出的人 ---------- */
-  /* 添份子：掏钱把人心抬一档。铁了心那一步最贵——除此之外没有别的路能把他拉回来。 */
+  /* 添份子：掏钱把人心抬一档。想走那一步最贵；平时留着是条捷径，哄人的路不止这一条。 */
   function giftMan(n) {
     if (!D[n]) return;
     if (isGone(n)) { toast('他已经走了'); return; }
@@ -3092,6 +3178,8 @@
     S.fired[n] = 1;
     if (S.gone) delete S.gone[n];
     if (S.leave) delete S.leave[n];
+    if (S.sulk) delete S.sulk[n];
+    if (S.slotRec) delete S.slotRec[n];
     S.market = null;
     stat('fire');
     benchActor(n);
@@ -3106,13 +3194,13 @@
       });
     }
   }
-  /* 请回来：铁了心走了的人，两倍身价；回来时人心「有怨气」 */
+  /* 请回来：走了的人，两成身价；回来时人心「有怨气」 */
   function rehireGone(n, go) {
     if (!D[n] || !isGone(n)) return;
     var cost = rehireCost(n);
     if (S.cash < cost) { toast('请回来要 ' + num(cost) + ' 洋，账上不够'); return; }
     if (!go) {
-      askYes('请「' + esc(n) + '」回来：花 ' + num(cost) + ' 洋（两倍身价）。<br><br>'
+      askYes('请「' + esc(n) + '」回来：花 ' + num(cost) + ' 洋（两成身价）。<br><br>'
         + '他回来了，人心是「有怨气」——还得慢慢拢。', '请 回 来', function () { rehireGone(n, 1); });
       return;
     }
@@ -3122,6 +3210,9 @@
     grantActorCard(n);
     if (!S.cast[n]) S.cast[n] = { ren: 0, fa: 0 };
     S.cast[n].ren = -1;
+    if (S.leave) delete S.leave[n];
+    if (S.sulk) delete S.sulk[n];
+    if (S.why) delete S.why[n];
     S.market = null;
     stat('rehire');
     bust(); persist(); render();
@@ -3275,8 +3366,8 @@
       S.sus[n] = (S.sus[n] || 0) + 1;
       addRen(n, -1, 0, '外头给多少您报多少，我拿您当东家，您拿我当外人。');
     } else if (!tier.cut) {
-      /* 照实给是拢人心的一条路——可到了铁了心那一步，这点情分已经不管用了 */
-      renUp = renOf(n) > -2;
+      /* 照实给是拢人心的一条路——v44 起想走的人（-2）也吃这一套 */
+      renUp = renOf(n) < 2;
       if (renUp) addRen(n, 1);
       S.sign += 3;
     }
@@ -3730,17 +3821,17 @@
       : g3 ? POSNAME[i] + ' · 群口 三 个 人' : POSNAME[i] + ' · 挑一对')
       + '</b><button class="p2-sh-x" data-pclose="1">撤</button></div><div class="p2-sh-bd">';
 
-    /* 一个人今夜在别处上过台也能再排——赶场。只拦支到外头的、铁了心的 */
+    /* 一个人今夜在别处上过台也能再排——赶场。只拦支到外头的、已经撂挑子的 */
     var outs = roster().filter(function (n) { return isOut(n); });
-    var quits = roster().filter(function (n) { return renOf(n) <= -2; });
+    var quits = roster().filter(function (n) { return isRefuse(n); });
     var outTip = '';
     if (outs.length) {
       outTip += '<div class="p2-notice">今夜支到外头的：<b>' + outs.map(esc).join(' / ')
         + '</b>——他今夜不在园子，这片排不了。</div>';
     }
     if (quits.length) {
-      outTip += '<div class="p2-notice">铁了心要走、不上台的：<b>' + quits.map(esc).join(' / ')
-        + '</b>——掏钱添份子把人心拢回来，才排得进戏单。</div>';
+      outTip += '<div class="p2-notice">已经撂挑子不上台的：<b>' + quits.map(esc).join(' / ')
+        + '</b>——掏钱添份子把人心抬回来，才排得进戏单。</div>';
     }
 
     var h = sheetHd;
@@ -3774,7 +3865,7 @@
   /* 只在名单这一块重画：搜索框不重建，光标不跳 */
   function pickListHTML() {
     var i = G.slot, q = SX.pick, h = '';
-    var ok = function (n) { return renOf(n) > -2 && !isOut(n) && hitQ(q, n); };
+    var ok = function (n) { return !isRefuse(n) && !isOut(n) && hitQ(q, n); };
 
     if (i === 0 && G.pmode !== 'pair') {
       var solos = roster().filter(function (n) { return D[n].s && ok(n); });
@@ -4020,7 +4111,7 @@
   function play() {
     if (G.busy) return;
     if (!S.lineup.every(function (x) { return x && slCanPlay(x); })) {
-      toast('水牌上有上不了台的人（铁了心、在外头），先换下来');
+      toast('水牌上有上不了台的人（撂了挑子、在外头），先换下来');
       if (purgeLineup()) { persist(); render(); }
       return;
     }
@@ -4120,16 +4211,52 @@
     var walkedH = '';
     if (r.walked && r.walked.length) {
       walkedH = '<div class="p2-ban bad"><b>走了</b>：' + r.walked.map(esc).join('、')
-        + ' 铁了心，收拾东西走了。想请回来，点开他掏两倍身价。</div>';
+        + ' 连着六夜想走、撂了挑子，三夜没人哄回来，收拾东西走了。想请回来，点开他掏两成身价。</div>';
     }
     var leaveH = '';
     if (!(r.walked && r.walked.length)) {
       var lvL = Object.keys(S.leave || {}).filter(function (n) {
-        return renOf(n) <= -2 && !isGone(n) && !isFired(n);
+        return isRefuse(n);
       });
       if (lvL.length) {
-        leaveH = '<div class="p2-ban"><b>铁了心要走</b>：' + lvL.map(esc).join('、')
-          + ' 已经不上台了。连着三夜还没回心转意，人才走——点开他<b>添份子</b>还能拢回来，价贵。</div>';
+        var freshRef = r.refused && r.refused.length;
+        leaveH = '<div class="p2-ban"><b>撂挑子了 · 不上台</b>：' + lvL.map(esc).join('、')
+          + (freshRef ? ' 连着六夜没收心，从明晚起不上台了。' : ' 已经撂挑子不上台了。')
+          + '再连着三夜还哄不回来，人就走了——点开他<b>添份子</b>还能请回来。</div>';
+      }
+    }
+    var arrH = '';
+    if (r.arr && r.arr.length) {
+      var upL = [], dnL = [], arrParts = [];
+      r.arr.forEach(function (x) {
+        var s1 = esc(x.n) + ' ' + POSNAME[x.from] + '→' + POSNAME[x.to];
+        var netv = (typeof x.net === 'number') ? x.net : x.d;
+        if (netv === 0) {
+          arrParts.push(s1 + '（心里' + (x.d > 0 ? '痛快' : '憋屈') + '，可这夜台上没使好，一来一回落空，人心没动）');
+        } else if (netv > 0) {
+          upL.push(s1 + '（人心 +' + netv + '）');
+        } else {
+          dnL.push(s1 + '（人心 −' + Math.abs(netv) + '）');
+        }
+      });
+      if (upL.length || dnL.length || arrParts.length) {
+        arrH = '<div class="p2-ban' + (dnL.length ? '' : (upL.length ? ' good' : '')) + '"><b>调了场次</b>：'
+          + (upL.length ? '升场 ' + upL.join('、') + '，心里痛快' : '')
+          + (upL.length && dnL.length ? '；' : '')
+          + (dnL.length ? '降场 ' + dnL.join('、') + '，心里憋屈' : '')
+          + ((upL.length || dnL.length) && arrParts.length ? '；' : '')
+          + arrParts.join('；') + '。</div>';
+      }
+    }
+    var sulkH = '';
+    if (!(r.walked && r.walked.length)) {
+      var sulkL = roster().filter(function (n) {
+        return renOf(n) <= -2 && !isRefuse(n) && !isGone(n) && !isFired(n);
+      });
+      if (sulkL.length) {
+        sulkH = '<div class="p2-ban"><b>心里想走 · 还肯上台</b>：' + sulkL.map(function (n) {
+          return esc(n) + '（已忍 ' + sulkOf(n) + ' 夜，再忍 ' + Math.max(0, SULK_LIMIT - sulkOf(n)) + ' 夜就撂挑子）';
+        }).join('、') + '。使响了、升场、添份子都能把人哄回来；连着六夜同一口气，才不上台。</div>';
       }
     }
 
@@ -4347,7 +4474,7 @@
     if (lf > 0) {
       h += '<div class="p2-ban"><b>还没收工</b>：今天还有 ' + lf + ' 块地没开锣，都开过才翻夜。</div>';
     }
-    h += walkedH + leaveH;
+    h += arrH + sulkH + walkedH + leaveH;
 
     h += '</div>';
     h += '<button class="p2-go" data-pclose="1" style="margin-top:14px">'
@@ -4606,7 +4733,7 @@
         + '<button class="p2-emo big" data-emo="' + esc(n) + '">' + moodEmoji(n) + '</button>'
         + '<div><b>' + mdG.name + '</b><i>' + esc(mdG.sub || '') + '</i>'
         + '<span>点表情，听他说句心里话</span></div></div>'
-        + '<div class="p2-notice">他铁了心走了，人已经不在班子。想让他回来，得掏<b>两倍身价</b>。</div>'
+        + '<div class="p2-notice">他走了，人已经不在班子。想让他回来，得掏<b>两成身价</b>。</div>'
         + '<div class="p2-line"><span>请回来</span><b>' + num(rc) + ' 洋</b></div>'
         + '<button class="p2-buy" data-rehire="' + esc(n) + '" style="width:100%;padding:10px;margin-top:10px"'
         + (S.cash >= rc ? '' : ' disabled') + '>请 回 来 · ' + num(rc) + ' 洋</button>'
@@ -4646,15 +4773,22 @@
     h += '<div class="p2-sec-t"><b>人 心</b><span>' + RENNAME[rn0 + 2] + '</span></div>';
     if (moodWhy(n)) h += '<p class="p2-tip">他心里的结：' + esc(moodWhy(n)) + '</p>';
     if (rn0 <= -2) {
-      h += '<div class="p2-ban bad"><b>铁了心要走</b>：已经不上台了。'
-        + '连着三夜还没回心转意，人才走。这时候只有<b>添份子</b>管用，而且最贵。</div>';
+      if (isRefuse(n)) {
+        h += '<div class="p2-ban bad"><b>想走 · 已经撂挑子不上台</b>：连着六夜没收心，他把挑子撂了。'
+          + '再连着三夜还没回心转意，人就走了。点<b>添份子</b>先把人心抬回来，人才能重新上台。</div>';
+      } else {
+        h += '<div class="p2-ban"><b>想走 · 还肯上台</b>：这口气已经连着 <b>' + sulkOf(n) + '</b> 夜了——再连着 <b>'
+          + Math.max(0, SULK_LIMIT - sulkOf(n)) + '</b> 夜没收心，才撂挑子不上台。'
+          + '台上使响、把场次往后挪（升场）、添份子都能把他哄回来。</div>';
+      }
     }
     h += '<button class="p2-buy" data-gift="' + esc(n) + '" style="width:100%;padding:10px"'
       + (rn0 >= 2 || S.cash < gc ? ' disabled' : '') + '>'
       + (rn0 >= 2 ? '人 心 到 顶 了' : '添 份 子 · ' + num(gc) + ' 洋 · 人心 +1') + '</button>'
       + '<p class="p2-tip">' + (rn0 >= 2 ? '他已经死心塌地。'
-        : rn0 <= -2 ? '铁了心的时候，台上的赏、押底、外派都不作数了；掏钱添份子才是唯一的路。'
-          : '台上演得好、押中、照实派出去都能拢人心；添份子是把人心往上抬最快的一条，越往上越贵。') + '</p>';
+        : isRefuse(n) ? '已经撂挑子不上台了：台上的活够不着他，只有添份子（或插曲）能把他请回来。'
+          : rn0 <= -2 ? '心里想走，可还肯上台：台上使响、升场次（往后挪）、押中、添份子都能把他往回拉。'
+            : '台上演得好、押中、照实派出去、升场次都能拢人心；添份子是把人心往上抬最快的一条，越往上越贵。') + '</p>';
 
     /* 名气：捧出去的人更贵，名气跟着人走 */
     var fm = fameOf(n);
@@ -4840,13 +4974,16 @@
       + '<div class="p2-rule"><b>二十、成就</b>「更多 → 成就」里一百二十多条，分卡池、园子、两头通三路，'
       + '还有一路<b>藏着的</b>：不写条件，触发了才现形，当场自动进账。'
       + '园子那几条读的是真账——开过几夜、赚过多少、捧过谁、砸过谁，不是另记一套。</div>'
-      + '<div class="p2-rule"><b>二十一、人心与淤了</b>人心分五档：死心塌地、服你、还行、有怨气、<b>铁了心要走</b>。'
+      + '<div class="p2-rule"><b>二十一、人心与淤了</b>人心分五档：死心塌地、服你、还行、有怨气、<b>想走（铁了心要走）</b>。'
       + '人心是<b>按各自那一场</b>算的：开场泥了只扣开场的人，攒底红了只涨攒底的人，绝不拿一场连坐全台；'
       + '而且一回最多掉一档——再没使好，也不会一场就从「还行」摔到想走。'
-      + '到了铁了心，他就<b>不上台了</b>；点开他掏钱<b>添份子</b>能把人心抬一档，这时候价最贵——'
-      + '台上演得好、押底押中、照实派出去这些，在铁了心之后都不作数。连着<b>三夜</b>还没回心转意，人才走。'
-      + '点一下他的表情，气泡头一句就写着他是为什么寒了心：自己包袱使泥了、押底押空了、场子回场了、外派吃了差价……'
-      + '走了的人在「班子」页的<b>「走了的」</b>那一栏里，点开他掏<b>两倍身价</b>请回来，回来时人心是「有怨气」。'
+      + '<b>调场次也定人心</b>：跟昨儿比，把人往后挪（开场→腰、腰→攒底……）是<b>升场</b>，心里痛快，人心 <b>+1</b>；'
+      + '往前挪（攒底→倒二、头场→开场……）是<b>降场</b>，心里憋屈，人心 <b>−1</b>；翻夜结算时一并算进人心。'
+      + '掉到「想走」还肯上台，不是马上撂挑子：<b>连着六夜同一口气没收心，才不上台</b>。'
+      + '这六夜里台上使响、押中、升场、照实外派、掏钱<b>添份子</b>都能把他往回拉（添份子一次抬一档，想走那档最贵，可也降了价）。'
+      + '真撂了挑子不上台，点开他添份子能先请回来；再连着<b>三夜</b>还哄不回来，人才走。'
+      + '点一下他的表情，气泡头一句就写着他是为什么寒了心：自己包袱使泥了、押底押空了、场子回场了、被挪了场次、外派吃了差价……'
+      + '走了的人在「班子」页的<b>「走了的」</b>那一栏里，点开他掏<b>两成身价</b>请回来，回来时人心是「有怨气」。'
       + '点开人最下面有<b>淤了</b>：把人踢出园子，往后永远不能再选他上台——你自己淤过的人永远不能再收。</div>'
       + '<div class="p2-rule"><b>二十二、名声</b>园子在这条街上的口碑，0 ~ 100，起手 50。'
       + '台上一夜：演得好、奇遇顺当就涨；回场、被人砸场子、惹了街坊就掉。'
@@ -4863,7 +5000,7 @@
       + '<b>砸场子</b>：花钱去搅对方，砸成了对方名声掉、招牌掉；字号越大越难砸动，失了手钱照花，还败自己的名声。'
       + '帖子递过去，对方下次进园子才领回执（名声、招牌在那边才结算）；一人一天最多出手五次，对同一家园子同一种手段一天只算一次。</div>'
       + '<div class="p2-rule"><b>二十五、演员有情绪</b>班子、详情、水牌上的人换成表情符号：'
-      + '生气（急了）都叫<b>夯了</b>，哭了叫<b>撇苏了</b>，铁了心要走叫<b>想走</b>，'
+      + '生气（急了）都叫<b>夯了</b>，哭了叫<b>撇苏了</b>，心里想走叫<b>想走</b>（还肯上台，连着六夜才撂挑子），'
       + '真收拾东西走了叫<b>一走了之</b>；美了、飘了、乏了、慌了、憋屈各有各的脸。'
       + '点一下那张脸，他会冒个气泡说句心里话。</div>'
       + '<div class="p2-rule"><b>二十六、人市</b>班子页最下面进人市。买断、撬人、换一批、搜人、请回走了的、收下别家放出的，'

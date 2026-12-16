@@ -165,7 +165,7 @@
     { id: 'p73', g: 'park', k: 'pgift', goal: 1,  cu: 10, n: '添份子',   d: '头一回掏钱添份子' },
     { id: 'p74', g: 'park', k: 'pgift', goal: 10, cu: 25, n: '拢人心',   d: '添过 10 回份子' },
     { id: 'p75', g: 'park', k: 'pwalk', goal: 1,  cu: 15, n: '散了',     d: '有个铁了心的人走了' },
-    { id: 'p76', g: 'park', k: 'prehire', goal: 1, cu: 25, n: '请回来',   d: '花两倍身价把走了的人请回来' },
+    { id: 'p76', g: 'park', k: 'prehire', goal: 1, cu: 25, n: '请回来',   d: '花两成身价把走了的人请回来' },
     { id: 'p77', g: 'park', k: 'pfire', goal: 1,  cu: 12, n: '淤了',     d: '把人踢出园子' },
     { id: 'p78', g: 'park', k: 'pchase', goal: 1, cu: 10, n: '赶场',     d: '同一夜让一个人赶了两个场子' },
 
