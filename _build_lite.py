@@ -30,6 +30,9 @@ assert OLD_KEY in lin and OLD_DOM in lin
 lin=lin.replace(OLD_KEY,NEW_KEY).replace(OLD_DOM,NEW_DOM)
 open(os.path.join(D,'lineage.html'),'w',encoding='utf-8',newline='\n').write(lin)
 
+os.makedirs(os.path.join(D,'font'),exist_ok=True)
+shutil.copy(os.path.join(S,'font','mashanzheng.woff2'), os.path.join(D,'font','mashanzheng.woff2'))
+
 for f in ['wbc-sdk.js','photos.js','lin_sync.js','ov_baked.js','baked_cards.js','data.js','apply-fields.js','review.js','rw_ali.png','rw_wx.png']:
     shutil.copy(os.path.join(S,f), os.path.join(D,f))
 
