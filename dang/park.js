@@ -246,6 +246,15 @@
     if (!L.length) return '';
     return L[(Math.random() * L.length) | 0];
   }
+  /* v42：他心里那个结——想走/憋屈时，气泡第一句说清是为什么（谁使泥了、押空了、回场了……） */
+  function moodWhy(n) {
+    var k = moodOf(n);
+    if (k !== 'zou' && k !== 'bie') return '';
+    var w = S.why && S.why[n];
+    if (!w || !w.say) return '';
+    if (absDay() - (w.d || 0) > 4) return '';
+    return w.say;
+  }
   /* 人市入手一个人 = 发一张他的演员卡（进图鉴，也进班子） */
   var _cardNameMap = null;
   function actorCardId(n) {
@@ -526,7 +535,7 @@
       mix: [32, 6, 2], quota: 0, guide: 0, broke: 0, market: null,
       streak: 0, bestStreak: 0, poach: 0, news: 0,
       out: {}, sus: {}, ride: 0, kept: 0,
-      fired: {}, gone: {}, leave: {},
+      fired: {}, gone: {}, leave: {}, why: {},
       st: {},
       history: []
     };
@@ -547,6 +556,7 @@
     if (!S.fired) S.fired = {};
     if (!S.gone) S.gone = {};
     if (!S.leave) S.leave = {};
+    if (!S.why || typeof S.why !== 'object') S.why = {};
     if (!S.st) S.st = {};
     if (typeof S.ride !== 'number') S.ride = 0;
     if (typeof S.kept !== 'number') S.kept = 0;
@@ -919,17 +929,27 @@
 
   /* ---------- 人心：添份子、铁了心、走人、请回、淤了 ----------
      人情只有一条线：ren -2..2。掉到 -2 就是铁了心——不上台了；
-     当夜过后还没收心，人就走了；走了要请回来，得掏两倍身价。
+     连着三夜还没回心转意，人才走（v42）；走了要请回来，得掏两倍身价。
      铁了心以前，台上演得好、押中、照实派出去都能拢人心；
      到了铁了心这一步，那些都不作数，只有掏钱「添份子」管用，而且最贵。
      淤了是另一条路：踢出园子，永不再用；他会落到街上，别家收他便宜些。 */
-  function addRen(n, d, force) {
+  function addRen(n, d, force, why) {
     if (!n || !d || !S || !S.cast[n]) return;
     var before = S.cast[n].ren;
     /* 铁了心之后，台上的赏、押底押中、照实外派都不作数——只有添份子（force）能往上抬 */
     if (before <= -2 && d > 0 && !force) return;
+    /* v42：一次打击最多掉一档；再差的场子也不会让人心一夜跌两级 */
+    if (d < 0) d = Math.max(d, -1);
     var after = clamp(before + d, -2, 2);
     S.cast[n].ren = after;
+    if (d < 0) {
+      /* 记下他寒心的缘由：点表情时气泡第一句就说这个 */
+      if (!S.why) S.why = {};
+      var oldWhy = S.why[n] && S.why[n].say;
+      S.why[n] = { d: absDay(), say: why || (before <= -2 && oldWhy) || '心里不痛快。' };
+    } else if (after > before) {
+      if (S.why && S.why[n]) delete S.why[n];
+    }
     if (after > -2) {
       if (S.leave && S.leave[n]) delete S.leave[n];
     } else if (before > -2) {
@@ -995,12 +1015,14 @@
     bust();
   }
   function absDay() { return ((S.season || 1) - 1) * 30 + (S.day || 1); }
-  /* 翻夜之后盘一遍：铁了心还过了一整夜没收心的，收拾东西走人 */
+  /* 翻夜之后盘一遍：铁了心连着三夜都没回心转意的，才收拾东西走人。
+     v42：原来只隔一夜，夜里说句气话第二天人就没了；现在给足三夜回转的工夫。 */
+  var LEAVE_GRACE = 3;
   function walkCheck(r) {
     var walked = [];
     Object.keys(S.leave || {}).forEach(function (n) {
       if (isGone(n) || isFired(n) || renOf(n) > -2) { delete S.leave[n]; return; }
-      if (S.leave[n] + 1 < absDay()) {
+      if (S.leave[n] + LEAVE_GRACE < absDay()) {
         goGone(n);
         walked.push(n);
         stat('walk');
@@ -1291,11 +1313,13 @@
     if (!btn || !n) return;
     var old = el('p2Bubble');
     if (old && old.parentNode) old.parentNode.removeChild(old);
-    var k = moodOf(n), md = MDEF(k), line = moodSay(n);
-    if (!line) return;
+    var k = moodOf(n), md = MDEF(k), line = moodSay(n), why = moodWhy(n);
+    if (!line && !why) return;
     var b = document.createElement('div');
     b.id = 'p2Bubble'; b.className = 'p2-bubble';
-    b.innerHTML = '<b>' + esc(n) + '<i>' + esc(md.name) + '</i></b><p>' + esc(line) + '</p>';
+    b.innerHTML = '<b>' + esc(n) + '<i>' + esc(md.name) + '</i></b>'
+      + (why ? '<p class="p2-why">' + esc(why) + '</p>' : '')
+      + (line ? '<p>' + esc(line) + '</p>' : '');
     document.body.appendChild(b);
     var r = btn.getBoundingClientRect(), br = b.getBoundingClientRect();
     var vw = window.innerWidth || 390, vh = window.innerHeight || 800;
@@ -1704,8 +1728,14 @@
       bag.side += e.side || 0;
       bag.sign += e.sign || 0;
       bag.rep += e.rep || 0;
-      if (e.ren && nm) bag.ren[nm] = (bag.ren[nm] || 0) + e.ren;
-      if (e.renAll) stageMembers().forEach(function (x) { bag.ren[x] = (bag.ren[x] || 0) + e.renAll; });
+      if (e.ren && nm) {
+        bag.ren[nm] = (bag.ren[nm] || 0) + e.ren;
+        if (e.ren < 0) bag.renWhy[nm] = '今儿赶上「' + e.t + '」，心里头堵得慌。';
+      }
+      if (e.renAll) stageMembers().forEach(function (x) {
+        bag.ren[x] = (bag.ren[x] || 0) + e.renAll;
+        if (e.renAll < 0) bag.renWhy[x] = '园子今儿赶上「' + e.t + '」，闹得大伙儿都不痛快。';
+      });
       if (e.stick) bag.stick = Math.max(bag.stick || 0, e.stick);
       if (e.unstick) bag.unstick = 1;
       if (e.emo && nm) bag.emo[nm] = e.emo;
@@ -1726,7 +1756,10 @@
       } else {
         var rf = Math.round(pre.gross * WEIGHT[low] * 0.5);
         bag.side -= rf; bag.sign -= 8; bag.rep -= 2;
-        slMembers(S.lineup[low]).forEach(function (n) { bag.ren[n] = (bag.ren[n] || 0) - 1; });
+        slMembers(S.lineup[low]).forEach(function (n) {
+          bag.ren[n] = (bag.ren[n] || 0) - 1;
+          bag.renWhy[n] = '使泥了，台下喊“下去吧”、还有人闹着退票，我这张脸没地儿搁。';
+        });
         evAdd(evs, false, '观众闹事', POSNAME[low] + '使泥了，台下喊“下去吧”，有人闹着要退票，退了 '
           + num(rf) + ' 洋，招牌也折了。');
       }
@@ -1752,7 +1785,7 @@
     }
 
     var acts = [], i, g3 = 0, g3i = [];
-    var bag = { side: 0, sign: 0, rep: 0, ren: {}, stick: 0, emo: {}, unstick: 0 }, evs = [];
+    var bag = { side: 0, sign: 0, rep: 0, ren: {}, renWhy: {}, stick: 0, emo: {}, unstick: 0 }, evs = [];
     for (i = 0; i < 5; i++) {
       var r = act(S.lineup[i]);
       /* 开场上一对：圆粘子不如单口，打九折 */
@@ -1833,7 +1866,7 @@
       signGain: Math.max(0, signGain + bag.sign), occ_u: pre.u,
       mis: mis, misFee: misFee, misBack: misBack, chased: cs.ok,
       chaseN: Object.keys(cs.risk).length + cs.ok.length,
-      events: evs, sideAdj: bag.side, repDelta: bag.rep, evRen: bag.ren,
+      events: evs, sideAdj: bag.side, repDelta: bag.rep, evRen: bag.ren, evWhy: bag.renWhy || {},
       stick: (isStick() && !bag.unstick), stickDays: bag.stick || 0, evEmo: bag.emo || {},
       unstick: !!bag.unstick
     };
@@ -1873,6 +1906,11 @@
     if (S.streak > (S.st.streakMax || 0)) S.st.streakMax = S.streak;
   }
 
+  function stageWhy(x) {
+    if (!x) return '心里不痛快。';
+    if (x.t <= 1) return '我那包袱使泥了，' + POSNAME[x.i] + '台下半天没乐——这脸往哪搁？';
+    return '活儿温了，' + POSNAME[x.i] + '没使响，白站台上半天，心里堵得慌。';
+  }
   function applyResult(r) {
     var wasBroke = !!S.broke;
     S.cash += r.net;
@@ -1882,23 +1920,38 @@
     if (r.back) {
       S.sign = Math.max(0, S.sign - Math.max(4, S.sign * 0.08));
       S.rep = clamp(repOf() - 1, REP_MIN, REP_MAX);
-      Object.keys(onStage).forEach(function (n) { addRen(n, -1); });
+      Object.keys(onStage).forEach(function (n) { addRen(n, -1, 0, '一夜没开锣，白熬一宿，谁心里能痛快？'); });
     } else {
       S.sign = Math.max(0, S.sign + r.signGain);
       S.rep = clamp(repOf() + (r.repDelta || 0), REP_MIN, REP_MAX);
-      if (r.evRen) Object.keys(r.evRen).forEach(function (n) { addRen(n, r.evRen[n]); });
+      if (r.evRen) Object.keys(r.evRen).forEach(function (n) { addRen(n, r.evRen[n], 0, r.evWhy && r.evWhy[n]); });
       if (r.evEmo) Object.keys(r.evEmo).forEach(function (n) {
         if (!S.cast[n]) S.cast[n] = { ren: 0, fa: 0 };
         S.emo[n] = { k: r.evEmo[n], until: absDay() + 2 };
       });
       if (r.unstick) S.stickUntil = 0;
       else if (r.stickDays) S.stickUntil = Math.max(S.stickUntil || 0, absDay() + r.stickDays);
-      var t = r.acts[4].t;
-      /* 人心梯度：泥了/闭住了 −2，很温馨 −1，小呲牙 0，大咔嚓/山崩地 +1，兜四角/挑房盖 +2。
-         原来大咔嚓是 0，演得漂亮人心一动不动，看着像判负。 */
-      var dRen = t <= 1 ? -2 : t === 2 ? -1 : t === 3 ? 0 : t <= 5 ? 1 : 2;
-      if (dRen) Object.keys(onStage).forEach(function (n) { addRen(n, dRen); });
-      if (t >= 6) {
+      /* v42：人心按各自那一场算——谁那场使泥谁掉心，谁那场使响了谁长心，不再拿攒底一场连坐全台。
+         梯度：泥了/闭住了/很温馨 −1，小呲牙 0，大咔嚓/山崩地 +1，兜四角/挑房盖 +2；
+         一个人一夜上几场取平均（单次最多掉一档，addRen 里又兜了一道）。 */
+      var stageRen = {};
+      for (var si = 0; si < 5; si++) {
+        var sli = S.lineup[si], tai = r.acts[si] ? r.acts[si].t : 3;
+        if (!sli) continue;
+        var di = tai <= 2 ? -1 : tai === 3 ? 0 : tai <= 5 ? 1 : 2;
+        slMembers(sli).forEach(function (n) {
+          if (!stageRen[n]) stageRen[n] = [];
+          stageRen[n].push({ d: di, t: tai, i: si });
+        });
+      }
+      Object.keys(stageRen).forEach(function (n) {
+        var arr = stageRen[n], sum = 0, worst = null;
+        arr.forEach(function (x) { sum += x.d; if (x.d < 0 && (!worst || x.d < worst.d || (x.d === worst.d && x.t < worst.t))) worst = x; });
+        var dv2 = clamp(Math.round(sum / arr.length), -1, 2);
+        if (dv2 < 0) addRen(n, dv2, 0, stageWhy(worst));
+        else if (dv2 > 0) addRen(n, dv2);
+      });
+      if (r.acts[4].t >= 6) {
         var s5 = S.lineup[4];
         [s5.a, s5.b].forEach(function (n) { if (n) addRen(n, 1); });
       }
@@ -1977,7 +2030,7 @@
     if (r.bet) {
       var dv = r.bet.win ? 1 : -1;
       var sb = S.lineup[4];
-      if (sb) [sb.a, sb.b, sb.c].forEach(function (n) { if (n) addRen(n, dv); });
+      if (sb) [sb.a, sb.b, sb.c].forEach(function (n) { if (n) addRen(n, dv, 0, dv < 0 ? '押底押空了，您信不过我，我心里能不凉吗？' : ''); });
       if (!S.bets) S.bets = { n: 0, w: 0, net: 0 };
       S.bets.n++;
       if (r.bet.win) S.bets.w++;
@@ -2021,7 +2074,7 @@
       S.day++;
       if (S.day > 30) { S.day = 1; S.season++; }
     }
-    /* 铁了心的人过了一整夜还没收心，就走了——只在翻夜之后盘 */
+    /* 铁了心的人连着三夜还没收心，才走——只在翻夜之后盘 */
     if (allDone) walkCheck(r);
     bust();
     recordPx();   /* v38 身价折线：每夜给班子在册的人记一格 */
@@ -2315,7 +2368,7 @@
     var quitN = roster().filter(function (n) { return renOf(n) <= -2; }).length;
     if (quitN) {
       h += '<div class="p2-notice">班子里有 <b>' + quitN + '</b> 个人铁了心要走——已经不上台了；'
-        + '点开他，掏钱<b>添份子</b>还能把人拢回来，不然过了明晚就走人。</div>';
+        + '点开他，掏钱<b>添份子</b>还能把人拢回来，不然连着三夜没回心转意，人就走了。</div>';
     }
     if (!S.lineup.every(function (x) { return x; })) {
       var np = allPairs().length, ns = roster().filter(function (n) { return D[n].s && renOf(n) > -2; }).length;
@@ -2532,7 +2585,7 @@
       h += '<div class="p2-cap" style="margin-top:16px"><h4>铁 了 心 要 走</h4>'
         + '<span>已经不上台了 · 点开添份子收心，不然走人</span></div>';
       h += '<div class="p2-roster">';
-      quit.forEach(function (n) { h += manRow(n, '点开他：添份子收心，不然明晚就走'); });
+      quit.forEach(function (n) { h += manRow(n, '点开他：添份子收心，三夜不收心就走'); });
       h += '</div>';
     }
     /* 走了的、淤了的：人已经不在册上了，单列出来 */
@@ -3208,7 +3261,7 @@
     var renUp = null;
     if (caught) {
       S.sus[n] = (S.sus[n] || 0) + 1;
-      addRen(n, -1);
+      addRen(n, -1, 0, '外头给多少您报多少，我拿您当东家，您拿我当外人。');
     } else if (!tier.cut) {
       /* 照实给是拢人心的一条路——可到了铁了心那一步，这点情分已经不管用了 */
       renUp = renOf(n) > -2;
@@ -4047,7 +4100,7 @@
       });
       if (lvL.length) {
         leaveH = '<div class="p2-ban"><b>铁了心要走</b>：' + lvL.map(esc).join('、')
-          + ' 已经不上台了。过了明晚还不收心，人就走——点开他<b>添份子</b>还能拢回来，价贵。</div>';
+          + ' 已经不上台了。连着三夜还没回心转意，人才走——点开他<b>添份子</b>还能拢回来，价贵。</div>';
       }
     }
 
@@ -4562,9 +4615,10 @@
     h += pxChart(n);
     var rn0 = renOf(n), gc = giftCost(n);
     h += '<div class="p2-sec-t"><b>人 心</b><span>' + RENNAME[rn0 + 2] + '</span></div>';
+    if (moodWhy(n)) h += '<p class="p2-tip">他心里的结：' + esc(moodWhy(n)) + '</p>';
     if (rn0 <= -2) {
       h += '<div class="p2-ban bad"><b>铁了心要走</b>：已经不上台了。'
-        + '过了明晚还不收心，人就走了。这时候只有<b>添份子</b>管用，而且最贵。</div>';
+        + '连着三夜还没回心转意，人才走。这时候只有<b>添份子</b>管用，而且最贵。</div>';
     }
     h += '<button class="p2-buy" data-gift="' + esc(n) + '" style="width:100%;padding:10px"'
       + (rn0 >= 2 || S.cash < gc ? ' disabled' : '') + '>'
@@ -4755,8 +4809,11 @@
       + '还有一路<b>藏着的</b>：不写条件，触发了才现形，当场自动进账。'
       + '园子那几条读的是真账——开过几夜、赚过多少、捧过谁、砸过谁，不是另记一套。</div>'
       + '<div class="p2-rule"><b>二十一、人心与淤了</b>人心分五档：死心塌地、服你、还行、有怨气、<b>铁了心要走</b>。'
+      + '人心是<b>按各自那一场</b>算的：开场泥了只扣开场的人，攒底红了只涨攒底的人，绝不拿一场连坐全台；'
+      + '而且一回最多掉一档——再没使好，也不会一场就从「还行」摔到想走。'
       + '到了铁了心，他就<b>不上台了</b>；点开他掏钱<b>添份子</b>能把人心抬一档，这时候价最贵——'
-      + '台上演得好、押底押中、照实派出去这些，在铁了心之后都不作数。过了明晚还不收心，人就走了。'
+      + '台上演得好、押底押中、照实派出去这些，在铁了心之后都不作数。连着<b>三夜</b>还没回心转意，人才走。'
+      + '点一下他的表情，气泡头一句就写着他是为什么寒了心：自己包袱使泥了、押底押空了、场子回场了、外派吃了差价……'
       + '走了的人在「班子」页的<b>「走了的」</b>那一栏里，点开他掏<b>两倍身价</b>请回来，回来时人心是「有怨气」。'
       + '点开人最下面有<b>淤了</b>：把人踢出园子，往后永远不能再选他上台——你自己淤过的人永远不能再收。</div>'
       + '<div class="p2-rule"><b>二十二、名声</b>园子在这条街上的口碑，0 ~ 100，起手 50。'
@@ -5209,8 +5266,8 @@
     rep: repOf, repTitle: repTitle, favorCost: favorCost, favorAct: favorAct, favorPull: pullFavor,
     purge: purgeLineup,
     /* v37：情绪、插曲、酥粘、人市发卡 —— 调试/校验用 */
-    mood: function (n) { var k = moodOf(n); return { k: k, name: MDEF(k).name, emo: moodEmoji(n), line: moodSay(n) }; },
-    moodOf: moodOf,
+    mood: function (n) { var k = moodOf(n); return { k: k, name: MDEF(k).name, emo: moodEmoji(n), line: moodSay(n), why: moodWhy(n) }; },
+    moodOf: moodOf, moodWhy: moodWhy,
     events: function () { return window.PARK_EVENTS || []; },
     grantCard: grantActorCard, cardIdOf: actorCardId,
     stick: function () { return isStick(); }, stickLeft: stickLeft,
