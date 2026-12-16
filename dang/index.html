@@ -339,13 +339,18 @@ textarea{
 .pzAct.on{display:block}
 .pzTip{margin-top:8px;font:11.5px/1.7 var(--kai);color:#c8b88f;text-align:center}
 .pzRaw{display:block;width:100%;max-width:430px;margin-top:8px;padding:9px;text-align:center;
-  color:#ffe6a0;font:11.5px/1.4 var(--kai);text-decoration:underline;border:1px solid #ffffff2e;border-radius:18px}
+  color:#ffe6a0;font:11.5px/1.4 var(--kai);text-decoration:underline;border:1px solid #ffffff2e;border-radius:18px;
+  background:transparent;cursor:pointer}
+/* v43：原图放大走页内（不再 target=_blank 跳走，手机 WebView 跳出去会只弹「关闭网页」没地方退） */
+.payZoom.raw .pzSteps,.payZoom.raw .pzAct,.payZoom.raw .pzTip{display:none!important}
+.payZoom.raw .pzImg{overflow:auto;align-items:flex-start;justify-content:flex-start;padding:6px 0}
+.payZoom.raw .pzImg img{max-width:none;max-height:none;width:100%;height:auto}
 
 </style>
-<link rel="stylesheet" href="pack.css?v=42">
-<link rel="stylesheet" href="park.css?v=42">
-<link rel="stylesheet" href="skin.css?v=42">
-<link rel="stylesheet" href="motion.css?v=42">
+<link rel="stylesheet" href="pack.css?v=43">
+<link rel="stylesheet" href="park.css?v=43">
+<link rel="stylesheet" href="skin.css?v=43">
+<link rel="stylesheet" href="motion.css?v=43">
 <style>
 /* ===== 覆盖层：必须写在两张旧站样式表之后，否则同权重的规则会被旧站盖回去 ===== */
 /* 半卡缺口：一块明显被撕走的暗区（左右撕也露出来，skin.css 原本把它藏了） */
@@ -625,7 +630,7 @@ textarea{
   .opResultTitle,.opActions{animation:none !important}
 }
 </style>
-<link rel="stylesheet" href="theme.css?v=42">
+<link rel="stylesheet" href="theme.css?v=43">
 </head>
 <body>
 <header class="hd">
@@ -673,27 +678,27 @@ textarea{
   <div class="pzImg" id="pzImg"></div>
   <div class="pzSteps" id="pzSteps"></div>
   <button class="pzAct" id="pzAct">一键打开</button>
-  <a class="pzRaw" id="pzRaw" target="_blank">存不下来？点此打开原图再长按</a>
+  <button type="button" class="pzRaw" id="pzRaw">长按不了？点这里放大原图再长按</button>
   <div class="pzTip" id="pzTip"></div>
 </div>
 <div class="flash" id="flash"></div>
 <div class="guide" id="guide"><div class="guideBox" id="guideBox"></div></div>
 <div class="toast" id="toast"></div>
-<script src="cloud-config.js?v=42"></script>
-<script src="auth-callback.js?v=42"></script>
-<script src="photos.js?v=42"></script>
-<script src="cards.js?v=42"></script>
-<script src="cloud.js?v=42"></script>
-<script src="app.js?v=42"></script>
-<script src="park-data.js?v=42"></script>
-<script src="talk-data.js?v=42"></script>
-<script src="talk-more.js?v=42"></script>
-<script src="gossip-data.js?v=42"></script>
-<script src="talk.js?v=42"></script>
-<script src="park-fix.js?v=42"></script>
-<script src="park-mood.js?v=42"></script>
-<script src="park-events.js?v=42"></script>
-<script src="park.js?v=42"></script>
-<script src="motion.js?v=42"></script>
+<script src="cloud-config.js?v=43"></script>
+<script src="auth-callback.js?v=43"></script>
+<script src="photos.js?v=43"></script>
+<script src="cards.js?v=43"></script>
+<script src="cloud.js?v=43"></script>
+<script src="app.js?v=43"></script>
+<script src="park-data.js?v=43"></script>
+<script src="talk-data.js?v=43"></script>
+<script src="talk-more.js?v=43"></script>
+<script src="gossip-data.js?v=43"></script>
+<script src="talk.js?v=43"></script>
+<script src="park-fix.js?v=43"></script>
+<script src="park-mood.js?v=43"></script>
+<script src="park-events.js?v=43"></script>
+<script src="park.js?v=43"></script>
+<script src="motion.js?v=43"></script>
 </body>
 </html>

@@ -693,7 +693,7 @@
     var plan = planLineup(busyElsewhere());
     return { ok: plan.full >= 5, ps: ps, ppl: ppl, need: need, full: plan.full };
   }
-  function buyLand() {
+  function buyLand(go) {
     var price = landPrice();
     if (S.cash < price) { toast('开一块地要 ' + num(price) + ' 洋，账上不够'); return; }
     var room = landRoom();
@@ -702,9 +702,12 @@
         + '现在 ' + room.ps + ' 对、' + room.ppl + ' 人——再去集卡，或者先把别的院子歇一场');
       return;
     }
-    if (!window.confirm('开一块新地：' + num(price) + ' 洋。\n\n'
-      + '新地是空场子，摆地 40 座，沾总号两成半的招牌；水牌得自己重排。\n'
-      + '从今天起，每天每块地都要开锣，都开过才翻夜。')) return;
+    if (!go) {
+      askYes('开一块新地：' + num(price) + ' 洋。<br><br>'
+        + '新地是空场子，摆地 40 座，沾总号两成半的招牌；水牌得自己重排。<br>'
+        + '从今天起，每天每块地都要开锣，都开过才翻夜。', '开 地', function () { buyLand(1); });
+      return;
+    }
     stash();
     S.cash -= price;
     var nm = '第 ' + (S.spots.length + 1) + ' 号';
@@ -728,14 +731,17 @@
     render();
     pushStreet(null);
   }
-  function sellLand(i) {
+  function sellLand(i, go) {
     if (!S.spots || S.spots.length <= 1) { toast('只剩这一块地了，卖了就没地方开锣'); return; }
     stash();
     var sp = S.spots[i];
     var paid = sp.paid || (i === 0 ? 0 : LAND_FIRST);
     var back = Math.max(800, Math.round(paid * LAND_BACK));
-    if (!window.confirm('把「' + spotName(i) + '」卖回给系统：只给 ' + num(back) + ' 洋'
-      + (paid ? '（当初 ' + num(paid) + ' 洋买的地）' : '') + '。\n\n地一脱手就没了，上面的座位、设施、招牌一起没。')) return;
+    if (!go) {
+      askYes('把「' + esc(spotName(i)) + '」卖回给系统：只给 ' + num(back) + ' 洋'
+        + (paid ? '（当初 ' + num(paid) + ' 洋买的地）' : '') + '。<br><br>地一脱手就没了，上面的座位、设施、招牌一起没。', '卖 掉', function () { sellLand(i, 1); });
+      return;
+    }
     S.spots.splice(i, 1);
     S.cash += back;
     var target = S.cur;
@@ -3073,12 +3079,15 @@
     toast('添了份子 · ' + n + ' 人心 +1');
   }
   /* 淤了：踢出园子，永不再用；人被放到街上，别家收他便宜些 */
-  function fireMan(n) {
+  function fireMan(n, go) {
     if (!D[n]) return;
     if (isFired(n)) { toast('已经淤了'); return; }
     var lp = letgoPrice(n);
-    if (!window.confirm('把「' + n + '」淤了：踢出园子，往后永远不能再选他上台。\n\n'
-      + '淤了的人会被放到街上，别家园子收他大概 ' + num(lp) + ' 洋；可你自己永远不能再选他。')) return;
+    if (!go) {
+      askYes('把「' + esc(n) + '」淤了：踢出园子，往后永远不能再选他上台。<br><br>'
+        + '淤了的人会被放到街上，别家园子收他大概 ' + num(lp) + ' 洋；可你自己永远不能再选他。', '淤 了', function () { fireMan(n, 1); });
+      return;
+    }
     if (!S.fired) S.fired = {};
     S.fired[n] = 1;
     if (S.gone) delete S.gone[n];
@@ -3098,12 +3107,15 @@
     }
   }
   /* 请回来：铁了心走了的人，两倍身价；回来时人心「有怨气」 */
-  function rehireGone(n) {
+  function rehireGone(n, go) {
     if (!D[n] || !isGone(n)) return;
     var cost = rehireCost(n);
     if (S.cash < cost) { toast('请回来要 ' + num(cost) + ' 洋，账上不够'); return; }
-    if (!window.confirm('请「' + n + '」回来：花 ' + num(cost) + ' 洋（两倍身价）。\n\n'
-      + '他回来了，人心是「有怨气」——还得慢慢拢。')) return;
+    if (!go) {
+      askYes('请「' + esc(n) + '」回来：花 ' + num(cost) + ' 洋（两倍身价）。<br><br>'
+        + '他回来了，人心是「有怨气」——还得慢慢拢。', '请 回 来', function () { rehireGone(n, 1); });
+      return;
+    }
     S.cash -= cost;
     delete S.gone[n];
     S.bought[n] = 1;
@@ -3670,6 +3682,23 @@
       return;
     }
     after();
+  }
+
+  /* v43：确认动作不用浏览器原生 confirm——手机 WebView 偶尔只给一个「关闭网页」键、没有取消；
+     改成园子自己的弹层：两个键（算了 / 就这么办），点外面或「撤」也能退。 */
+  function askYes(msg, okText, fn) {
+    sheet('<div class="p2-sh-hd"><b>' + esc(okText || '就 这 么 办').replace(/ /g, ' ') + '</b>'
+      + '<button class="p2-sh-x" data-pclose="1">撤</button></div>'
+      + '<div class="p2-sh-bd"><div style="font-size:13px;line-height:1.95;color:#4a3b2a;margin:4px 0 14px">' + msg + '</div>'
+      + '<div style="display:flex;gap:9px">'
+      + '<button class="p2-buy" data-pclose="1" style="flex:1;margin:0;padding:11px 0">算 了</button>'
+      + '<button class="p2-go" id="p2AskOk" style="flex:1;margin:0;padding:11px 0">' + esc(okText || '就 这 么 办') + '</button>'
+      + '</div></div>');
+    var b = el('p2AskOk');
+    if (b) b.addEventListener('click', function () {
+      closeSheet();
+      setTimeout(function () { try { fn(); } catch (e) { } }, 210);
+    });
   }
 
   /* ---------- 破万：累计净利每过一万，提一次 ---------- */
@@ -4708,12 +4737,15 @@
   }
 
   /* ---------- 挂匾 / 买设施 ---------- */
-  function doPlaque() {
+  function doPlaque(go) {
     var lv = clamp(S.level | 0, 0, LEVELS.length - 1), nxt = LEVELS[lv + 1];
     if (!nxt) return;
     if (S.sign < nxt.sign || S.cash < nxt.plaque) return;
-    if (!window.confirm('挂匾「' + nxt.n + '」：花 ' + num(nxt.plaque) + ' 洋，座位 ' + S.seats
-      + ' → ' + nxt.seats + '，开门门槛涨到 ' + Math.floor(nxt.seats * 0.15) + ' 位。')) return;
+    if (!go) {
+      askYes('挂匾「' + esc(nxt.n) + '」：花 ' + num(nxt.plaque) + ' 洋，座位 ' + S.seats
+        + ' → ' + nxt.seats + '，开门门槛涨到 ' + Math.floor(nxt.seats * 0.15) + ' 位。', '挂 匾', function () { doPlaque(1); });
+      return;
+    }
     S.cash -= nxt.plaque;
     S.level = lv + 1;
     S.seats = nxt.seats;
@@ -4851,7 +4883,10 @@
   /* ---------- 重开 ---------- */
   /* ---------- 重开 ---------- */
   function reset(silent) {
-    if (!silent && !window.confirm('重开一局？园子里的招牌、洋、人心、设施全清，收藏不动。')) return;
+    if (!silent) {
+      askYes('重开一局？<br><br>园子里的招牌、洋、人心、设施全清，收藏不动。', '重 开 一 局', function () { reset(true); });
+      return;
+    }
     var st = window.__qa.state();
     st.park = newState();
     S = st.park;

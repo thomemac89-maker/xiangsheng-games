@@ -2444,7 +2444,7 @@
       + '<button class="btn ghost" id="impBtn" style="margin-top:8px">贴入恢复</button>'
       + '<div class="sub" style="margin-top:10px">我的云存档码：<b id="myCode" style="color:#ffd76a;user-select:all">' + esc(DANG_CLOUD.uid) + '</b> '
       + '<button class="btn ghost" id="codeCp" style="margin-top:4px;display:inline-block;width:auto;padding:4px 10px">复制码</button></div>'
-      + '<p style="font-size:11px">云存档含收集进度与园子，不含照片。同一台设备点「从云端取回」；换了手机或换了链接，把旧设备的<b>云存档码</b>填在上面点「用云存档码取回」。</p>');
+      + '<p style="font-size:11px">云存档含收集进度与园子，不含照片。同一台设备点「从云端取回」；换了手机或换了链接，把旧设备的<b>云存档码</b>填在上面点「用云存档码取回」——取回后这台设备就用旧档的号，榜单上不会多出另一个你。</p>');
 
     function applyCloud(d) {
       if (!d || !d.fulls) { toast('这段存档里没有收集进度'); return false; }
@@ -2484,8 +2484,10 @@
       if (!DANG_CLOUD.isOn()) { toast('云端没连上，稍后再试'); return; }
       DANG_CLOUD.loadCloudBy(code).then(function (r) {
         if (!r || !r.ok || !r.row) { toast(r && r.code === 'bad' ? '云存档码不对' : '没找到这个云存档码'); return; }
+        /* v43：认回旧档的号（uid+昵称）——以后榜单/换卡台/园子都记在同一个号上，不再多出一个同名旧号 */
+        if (DANG_CLOUD.adoptUid) DANG_CLOUD.adoptUid(r.row.uid || code, r.row.nick);
         if (!applyCloud(r.row.data || {})) return;
-        /* 接回来顺手存一份到这台设备的码下，以后本机「从云端取回」也能用 */
+        /* 接回来顺手存一份到刚认的号下，以后本机「从云端取回」也能用 */
         DANG_CLOUD.saveCloud(saveData()).then(function () { });
         toast('接上了' + (r.row.nick ? ' · ' + r.row.nick : ''));
       });
@@ -2569,7 +2571,15 @@
     var box = $('#pzImg'); box.innerHTML = ''; box.appendChild(img);
 
     var raw = $('#pzRaw');
-    raw.href = img.src; raw.style.display = '';
+    var z = $('#payZoom');
+    z.classList.remove('raw');
+    raw.style.display = '';
+    raw.textContent = '长按不了？点这里放大原图再长按';
+    raw.onclick = function (e) {
+      if (e && e.preventDefault) e.preventDefault();
+      z.classList.toggle('raw');
+      raw.textContent = z.classList.contains('raw') ? '缩 回 去' : '长按不了？点这里放大原图再长按';
+    };
 
     var steps = $('#pzSteps'), act = $('#pzAct');
     act.classList.remove('on'); act.onclick = null;
