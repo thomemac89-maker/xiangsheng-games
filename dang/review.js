@@ -1,4 +1,4 @@
-/* 搭档江湖 · 审查站
+/* 园子穴头模拟器 · 审查站
    身份用 WorkBuddy 账号登录（平台 OAuth Relay），不再有口令。
    谁能审批由云端决定：xs_dp_admin 表里登记过的 uid 才读得到队列，
    表的 RLS 只放行「本人那一行」，申请表 xs_dp_apply 的读写策略是 xs_dp_is_admin()。 */

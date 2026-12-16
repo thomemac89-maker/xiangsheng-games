@@ -1,4 +1,4 @@
-/* 搭档江湖 · 云端中间层
+/* 园子穴头模拟器 · 云端中间层
    台口占用、换卡台、整卡入库都走云端；云端不可用时自动降级为离线交换码。
    —— 这是唯一需要联网的部分，其他一切（抽哪一面、图鉴、杵）都在本机。
 */
@@ -461,6 +461,22 @@ var DANG_CLOUD = (function () {
       .catch(function () { return { ok: false, code: 'off' }; });
   }
 
+  /* 街坊互动：捧场 / 砸场子。回执由对方到园子时领走 */
+  function parkFavor(target, kind) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_park_favor_put_v1', {
+      p_uid: uid, p_nick: nick, p_target: String(target || ''),
+      p_kind: kind === 'smash' ? 'smash' : 'cheer'
+    }).then(function (d) { return d || { ok: false }; })
+      .catch(function () { return { ok: false, code: 'off' }; });
+  }
+  function parkFavorPull() {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_park_favor_pull_v1', { p_uid: uid })
+      .then(function (d) { return d || { ok: false }; })
+      .catch(function () { return { ok: false, code: 'off' }; });
+  }
+
   return {
     conf: CONF,
     get uid() { return uid; },
@@ -482,6 +498,7 @@ var DANG_CLOUD = (function () {
     parkLandDrop: parkLandDrop,
     parkLandBuy: parkLandBuy, parkLandClaim: parkLandClaim,
     parkLetgo: parkLetgo, parkLetgoList: parkLetgoList, parkLetgoTake: parkLetgoTake,
+    parkFavor: parkFavor, parkFavorPull: parkFavorPull,
     block: block, blocks: blocks,
     reviewList: reviewList, review: review
   };

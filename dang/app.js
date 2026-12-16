@@ -1,4 +1,4 @@
-/* 搭档江湖 · 玩法（v13）
+/* 园子穴头模拟器 · 玩法（v36）
    一包 25 张，1 杵。每一对搭档只能开到自己的一半，另一半必须找人换，两面都到手才算整卡。
    开包结果回到旧站的样子：先看这一包的评级，点哪张看哪张。
    全服唯一一张「马三立·张庆森」，藏在任意一个包里，只在档上传过云存档的人里抽。
@@ -12,7 +12,7 @@
 */
 (function () {
   'use strict';
-  window.__APP_VER = '35';
+  window.__APP_VER = '36';
   var $ = function (s) { return document.querySelector(s); };
   var main = $('#main');
   var LS = 'DANG_HJ_V3';
@@ -123,10 +123,10 @@
     { id: 'p35', g: 'park', k: 'pfam6', goal: 1, cu: 30, n: '捧出一个角儿', d: '把一个人捧到六级名气' },
     { id: 'p36', g: 'park', k: 'pfam6', goal: 2, cu: 35, n: '两个台柱子',   d: '两个人都到六级名气' },
     { id: 'p37', g: 'park', k: 'pfam6', goal: 3, cu: 45, n: '三个台柱子',   d: '三个人都到六级名气' },
-    { id: 'p38', g: 'park', k: 'ppoach', goal: 1, cu: 15, n: '撬来一个', d: '从别家撬来一个人' },
-    { id: 'p39', g: 'park', k: 'ppoach', goal: 3, cu: 25, n: '撬手',     d: '累计撬来 3 个人' },
-    { id: 'p40', g: 'park', k: 'ppoach', goal: 5, cu: 35, n: '撬五个',   d: '累计撬来 5 个人' },
-    { id: 'p41', g: 'park', k: 'ppoachfame', goal: 1, cu: 30, n: '撬来个有名的', d: '撬来一个名气三级以上的人' },
+    { id: 'p38', g: 'park', k: 'pcheer', goal: 1, cu: 8,  n: '捧个场',   d: '去别家园子捧一回场' },
+    { id: 'p39', g: 'park', k: 'psmash', goal: 1, cu: 10, n: '砸场子',   d: '头一回砸人场子' },
+    { id: 'p40', g: 'park', k: 'psmash', goal: 5, cu: 22, n: '惯砸',     d: '累计砸成 5 回' },
+    { id: 'p41', g: 'park', k: 'pevt', goal: 10, cu: 18, n: '奇遇连连', d: '累计撞上 10 桩插曲' },
     { id: 'p42', g: 'park', k: 'pride', goal: 1,  cu: 8,  n: '骑一道',   d: '头一回把人派到外头' },
     { id: 'p43', g: 'park', k: 'pride', goal: 10, cu: 18, n: '骑十道',   d: '累计派出去 10 次' },
     { id: 'p44', g: 'park', k: 'priderclean', goal: 5, cu: 20, n: '五道不翻车', d: '捂杵没被听出来 5 回' },
@@ -170,7 +170,7 @@
     { id: 'x02', g: 'link', k: 'lpair',  goal: 1, cu: 20, n: '台上有对，园里有客', d: '合璧 5 对，园子开满 10 夜' },
     { id: 'x03', g: 'link', k: 'lland',  goal: 1, cu: 25, n: '藏卡也置地', d: '收满 50 张卡，手上 3 块地' },
     { id: 'x04', g: 'link', k: 'lur',    goal: 1, cu: 30, n: '捧的是泰斗', d: '集齐 3 张 UR，并捧出一个六级名气' },
-    { id: 'x05', g: 'link', k: 'lpoachmed', goal: 1, cu: 20, n: '又捧又撬', d: '捧过人，也撬过人' },
+    { id: 'x05', g: 'link', k: 'lcheer', goal: 1, cu: 20, n: '又捧又砸', d: '既捧过场，也砸过场子' },
     { id: 'x06', g: 'link', k: 'lbetyue', goal: 1, cu: 25, n: '赌运压过越了', d: '押底三连中，且越了还赚钱', hid: 1 },
     { id: 'x07', g: 'link', k: 'ltrade', goal: 1, cu: 25, n: '买卖都做过', d: '换卡台成交 5 单，地市也卖过地' },
     { id: 'x08', g: 'link', k: 'lg3top', goal: 1, cu: 35, n: '两段群口还满堂', d: '一晚两段群口，五场还全兜四角', hid: 1 },
@@ -530,7 +530,7 @@
       + '<rect width="236" height="336" fill="url(#g)"/>'
       + '<rect x="12" y="12" width="212" height="312" fill="none" stroke="#d9b97a" stroke-opacity=".45"/>'
       + '<rect x="19" y="19" width="198" height="298" fill="none" stroke="#d9b97a" stroke-opacity=".22"/>'
-      + '<text x="118" y="176" text-anchor="middle" font-family="KaiTi,serif" font-size="34" fill="#d9b97a" fill-opacity=".85" letter-spacing="8">搭档江湖</text>'
+      + '<text x="118" y="176" text-anchor="middle" font-family="KaiTi,serif" font-size="34" fill="#d9b97a" fill-opacity=".85" letter-spacing="6">园子穴头</text>'
       + '</svg>');
 
   function bigCard(c, side) {
@@ -547,7 +547,7 @@
       + '<div class="card-face tex-gloss' + (half ? ' torn' : '') + '">' + front + '</div>'
       + '<div class="card-back">'
       + '<img src="' + CBACK + '" alt="">'
-      + '<div class="bkTag">搭档江湖 · 点卡翻转</div></div>'
+      + '<div class="bkTag">园子穴头模拟器 · 点卡翻转</div></div>'
       + extra
       + '</div>';
   }
@@ -1824,8 +1824,9 @@
       case 'plevel': return ps.level || 0;
       case 'pmed': return ps.med || 0;
       case 'pfam6': return ps.fam6 || 0;
-      case 'ppoach': return ps.poach || 0;
-      case 'ppoachfame': return ps.poachFame || 0;
+      case 'pcheer': return ps.cheer || 0;
+      case 'psmash': return ps.smash || 0;
+      case 'pevt': return ps.evt || 0;
       case 'pride': return ps.ride || 0;
       case 'priderclean': return ps.rideClean || 0;
       case 'pkept': return ps.kept || 0;
@@ -1869,7 +1870,7 @@
       case 'lpair': return (pairFullN() >= 5 && (ps.win || 0) >= 10) ? 1 : 0;
       case 'lland': return (gotCount() >= 50 && (ps.lands || 1) >= 3) ? 1 : 0;
       case 'lur': return (urCount() >= 3 && (ps.fam6 || 0) >= 1) ? 1 : 0;
-      case 'lpoachmed': return ((ps.med || 0) >= 1 && (ps.poach || 0) >= 1) ? 1 : 0;
+      case 'lcheer': return ((ps.cheer || 0) >= 1 && (ps.smash || 0) >= 1) ? 1 : 0;
       case 'lbetyue': return ((ps.betBest || 0) >= 3 && (ps.yueWin || 0) >= 1) ? 1 : 0;
       case 'ltrade': return ((st.sw || 0) >= 5 && (ps.landDeal || 0) >= 1) ? 1 : 0;
       case 'lg3top': return ((ps.g3x2 || 0) >= 1 && (ps.allTop || 0) >= 1) ? 1 : 0;
@@ -1965,7 +1966,7 @@
       rows.forEach(function (a) { h += achRowHtml(a); });
     });
     h += '<p class="achTip">成就是一次性的，领过就没了。园子那几条读的是园子里的真账'
-      + '（开过几夜、赚过多少、捧过谁、撬过谁），不是另记一套。'
+      + '（开过几夜、赚过多少、捧过谁、砸过谁），不是另记一套。'
       + '<b>藏着的</b>不写条件——触发了才告诉你是什么，也会自动进账。</p>';
     box.innerHTML = h;
     box.querySelectorAll('[data-claim]').forEach(function (b) {
@@ -2106,10 +2107,14 @@
       + '过了审查就会进卡池，大家都能开到。</p>'
       + '<p><b>九、可以拉黑。</b>换卡台上每单右边有「拉黑」。拉黑之后，你不再看到他的单，'
       + '他也看不到你挂的，两个方向都不再配对；在「更多 → 黑名单」里随时能放回来。</p>'
-      + '<p><b>十、园子是一层新的玩法。</b>页签「园子」里，你是穴头：班子排五场、'
-      + '座位分池子 / 雅座 / 单间、想赌再押一把攒底。台上的一对必须是真搭过的一对，'
-      + '手上有卡才有兵。招牌攒够了花匾银挂匾升字号，门脸、茶房、后台、科班四项设施各三级。'
-      + '来的观众不满座位的一成半就回场，那一晚白过。洋只在园子里花，兑不成杵。</p>'
+      + '<p><b>十、园子是一层新的玩法。</b>页签「园子」里，你是穴头：班子只认抽到的卡——'
+      + '抽到演员卡他自动进班子，抽到搭档卡（整卡或合璧）两个人都进班子；'
+      + '没抽到的演员、没凑齐的搭档，上不了台，开局不送人，人市也歇了。'
+      + '班子排五场、座位分池子 / 雅座 / 单间、想赌再押一把攒底；台上的一对必须是真搭过的一对。'
+      + '招牌攒够了花匾银挂匾升字号，门脸、茶房、后台、科班四项设施各三级。'
+      + '来的观众不满座位的一成半就回场，那一晚白过。洋只在园子里花，兑不成杵。'
+      + '园子里还有名声（0~100）、每夜的随机插曲、街坊之间的捧场和砸场子——'
+      + '细则进园子点右上角的「?」。</p>'
       + '<p><b>杵从哪来。</b>开局 ' + CU_START + ' 杵；每日签到 +' + CU_SIGN
       + '；今日任务三项共 +' + (TASK_CU.open + TASK_CU.offer + TASK_CU.swap)
       + '；合璧一对 +' + CU_FULL + '；图鉴每满 ' + MILE_STEP + ' 张 +' + CU_MILE
@@ -2445,8 +2450,9 @@
   }
 
   function showAbout() {
-    sheet('<h3>关于</h3><p>《搭档江湖》是《相声人物志》的变体玩法：所有卡都是普通卡，'
-      + '只有搭档需要两面合璧。</p>'
+    sheet('<h3>关于</h3><p>《园子穴头模拟器》是《相声人物志》的变体玩法：所有卡都是普通卡，'
+      + '只有搭档需要两面合璧。抽卡凑搭档、开园子当穴头——班子只认抽到的卡，'
+      + '台上的一对得是真搭过的一对。</p>'
       + '<p style="font-size:11px;color:#8fa0ae">' + WM + '</p>'
       + '<button class="btn ghost" onclick="__close()">关上</button>');
   }
@@ -2572,24 +2578,34 @@
   setTimeout(payMaybe, 3 * 60 * 1000);
 
   /* ---------- 公告 ---------- */
-  var ANN_KEY = 'ann-v33';
+  var ANN_KEY = 'ann-v36';
   function showAnn(manual) {
     var m = $('#mask');
     m.innerHTML = '<div class="dlg ann">'
       + '<button class="x" onclick="__close()">×</button>'
-      + '<h3>人 心 与 赶 场</h3>'
-      + '<div class="sub">2026-12-15 · v33</div>'
+      + '<h3>园 子 穴 头 模 拟 器</h3>'
+      + '<div class="sub">2026-12-16 · v36</div>'
       + '<div class="annBody">'
-      + '<p><b>一、铁了心真不上台了。</b>人心掉到最后一档「铁了心要走」，他就再也不登台。'
-      + '点开他，掏钱<b>添份子</b>能把人心抬一档——到了这一步价最贵，台上演得好、押底押中、'
-      + '照实派出去都不作数。过了明晚还不收心，人就走了；请回来得去<b>人市</b>掏<b>两倍身价</b>，'
-      + '回来时人心带怨气。</p>'
-      + '<p><b>二、淤了。</b>点开人最下面多了一个<b>淤了</b>：把人踢出园子，往后永远不能再选他上台。'
-      + '被淤的人会落到街上，别家园子在人市里收他价便宜些；你自己淤过的人，永远不能再收。</p>'
-      + '<p><b>三、赶场。</b>开了几块地，同一个人一夜里能两边赶场，一个场子演完赶到另一个场子，'
-      + '自己排排看。</p>'
-      + '<p style="color:#8a7a5e"><b>说明：</b>成就里多了几条人心、淤了、赶场的账，'
-      + '还是读园子里那份真账，不另记一套。</p>'
+      + '<p><b>一、改名了。</b>整站换成《园子穴头模拟器》：抽卡、合搭档照旧，园子成了正经营生。'
+      + '卡包、半边、换卡台、榜单都还在原来的页签里。</p>'
+      + '<p><b>二、班子只认抽到的卡。</b>没抽到的演员上不了台，没凑齐的搭档也凑不成一对；'
+      + '开局不再送人，<b>人市歇了</b>——花洋买不来、撬不来、也收不来人。'
+      + '抽到演员卡他自动进班子；抽到搭档卡（整卡或合璧），两个人都进班子。'
+      + '旧档里靠买断进来的人不再算数，抽到的卡一张不少。</p>'
+      + '<p><b>三、演员资料并进老抽卡库。</b>园子里每个人的年代、稀有度、简介都按老库补齐，'
+      + '又补了一批有名有姓的搭档关系（尚九熙·何九华、孔云龙·李云杰、刘伟·冯巩、王平·郑健、'
+      + '徐德亮·王文林、朱云峰·曹鹤阳、张康·贾旭明、靳鹤岚·朱鹤松等）。'
+      + '两边的收藏还是各算各的。</p>'
+      + '<p><b>四、名声。</b>园子口碑 0 ~ 100，起手 50。名声好招客、老主顾送匾；'
+      + '名声坏，有人闹事、炸穴。戏单台口和园子页都挂着你现在的名声和称号。</p>'
+      + '<p><b>五、今夜插曲。</b>开锣不再总照水牌走：台上会出岔子，散场也有奇遇——'
+      + '报错活、掉凳儿、观众上台、文旅局抽查、演员直播、摆知随礼、塞钱派活、炸穴、送匾……'
+      + '有的动发挥，有的动钱、动招牌、动名声、动人心。结算单上「今夜插曲」一条条写着。</p>'
+      + '<p><b>六、街坊走动。</b>园子页最底下多了「街坊」：能去<b>捧场</b>，也能去<b>砸场子</b>。'
+      + '捧场花小钱结人情，双方都沾光；砸场子花钱坏对方招牌和名声，字号越大越难砸动，'
+      + '失了手钱照花还败自己的名声。对方下次进园子才领得到回执。</p>'
+      + '<p style="color:#8a7a5e"><b>说明：</b>园子里点右上角「?」有全部细则。'
+      + '随机事件和街坊的细账，自己玩着看，不在这里写死。</p>'
       + '</div>'
       + '<button class="btn" onclick="__close()">知道了</button>'
       + '</div>';
