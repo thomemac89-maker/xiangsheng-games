@@ -477,7 +477,40 @@ body:has(#tgMask.on) #detailSheet{z-index:1600}
 .art-none .seal{width:76px;height:76px;border-radius:6px;display:grid;place-items:center;font-size:44px;font-family:var(--kai);font-weight:800;color:#8a3a2a;
   background:linear-gradient(145deg,#f6e6c8,#e6d0a4);border:2px solid #cbb894;box-shadow:0 3px 8px #0003,inset 0 0 0 3px #fff5}
 .art-none .vname{font-size:22px;font-weight:400;color:#6a5a42;letter-spacing:3px;font-family:"MaShan",var(--kai)}
-.art-none .none-tip{font-size:9px;letter-spacing:2px;color:#a08e72;font-family:var(--kai)}
+.art-none .none-tip{font-size:9px;letter-spacing:2px;color:#8a6f45;font-family:var(--kai)}
+/* ===== v13.02 竖排名帖：形式对齐鼓韵抽卡（竖排毛笔姓名 + 侧栏小字/朱印），配色保持亮纸黑字 ===== */
+.card-art,.cell,.tenCell .tpic,.stagedCell .tpic{container-type:size}
+.art-none.tWrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;gap:0;overflow:hidden;
+  background:radial-gradient(circle at 50% 30%,#fff8,transparent 70%),repeating-linear-gradient(45deg,#00000005 0 6px,transparent 6px 12px)}
+.art-none.tWrap .tCard{position:relative;height:82%;display:flex;align-items:center;justify-content:center}
+.art-none.tWrap .tSheet{display:flex;flex-direction:row-reverse;align-items:stretch;justify-content:center;gap:.26em;
+  height:100%;box-sizing:border-box;padding:.28em;font-size:19cqh;max-width:88%;overflow:hidden;
+  background:radial-gradient(120% 55% at 50% 0%,#fffdf7,transparent 62%),linear-gradient(168deg,#fffaf0 0%,#f9efdb 55%,#f1e2c4 100%);
+  border:1px solid #b8935c;border-radius:.3em;
+  box-shadow:0 .28em .7em rgba(96,70,30,.22),inset 0 0 0 .1em rgba(185,147,92,.22),inset 0 1px 0 #fff,
+             inset 0 0 0 .22em rgba(255,250,238,.7),inset 0 0 0 .28em rgba(185,147,92,.14)}
+.art-none.tWrap .tSheet.n2{font-size:27cqh}
+.art-none.tWrap .tSheet.n3{font-size:17cqh}
+.art-none.tWrap .tSheet.n4{font-size:14.6cqh}
+.art-none.tWrap .tSheet.n5{font-size:12.2cqh}
+.art-none.tWrap .tSheet.n6{font-size:12.4cqh;padding:.24em}
+.art-none.tWrap .tName{flex:none;height:100%;min-height:0;writing-mode:vertical-rl;text-orientation:upright;text-align:center;
+  font-family:"MaShan",var(--kai);font-size:1em;font-weight:400;line-height:1.05;letter-spacing:.04em;color:#241a0e;
+  text-shadow:0 .03em 0 rgba(255,255,255,.6)}
+.art-none.tWrap .tSheet.n2 .tName,.art-none.tWrap .tSheet.n3 .tName,.art-none.tWrap .tSheet.n4 .tName,.art-none.tWrap .tSheet.n5 .tName{white-space:nowrap}
+.art-none.tWrap .tSide{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  height:100%;box-sizing:border-box;padding:.14em 0}
+.art-none.tWrap .tKind{writing-mode:vertical-rl;text-orientation:upright;font-family:var(--kai);font-size:.34em;line-height:1;letter-spacing:.14em;color:#8a6f45;white-space:nowrap}
+.art-none.tWrap .tSeal{font-family:var(--kai);font-weight:800;font-size:.28em;line-height:1;color:#fff7ea;padding:.24em .18em;border-radius:.1em;
+  background:linear-gradient(150deg,#c9584c,#a9362b);box-shadow:inset 0 0 0 .08em rgba(255,225,195,.4),0 .1em .25em rgba(96,40,20,.28)}
+.art-none.tWrap .none-tip{position:absolute;left:0;right:0;bottom:1.2%;text-align:center;margin:0;font-size:9px;font-size:max(7px,3.6cqw);letter-spacing:2px;color:#8a6f45;text-shadow:0 1px 0 #fff8}
+.tenCell .art-none.tWrap{padding:0}
+.tenCell .art-none.tWrap .none-tip{display:none}
+.cell .art-none.tWrap{padding:0 0 17cqh;box-sizing:border-box}
+.cell .art-none.tWrap .tCard{height:94%}
+.cell .art-none.tWrap .tSheet{box-shadow:0 .22em .45em rgba(96,70,30,.2),inset 0 0 0 .1em rgba(185,147,92,.2),inset 0 1px 0 #fff}
+.cell .art-none.tWrap .none-tip{display:none}
+
 /* v12.55 照片区与资料区统一内框：同一圈金线、同一套细纹，避免“外面金/里面素” */
 .card-art:before{content:"";position:absolute;inset:6px;z-index:3;pointer-events:none;border:1px solid #d9b97a88;border-radius:5px;
   box-shadow:inset 0 0 0 3px #3a2a1655,inset 0 0 16px #0004}
@@ -5583,6 +5616,40 @@ function cardText(c){
   /* v12.96 未拥有的神卡/秘卡/H卡：名字、照片、资料一律不公开 */
   if(c&&nameLocked(c))return {name:'？？？',seal:'？',tags:[rdisp(c.rare)+' · 未拥有'],desc:'尚未抽到，名字与资料暂不公开。',tip:'未拥有 · 抽到后揭晓'};
   const t=cardTextBase(c);if(c._tags&&c._tags.length)t.tags=c._tags;return t}
+
+/* v13.02 竖排名帖（形式对齐鼓韵抽卡：竖排毛笔姓名 + 侧栏小字/朱印；配色仍亮纸黑字） */
+const TIE_KIND_X={work:'名段',spring:'舞台',master:'师承',history:'史话',region:'地区',sx:'群口',pair:'搭档',duo:'搭档'};
+function tieKindX(c){
+  if(!c)return '';
+  if(c.type==='actor'){const k=String((c.data&&c.data[3])||'');return (k&&k.length<=6)?k:'';}
+  return TIE_KIND_X[c.type]||'';
+}
+function tieHtmlX(c,style){
+  const t=cardText(c);
+  let nm=String(t.name||'').replace(/[《》〈〉]/g,'').replace(/\s+/g,'')||'名';
+  const locked=nameLocked(c);
+  const kind=locked?'':tieKindX(c);
+  const seal=locked?'？':(t.seal||[...nm][0]||'笑');
+  /* 组合/师承名按「·」「→」断成两列竖排，避免分隔符落在列尾（鼓韵同款竖排名帖形式） */
+  let parts=null,cls='';
+  const sep=nm.search(/[·→]/);
+  if(!locked&&sep>0&&sep<nm.length-1&&[...nm].length>=5){
+    const a=nm.slice(0,sep),b=nm.slice(sep+1);
+    if([...a].length<=4&&[...b].length<=4){
+      parts=[a,b];
+      const ml=Math.max([...a].length,[...b].length);
+      cls=ml<=4&&ml>=4?'n4':'n3';
+    }
+  }
+  if(!parts){
+    const n=[...nm].length;
+    cls=n<=2?'n2':n===3?'n3':n===4?'n4':n===5?'n5':'n6';
+    parts=n>=6?[nm.slice(0,Math.ceil(n/2)),nm.slice(Math.ceil(n/2))]:[nm];
+  }
+  const nmHtml=parts.map(esc).join('<br>');
+  return '<div class="art-none tWrap"'+(style?' style="'+style+'"':'')+'><div class="tCard"><div class="tSheet '+cls+'"><div class="tName">'+nmHtml+'</div><div class="tSide">'+(kind?'<span class="tKind">'+esc(kind)+'</span>':'')+'<span class="tSeal">'+esc(seal)+'</span></div></div></div><div class="none-tip">'+esc(t.tip||'名帖代之')+'</div></div>';
+}
+
 /* v9.23 360° 自由旋转：抽卡结果 / 详情卡均可拖拽转动，轻点仍可翻面 */
 function bindCardSpin(el,base){
   if(!el||el.__spin)return;
@@ -5830,7 +5897,7 @@ function cardFaceHtml(c){
   if(c.type==='sx'&&t.sxPhotos&&t.sxPhotos.length){
     const ph=t.sxPhotos;
     art='<div class="sxStack sxScene"><img class="sxMain" src="'+ph[0]+'" alt="'+t.name+'" loading="lazy">'+
-      '</div><div class="art-none" style="display:none"><div class="seal">'+t.seal+'</div><div class="vname">'+t.name+'</div><div class="none-tip">'+t.tip+'</div></div>';
+      '</div>'+tieHtmlX(c,'display:none');
     const fresh=!!c._fresh;
     return `<div class="card-art" data-frame="${frameOf(c)}" data-rare="${c.rare}" data-card="${c.key}"${c.type==='region'?' data-region="1"':''}>${art}<div class="rareChip">${rdisp(c.rare)}</div>
       ${fresh?'<div class="newTag">New！</div>':''}</div>
@@ -5845,12 +5912,12 @@ function cardFaceHtml(c){
     const order=stackPics.slice(0,6);
     art=`<div class="artStack">${order.map((s)=>`<img src="${s}" alt="${t.name}" loading="lazy" onerror="this.style.display='none'">`).join('')}</div>
       <div class="artCnt">📷 1/${order.length}</div>
-      <div class="art-none" style="display:none"><div class="seal">${t.seal}</div><div class="vname">${t.name}</div><div class="none-tip">${t.tip}</div></div>`;
+      ${tieHtmlX(c,'display:none')}`;
   }else if(t.img){
     art=`<img src="${t.img}" alt="${t.name}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-      <div class="art-none" style="display:none"><div class="seal">${t.seal}</div><div class="vname">${t.name}</div><div class="none-tip">${t.tip}</div></div>`;
+      ${tieHtmlX(c,'display:none')}`;
   }else{
-    art=`<div class="art-none"><div class="seal">${t.seal}</div><div class="vname">${t.name}</div><div class="none-tip">${t.tip}</div></div>`;
+    art=tieHtmlX(c);
   }
   const fresh=!!c._fresh;
   const _op='style="--opos:'+objPosOf(c)+'%"';
@@ -5931,8 +5998,8 @@ function bindArtSwipe(face,c){
 function tenCardHtml(c){
   const t=cardText(c);let pic='';
   if(c.type==='sx'&&t.sxPhotos&&t.sxPhotos.length){pic=`<div class="sxStack sxScene"><img class="sxMain" src="${t.sxPhotos[0]}" alt="${t.name}" loading="lazy"></div>`}
-  else if(t.img)pic=`<img src="${t.img}" alt="${t.name}" loading="lazy" onerror="this.style.display='none'">`;
-  else pic=`<div class="art-none" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><div class="seal" style="font-size:24px;width:36px;height:36px">${t.seal}</div></div>`;
+  else if(t.img)pic=`<img src="${t.img}" alt="${t.name}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`+tieHtmlX(c,'display:none');
+  else pic=tieHtmlX(c);
   return `<div class="tpic">${pic}<div class="trare">${rdisp(c.rare)}</div>${(c.shiny||c.rare==='UR')?'<div class="tfoil"></div>':''}${c._fresh?'<div class="tnew">New！</div>':''}</div><div class="tname2">${t.name}</div>`;
 }
 
@@ -7784,9 +7851,7 @@ function gridCellNode(c){
   }else if(got){
     ci=coverImg(c)||'';
     /* v12.41 移动端：base64 大图不走 innerHTML 的 src 属性，改用 DOM 赋值 + 同步解码 */
-    const noneInner='<div class="seal" style="font-size:26px;width:40px;height:40px">'+esc((c.name||'笑')[0])+'</div>';
-    thumb='<div class="thumb"></div>'
-      +`<div class="art-none" style="${ci?'display:none':'display:flex'};position:absolute;inset:0;align-items:center;justify-content:center">`+noneInner+`</div>`;
+    thumb='<div class="thumb"></div>'+tieHtmlX(c, ci?'display:none':'');
   }else thumb=`<div class="art-none" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><div class="seal" style="font-size:26px;width:40px;height:40px">?</div></div>`;
   const cnt=got&&save.got[c.key]>1?'<div class="cnt">×'+save.got[c.key]+'</div>':'';
   const btg=bt?'<div class="brdTag t'+bt+'">'+BRD_NAMES[bt]+'</div>':'';
