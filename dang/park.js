@@ -167,7 +167,8 @@
   function isFired(n) { return !!(S && S.fired && S.fired[n]); }
   /* ---------- v38 限量传奇：马三立·张庆森（p070）全服限量 20 张，抽到整卡才搭得上台 ---------- */
   var LEGEND_ID = 'p070';
-  var LEGEND_MUL = 20;      /* 身价是常人的二十倍：撬价再按 1.5 倍 */
+  var LEGEND_MUL = 200;     /* v39：身价是常人的两百倍——攒上多年才撬得动 */
+  var LEGEND_FLOOR = 600000; /* 保底六十万起，再薄的身价也不止这个数 */
   var LEGEND_BONUS = 20;    /* 台上使出来格外响：发挥直接加一大截 */
   var LEGEND_MAX = 20;
   function legendOwned() {
@@ -178,6 +179,15 @@
     return !!((a === '马三立' && b === '张庆森') || (a === '张庆森' && b === '马三立'));
   }
   function isLegendMan(n) { return n === '马三立' || n === '张庆森'; }
+  /* v39：马三立·张庆森得等全服有人抽到整卡（云表 n>0），才刷得到人市里 */
+  function legendDrawn() {
+    var q = window.__qa;
+    if (q && q.legend) {
+      var lg = q.legend();
+      if (lg && (lg.n || 0) > 0) return true;
+    }
+    return legendOwned();
+  }
   function ownedSet() {
     var out = {}, st = window.__qa && window.__qa.state ? window.__qa.state() : null;
     /* v36：班子只认抽到的卡——演员卡进班子，搭档卡（整卡或合璧）两人都在册。
@@ -2166,7 +2176,7 @@
   }
 
   function paintHud() {
-    var lv = levelOf(S.sign), cur = LEVELS[lv], nxt = LEVELS[lv + 1];
+    var lv = clamp(S.level | 0, 0, LEVELS.length - 1), cur = LEVELS[lv], nxt = LEVELS[lv + 1];
     var pct = nxt ? clamp((S.sign - cur.sign) / (nxt.sign - cur.sign) * 100, 0, 100) : 100;
     el('p2Hud').innerHTML = ''
       + '<div class="p2-title"><b id="p2Name" title="点一下改园名">' + esc(S.name) + '</b>'
@@ -2200,7 +2210,7 @@
       if (!roster().length) return { t: '班子还空着——<b>去「卡包」抽卡</b>，或去<b>「人市」</b>入手一张他的演员卡', a: 'lineup' };
       return { t: '还差 <b>' + empty + ' 场</b>没人上，点空牌位选人', a: 'lineup' };
     }
-    var lv = levelOf(S.sign), nxt = LEVELS[lv + 1];
+    var lv = clamp(S.level | 0, 0, LEVELS.length - 1), nxt = LEVELS[lv + 1];
     if (nxt && S.sign >= nxt.sign && S.cash >= nxt.plaque)
       return { t: '招牌够了，<b>可以挂匾「' + nxt.n + '」</b>', a: 'house' };
     if (S.cash < fixedCost() * 2)
@@ -2666,8 +2676,8 @@
   function priceOf(n) {
     var s = sum((D[n] && D[n].v) || [10, 10, 10, 10, 10]);
     var p = Math.round(Math.pow(s, 1.6) * 3 * fameMul(n) / 100) * 100;
-    /* v38 限量传奇：身价是常人的二十倍，想撬走更得掏天价 */
-    if (isLegendMan(n)) p = Math.round(p * LEGEND_MUL / 1000) * 1000;
+    /* v39 限量传奇：身价是常人的两百倍，六十万保底——想撬走更得掏天价 */
+    if (isLegendMan(n)) p = Math.max(LEGEND_FLOOR, Math.round(p * LEGEND_MUL / 1000) * 1000);
     return p;
   }
   /* ---------- v38 身价折线：班子在册的人，近 14 夜每夜记一格（只存数字，省云存档） ---------- */
@@ -2771,6 +2781,7 @@
     var have = ownedSet(), ready = [], solo = [], odd = [], out = [], i;
     Object.keys(D).forEach(function (n) {
       if (have[n]) return;
+      if (isLegendMan(n) && !legendDrawn()) return;   /* v39：没人抽到整卡，传奇不上人市 */
       if (isGone(n) || isFired(n)) return;   /* 走了的、淤了的单列，不混在普通池里 */
       /* 没搭档又不是单活的人，买来上不了台，不摆上货架 */
       if (!(D[n].p || []).length && !D[n].s) return;
@@ -2806,6 +2817,7 @@
     Object.keys(D).forEach(function (n) {
       var d = D[n];
       if (have[n]) return;
+      if (isLegendMan(n) && !legendDrawn()) return;   /* v39：没人抽到整卡，传奇搜不到 */
       if (isGone(n) || isFired(n)) return;
       if (!(d.p || []).length && !d.s) return;
       if (!hitQ(q, n)) return;
@@ -2823,6 +2835,7 @@
   function marketListHTML() {
     var q = SX.market, me = meUid();
     var all = q ? marketQuery(q) : (rollMarket() || []);
+    if (!legendDrawn()) all = all.filter(function (x) { return !isLegendMan(x); });
     var list = all.slice(0, 40);
     var h = '';
     if (q) {
@@ -2917,7 +2930,8 @@
       + '只能按 <b>1.5 倍</b>撬，撬价三成记到原主账上。'
       + '<b>行尾写着「撬」的，点开是撬价</b>；没人记着的，点了就是买断。'
       + '铁了心走了的人要请回来，得掏<b>两倍身价</b>；别家园子淤出来的人，价便宜。'
-      + '<b>马三立·张庆森</b>是限量传奇：全服 20 张、身价二十倍、撬价更贵。</div>'
+      + '<b>马三立·张庆森</b>是限量传奇：全服 20 张、身价是常人的<b>两百倍</b>、撬价更贵；'
+      + '得等有人抽到整卡之后，这二位才会在人市里露面。</div>'
       + sBox('p2Q_market', SX.market, '搜人名 / 团体 / 搭过的人')
       + '<div id="p2MarketList">' + marketListHTML() + '</div>'
       + '</div>';
@@ -3232,7 +3246,7 @@
 
   /* ---------- 园子 ---------- */
   function vHouse() {
-    var lv = levelOf(S.sign), cur = LEVELS[lv], nxt = LEVELS[lv + 1];
+    var lv = clamp(S.level | 0, 0, LEVELS.length - 1), cur = LEVELS[lv], nxt = LEVELS[lv + 1];
     var h = '';
 
     h += '<div class="p2-crest">'
@@ -4166,7 +4180,7 @@
           + '票价一路顶到 +' + skPct + '%。断一晚就从头来。</div>';
       }
     }
-    h += line('招牌', '+' + r.signGain.toFixed(1) + '　共 ' + num(S.sign) + '（' + LEVELS[levelOf(S.sign)].n + '）');
+    h += line('招牌', '+' + r.signGain.toFixed(1) + '　共 ' + num(S.sign) + '（' + LEVELS[clamp(S.level | 0, 0, LEVELS.length - 1)].n + '）');
     h += line('名声', Math.round(repOf()) + ' / 100', repOf() >= 75 ? 'good' : repOf() < 25 ? 'bad' : '');
     if (r.stick) h += line('酥粘', '粘子要散 · 实收 −8% · 招牌 ×0.9', 'bad');
 
@@ -4232,7 +4246,7 @@
     }
     h += talkH;
 
-    var nxt = LEVELS[levelOf(S.sign) + 1];
+    var nxt = LEVELS[clamp(S.level | 0, 0, LEVELS.length - 1) + 1];
     if (S.broke) {
       h += '<div class="p2-ban bad"><b>关张</b>：洋欠到 ' + num(S.cash)
         + '，园子撑不住了。收藏和杵一分不动，园子从摆地重来。</div>'
@@ -4356,7 +4370,7 @@
       cash: num(S.cash), sign: num(S.sign), day: S.day, season: S.season,
       streak: S.streak || 0, seat: S.seats,
       occ: h.occ ? Math.round(h.occ) : 0,
-      lv: LEVELS[levelOf(S.sign)].n
+      lv: LEVELS[clamp(S.level | 0, 0, LEVELS.length - 1)].n
     };
   }
 
@@ -4542,7 +4556,7 @@
       h += '<div class="p2-ban' + (legendOwned() ? ' good' : '') + '"><b>限量传奇 · 全服 20 张</b>：'
         + (legendOwned()
           ? '整卡在你手上——马三立·张庆森搭得上台，使出来格外响。'
-          : '没抽到「马三立·张庆森」整卡，这二位搭不上台；身价是常人的二十倍，撬价更是天价。')
+          : '没抽到「马三立·张庆森」整卡，这二位搭不上台；身价是常人的两百倍，撬价更是天价。')
         + '</div>';
     }
     h += pxChart(n);
@@ -4641,7 +4655,7 @@
 
   /* ---------- 挂匾 / 买设施 ---------- */
   function doPlaque() {
-    var lv = levelOf(S.sign), nxt = LEVELS[lv + 1];
+    var lv = clamp(S.level | 0, 0, LEVELS.length - 1), nxt = LEVELS[lv + 1];
     if (!nxt) return;
     if (S.sign < nxt.sign || S.cash < nxt.plaque) return;
     if (!window.confirm('挂匾「' + nxt.n + '」：花 ' + num(nxt.plaque) + ' 洋，座位 ' + S.seats
@@ -4768,8 +4782,9 @@
       + '人市每天会摆几个正能搭上你手上的人、几个单活、几个缺搭档的。</div>'
       + '<div class="p2-rule"><b>二十七、限量传奇</b>马三立·张庆森是<b>全服限量 20 张</b>的传奇整卡：'
       + '每个包都有一线机会抽中，抽完二十张就再没有了。<b>没抽到整卡，这二位搭不上台</b>；'
-      + '抽到了就能使，使出来效果<b>格外响</b>。这两位的<b>身价是常人的二十倍</b>，'
-      + '想从别家撬走，得掏一笔天价，撬价也照一点五倍再乘上去。</div>'
+      + '抽到了就能使，使出来效果<b>格外响</b>。这两位的<b>身价是常人的两百倍</b>（六十万保底），'
+      + '想从别家撬走，得掏一笔天价，撬价也照一点五倍再乘上去。'
+      + '而且<b>得等全服有人抽到整卡之后</b>，这二位才会在人市里刷得出来。</div>'
       + '<div class="p2-rule"><b>二十八、身价折线</b>点开任何一位演员，五维下面挂着他的<b>身价折线</b>：'
       + '近十四夜每夜记一笔，涨了红线、跌了绿线；人市行尾也有小折线。身价随名气走，捧得越高线越陡。</div>'
       + '<div class="p2-rule" style="color:#6f6152">欠到 −2000 洋就关张，园子从摆地重来，收藏和杵一分不动。</div>'
@@ -5201,7 +5216,7 @@
     stick: function () { return isStick(); }, stickLeft: stickLeft,
     /* v38：限量传奇、身价折线 —— 调试/校验用 */
     priceOf: priceOf, px: function (n) { return pxOf(n); },
-    legendOwned: legendOwned, legendPair: isLegendPair,
+    legendOwned: legendOwned, legendPair: isLegendPair, legendDrawn: legendDrawn,
     resetPx: function () { S.px = {}; }
   };
 })();

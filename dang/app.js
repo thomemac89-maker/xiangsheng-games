@@ -11,10 +11,11 @@
    v14：新增「园子」页（拾笑园）——收藏里的人都进班子，一个人可跟搭过的任何一位重配；
         卡详情补五维（活/量/底/稳/火）与同门搭档；园子进度随云存档一起走。
    v38：限量传奇 20 张（云端小表 ≤20 行，只有抽中才调一次）；酥粘改回粘子要散；情绪并了急了、补回想走/一走了之。
+   v39：限量传奇身价提到常人两百倍（六十万保底）；马三立·张庆森要等有人抽到整卡，才刷得到人市里。
 */
 (function () {
   'use strict';
-  window.__APP_VER = '38';
+  window.__APP_VER = '39';
   var $ = function (s) { return document.querySelector(s); };
   var main = $('#main');
   var LS = 'DANG_HJ_V3';
@@ -402,15 +403,23 @@
   $('#mask').addEventListener('click', function (e) { if (e.target.id === 'mask') closeSheet(); });
 
   function copyText(t) {
-    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t);
-    return new Promise(function (res, rej) {
+    /* v39：剪贴板被拒（没给权限 / 老浏览器）时退回老办法；两样都不行才算失败，别让按钮白点 */
+    function legacy() {
       try {
         var ta = document.createElement('textarea');
         ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
         document.body.appendChild(ta); ta.select();
-        document.execCommand('copy'); document.body.removeChild(ta); res();
-      } catch (e) { rej(e); }
-    });
+        var ok = false; try { ok = document.execCommand('copy'); } catch (e) { }
+        document.body.removeChild(ta);
+        return !!ok;
+      } catch (e) { return false; }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(t).catch(function () {
+        return legacy() ? null : Promise.reject(new Error('copy fail'));
+      });
+    }
+    return new Promise(function (res, rej) { if (legacy()) res(); else rej(new Error('copy fail')); });
   }
 
   /* ---------- 卡面（旧站 .card-face 结构；一律普通卡 set-N，不出评级徽章） ---------- */
@@ -1373,7 +1382,7 @@
       + '<button class="btn" id="cpBtn">复制</button>'
       + '<button class="btn ghost" onclick="__close()">关上</button>');
     $('#cpBtn').addEventListener('click', function () {
-      copyText(code).then(function () { toast('复制好了'); });
+      copyText(code).then(function () { toast('复制好了'); }).catch(function () { toast('复制不了，长按码手抄一份'); });
     });
   }
 
@@ -2119,7 +2128,8 @@
       + '高峰与栾云平是一张，与裘英俊又是一张；马三立既配赵佩茹，也配王凤山，各自独立算。</p>'
       + '<p><b>六、全服限量二十张。</b>马三立·张庆森，全服限量 <b>20 张</b>，藏在任意一个包里；'
       + '只有<b>上传过云存档</b>的人才够格抽，抽完二十张就再没有了。抽到整卡才搭得上台，'
-      + '这两位身价是常人的二十倍，想撬走更得掏天价；台上使出来效果格外响。</p>'
+      + '这两位身价是常人的两百倍（六十万保底），想撬走更得掏天价；台上使出来效果格外响。'
+      + '得等有人抽到整卡之后，他们才会在人市里刷得出来。</p>'
       + '<p><b>七、榜。</b>榜在页签「榜单」里，三个口：<b>搭档</b>只数搭档整卡，普通卡不算，'
       + '交换码互换来的整卡进图鉴、不上榜；<b>赚洋</b>比园子攒下的累计净利；'
       + '<b>分店</b>比手上有几块地。都只列前 50 名，你自己的名次固定挂在下面。</p>'
@@ -2433,7 +2443,7 @@
       + '<p style="font-size:11px">云存档含收集进度与园子，不含照片。换设备时用它接上，也顺带够格抽限量传奇那张。</p>');
 
     $('#expBtn').addEventListener('click', function () {
-      copyText(dump).then(function () { toast('复制好了'); });
+      copyText(dump).then(function () { toast('复制好了'); }).catch(function () { toast('复制不了，长按存档手抄一份'); });
     });
     $('#upBtn').addEventListener('click', function () {
       if (!DANG_CLOUD.isOn()) { toast('云端没连上，先用复制带走'); return; }
@@ -2594,21 +2604,22 @@
   setTimeout(payMaybe, 3 * 60 * 1000);
 
   /* ---------- 公告 ---------- */
-  var ANN_KEY = 'ann-v38';
+  var ANN_KEY = 'ann-v39';
   function showAnn(manual) {
     var m = $('#mask');
     m.innerHTML = '<div class="dlg ann">'
       + '<button class="x" onclick="__close()">×</button>'
       + '<h3>园 子 穴 头 模 拟 器</h3>'
-      + '<div class="sub">2026-12-16 · v38</div>'
+      + '<div class="sub">2026-12-16 · v39</div>'
       + '<div class="annBody">'
       + '<p><b>一、「急了」就是「夯了」。</b>演员情绪里把「急了」并进了「夯了」——夯了的台词多了一倍，'
       + '两副脸也并成一张。另补回两条：铁了心还没走叫<b>「想走」</b>，收拾东西走了的叫<b>「一走了之」</b>，'
       + '班子、详情、水牌上都看得见，点开照样有台词。</p>'
       + '<p><b>二、酥粘是粘子要散。</b>行话本义摆正了：沾上<b>酥粘</b>，接下来几夜实收少 8%、招牌只涨九成；'
       + '撞上<b>圆粘子</b>把场子兜住，酥粘也就解了。原来错挂在好事上的酥粘，挪回了它该在的地方。</p>'
-      + '<p><b>三、马三立·张庆森改成全服限量 20 张。</b>抽到整卡才搭得上台——没整卡，这二位搭不上；'
-      + '抽到了台上效果格外响。两位身价是常人的二十倍，想从别家撬走，得掏一笔天价。'
+      + '<p><b>三、马三立·张庆森：全服限量 20 张，天价。</b>抽到整卡才搭得上台——没整卡，这二位搭不上；'
+      + '抽到了台上效果格外响。两位身价抬到常人的<b>两百倍</b>（六十万保底），想从别家撬走更得掏一笔天价；'
+      + '而且<b>得等有人抽到整卡之后</b>，这二位才会在人市里刷得出来。'
       + '云端只多一张极小的表（最多 20 行），不轮询、不传存档，几乎不占资源。</p>'
       + '<p><b>四、身价折线图。</b>点开任何一位演员，五维下面挂着他的身价折线：近十四夜每夜记一笔，'
       + '涨红跌绿；人市行尾也有小折线。身价随名气走，捧得越高线越陡。</p>'
