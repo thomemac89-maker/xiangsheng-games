@@ -2439,11 +2439,30 @@
       + '<button class="btn" id="upBtn">上传云存档（可抽限量传奇那张）</button>'
       + '<div class="row" style="margin-top:8px"><button class="btn ghost" id="expBtn">复制</button>'
       + '<button class="btn ghost" id="downBtn">从云端取回</button></div>'
+      + '<textarea id="codeIn" placeholder="云存档码（换手机 / 换链接时，填旧设备上的码）" style="min-height:40px;height:40px;margin-top:9px"></textarea>'
+      + '<button class="btn ghost" id="codeBtn">用云存档码取回</button>'
       + '<button class="btn ghost" id="impBtn" style="margin-top:8px">贴入恢复</button>'
-      + '<p style="font-size:11px">云存档含收集进度与园子，不含照片。换设备时用它接上，也顺带够格抽限量传奇那张。</p>');
+      + '<div class="sub" style="margin-top:10px">我的云存档码：<b id="myCode" style="color:#ffd76a;user-select:all">' + esc(DANG_CLOUD.uid) + '</b> '
+      + '<button class="btn ghost" id="codeCp" style="margin-top:4px;display:inline-block;width:auto;padding:4px 10px">复制码</button></div>'
+      + '<p style="font-size:11px">云存档含收集进度与园子，不含照片。同一台设备点「从云端取回」；换了手机或换了链接，把旧设备的<b>云存档码</b>填在上面点「用云存档码取回」。</p>');
 
+    function applyCloud(d) {
+      if (!d || !d.fulls) { toast('这段存档里没有收集进度'); return false; }
+      S.fulls = d.fulls;
+      if (d.halfs) S.halfs = d.halfs;
+      if (typeof d.ms === 'number') S.ms = d.ms;
+      if (typeof d.cu === 'number') S.cu = d.cu;
+      if (d.pk) S.pk = d.pk;
+      if (d.dt) S.dt = d.dt;
+      if (d.park) S.park = d.park;
+      S.sv = 1; save(); closeSheet(); render(); syncCloud();
+      return true;
+    }
     $('#expBtn').addEventListener('click', function () {
       copyText(dump).then(function () { toast('复制好了'); }).catch(function () { toast('复制不了，长按存档手抄一份'); });
+    });
+    $('#codeCp').addEventListener('click', function () {
+      copyText(DANG_CLOUD.uid).then(function () { toast('云存档码复制好了'); }).catch(function () { toast('复制不了，长按上面的码手抄一份'); });
     });
     $('#upBtn').addEventListener('click', function () {
       if (!DANG_CLOUD.isOn()) { toast('云端没连上，先用复制带走'); return; }
@@ -2456,13 +2475,19 @@
       if (!DANG_CLOUD.isOn()) { toast('云端没连上'); return; }
       DANG_CLOUD.loadCloud().then(function (r) {
         if (!r || !r.ok || !r.row) { toast('云端没有这个设备的存档'); return; }
-        var d = r.row.data || {};
-        if (d.fulls) S.fulls = d.fulls;
-        if (d.halfs) S.halfs = d.halfs;
-        if (typeof d.ms === 'number') S.ms = d.ms;
-        if (typeof d.cu === 'number') S.cu = d.cu;
-        if (d.park) S.park = d.park;
-        S.sv = 1; save(); closeSheet(); render(); syncCloud(); toast('从云端接上了');
+        if (applyCloud(r.row.data || {})) toast('从云端接上了');
+      });
+    });
+    $('#codeBtn').addEventListener('click', function () {
+      var code = ($('#codeIn').value || '').trim();
+      if (!code) { toast('先填云存档码'); return; }
+      if (!DANG_CLOUD.isOn()) { toast('云端没连上，稍后再试'); return; }
+      DANG_CLOUD.loadCloudBy(code).then(function (r) {
+        if (!r || !r.ok || !r.row) { toast(r && r.code === 'bad' ? '云存档码不对' : '没找到这个云存档码'); return; }
+        if (!applyCloud(r.row.data || {})) return;
+        /* 接回来顺手存一份到这台设备的码下，以后本机「从云端取回」也能用 */
+        DANG_CLOUD.saveCloud(saveData()).then(function () { });
+        toast('接上了' + (r.row.nick ? ' · ' + r.row.nick : ''));
       });
     });
     $('#impBtn').addEventListener('click', function () {

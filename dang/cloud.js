@@ -157,6 +157,21 @@ var DANG_CLOUD = (function () {
         return { ok: false, code: 'off' };
       });
   }
+  /* 换设备/换链接时用「云存档码」（=旧设备的 uid）取回；码贴错或没存档就 none */
+  function loadCloudBy(code) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    code = String(code || '').trim();
+    if (!/^[A-Za-z0-9_-]{6,40}$/.test(code)) return Promise.resolve({ ok: false, code: 'bad' });
+    return req('/xs_dp_saves?select=uid,nick,data,ts&uid=eq.' + encodeURIComponent(code) + '&limit=1')
+      .then(function (d) {
+        var row = Array.isArray(d) && d[0];
+        return row ? { ok: true, row: row } : { ok: false, code: 'none' };
+      })
+      .catch(function (e) {
+        if (e && e.status === 402) mode = 'off';
+        return { ok: false, code: 'off' };
+      });
+  }
 
   /* ---------- 限量传奇（v38）：马三立·张庆森，全服限量 20 张 ----------
      抽中才插一行；返回 {ok, taken, n, left, full?, mine?}。表最多 20 行，不存存档。 */
@@ -489,7 +504,7 @@ var DANG_CLOUD = (function () {
     rename: rename,
     draw: draw, offer: offer, cancel: cancel, mine: mine, board: board,
     take: take, rank: rank,
-    sync: sync, saveCloud: saveCloud, loadCloud: loadCloud,
+    sync: sync, saveCloud: saveCloud, loadCloud: loadCloud, loadCloudBy: loadCloudBy,
     legend: legend, legendGet: legendGet,
     apply: apply, applyMine: applyMine, pairs: pairs,
     parkPut: parkPut, parkStreet: parkStreet, parkBoard: parkBoard, parkBoard2: parkBoard2,
