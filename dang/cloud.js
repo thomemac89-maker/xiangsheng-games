@@ -135,7 +135,7 @@ var DANG_CLOUD = (function () {
       });
   }
 
-  /* ---------- 云存档：上传了才算「有存档」，才有资格抽全服唯一那张 ---------- */
+  /* ---------- 云存档：上传了才算「有存档」，才有资格抽限量传奇那张 ---------- */
   function saveCloud(data) {
     if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
     return rpc('xs_dp_save_v1', { p_uid: uid, p_nick: nick, p_data: data || {} })
@@ -158,10 +158,11 @@ var DANG_CLOUD = (function () {
       });
   }
 
-  /* ---------- 全服唯一卡 ---------- */
+  /* ---------- 限量传奇（v38）：马三立·张庆森，全服限量 20 张 ----------
+     抽中才插一行；返回 {ok, taken, n, left, full?, mine?}。表最多 20 行，不存存档。 */
   function legend() {
     if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
-    return rpc('xs_dp_legend_v1', { p_uid: uid, p_nick: nick })
+    return rpc('xs_dp_legend_v2', { p_uid: uid, p_nick: nick })
       .then(function (d) { return d || { ok: false, code: 'fail' }; })
       .catch(function (e) {
         if (e && e.status === 402) mode = 'off';
@@ -170,7 +171,7 @@ var DANG_CLOUD = (function () {
   }
   function legendGet() {
     if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
-    return rpc('xs_dp_legend_get_v1', {})
+    return rpc('xs_dp_legend_get_v2', {})
       .then(function (d) { return d || { ok: false }; })
       .catch(function () { return { ok: false }; });
   }

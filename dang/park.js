@@ -165,6 +165,19 @@
   /* 走了的、淤了的，都算不在班子里了；收藏卡本身还在册上，只是人不在。 */
   function isGone(n) { return !!(S && S.gone && S.gone[n]); }
   function isFired(n) { return !!(S && S.fired && S.fired[n]); }
+  /* ---------- v38 限量传奇：马三立·张庆森（p070）全服限量 20 张，抽到整卡才搭得上台 ---------- */
+  var LEGEND_ID = 'p070';
+  var LEGEND_MUL = 20;      /* 身价是常人的二十倍：撬价再按 1.5 倍 */
+  var LEGEND_BONUS = 20;    /* 台上使出来格外响：发挥直接加一大截 */
+  var LEGEND_MAX = 20;
+  function legendOwned() {
+    var st = window.__qa && window.__qa.state ? window.__qa.state() : null;
+    return !!(st && st.fulls && st.fulls[LEGEND_ID]);
+  }
+  function isLegendPair(a, b) {
+    return !!((a === '马三立' && b === '张庆森') || (a === '张庆森' && b === '马三立'));
+  }
+  function isLegendMan(n) { return n === '马三立' || n === '张庆森'; }
   function ownedSet() {
     var out = {}, st = window.__qa && window.__qa.state ? window.__qa.state() : null;
     /* v36：班子只认抽到的卡——演员卡进班子，搭档卡（整卡或合璧）两人都在册。
@@ -195,11 +208,11 @@
   }
   function moodOf(n) {
     if (!n) return 'ping';
-    if (isGone(n)) return 'pie';
+    if (isGone(n)) return 'zoule';
     if (isFired(n)) return 'meng';
     if (S.emo && S.emo[n] && S.emo[n].k && (S.emo[n].until || 0) >= absDay()
       && MDEF(S.emo[n].k).name !== '平常') return S.emo[n].k;
-    if (renOf(n) <= -2) return 'hang';
+    if (renOf(n) <= -2) return 'zou';
     if (faOf(n) >= 2) return 'fa';
     if (renOf(n) === -1) return 'bie';
     if (!D[n] || (!(D[n].p || []).length && !D[n].s)) return 'chou';
@@ -252,7 +265,10 @@
   function legal(a, b) {
     if (!a || !b || a === b) return false;
     var A = D[a], B = D[b];
-    return !!(A && B && A.p && A.p.indexOf(b) >= 0);
+    if (!(A && B && A.p && A.p.indexOf(b) >= 0)) return false;
+    /* v38 限量传奇：没抽到「马三立·张庆森」整卡，这二位搭不上台 */
+    if (isLegendPair(a, b) && !legendOwned()) return false;
+    return true;
   }
   /* 群口能不能排：三个人里至少有一对真搭过；
      三个人都是单活出身（单口 / 快板 / 评书）也凑得成。 */
@@ -269,6 +285,7 @@
       if (!have[p] || !D[p]) return;
       if (pool && pool[p]) return;
       if (renOf(p) <= -2) return;   /* 铁了心的不上台，不算能搭的人 */
+      if (isLegendPair(n, p) && !legendOwned()) return;   /* 限量传奇没整卡搭不上 */
       out.push(p);
     });
     return out;
@@ -487,7 +504,7 @@
   function newState() {
     var cast = {};
     return {
-      rep: REP0, stickUntil: 0, emo: {},
+      rep: REP0, stickUntil: 0, emo: {}, px: {},
       name: DEF_NAME,
       sign: 0, cash: START_CASH, day: 1, season: 1, nights: 0, total: 0,
       level: 0, seats: LEVELS[0].seats,
@@ -529,6 +546,7 @@
     if (typeof S.rep !== 'number') S.rep = REP0;
     if (typeof S.stickUntil !== 'number') S.stickUntil = 0;
     if (!S.emo || typeof S.emo !== 'object') S.emo = {};
+    if (!S.px || typeof S.px !== 'object') S.px = {};
     if (!S.bets || typeof S.bets.n !== 'number') S.bets = { n: 0, w: 0, net: 0 };
     if (!S.history) S.history = [];
     if (!S.up) S.up = { face: 0, tea: 0, back: 0, school: 0 };
@@ -1389,7 +1407,9 @@
     ms.forEach(function (n) { fa = Math.min(fa, faOf(n)); });
     /* 群口没有"一对"的默契，按六成算，但三个人各顶一角，本来就不靠默契吃饭 */
     var mo = n3 ? (moOf(n1, n2 || n1) + 58) / 2 : moOf(n1, n2);
-    return ren * 5 + (mo - 50) / 10 - fa + fam * 1.8 + (n3 ? 2 : 0);
+    /* v38 限量传奇：马三立·张庆森真搭起来，效果格外响 */
+    var lg = (n2 && !n3 && isLegendPair(n1, n2) && legendOwned()) ? LEGEND_BONUS : 0;
+    return ren * 5 + (mo - 50) / 10 - fa + fam * 1.8 + (n3 ? 2 : 0) + lg;
   }
   function tierOf(v) {
     var t = 0;
@@ -1618,7 +1638,8 @@
       }
     }
   }
-  /* 酥粘：行话，粘子叫住了、观众不离座。接下来几夜实收 +8%、招牌涨一成。 */
+  /* v38 酥粘：行话本义是粘子要散（观众坐不住、往门口张望）。
+     沾上它接下来几夜实收 −8%、招牌只涨九成；撞上「圆粘子」把场子兜住才解得掉。 */
   function isStick() { return !!(S && (S.stickUntil || 0) >= absDay()); }
   function stickLeft() { return Math.max(0, (S.stickUntil || 0) - absDay()); }
   function reqOk(req) {
@@ -1676,6 +1697,7 @@
       if (e.ren && nm) bag.ren[nm] = (bag.ren[nm] || 0) + e.ren;
       if (e.renAll) stageMembers().forEach(function (x) { bag.ren[x] = (bag.ren[x] || 0) + e.renAll; });
       if (e.stick) bag.stick = Math.max(bag.stick || 0, e.stick);
+      if (e.unstick) bag.unstick = 1;
       if (e.emo && nm) bag.emo[nm] = e.emo;
       evAdd(evs, e.g > 0 ? true : (e.g < 0 ? false : null), e.t, txt);
       got++;
@@ -1715,12 +1737,12 @@
         gross: 0, real: 0, wage: WAGE * 5 * 0.5, fixed: fixedCost() * 0.5,
         openCost: 0, net: -(WAGE * 5 * 0.5 + fixedCost() * 0.5),
         pressed: 0, bet: null, signGain: 0, occ_u: pre.u,
-        events: [], sideAdj: 0, repDelta: 0, evRen: {}, stick: false, stickDays: 0, evEmo: {}
+        events: [], sideAdj: 0, repDelta: 0, evRen: {}, stick: false, stickDays: 0, evEmo: {}, unstick: false
       };
     }
 
     var acts = [], i, g3 = 0, g3i = [];
-    var bag = { side: 0, sign: 0, rep: 0, ren: {}, stick: 0, emo: {} }, evs = [];
+    var bag = { side: 0, sign: 0, rep: 0, ren: {}, stick: 0, emo: {}, unstick: 0 }, evs = [];
     for (i = 0; i < 5; i++) {
       var r = act(S.lineup[i]);
       /* 开场上一对：圆粘子不如单口，打九折 */
@@ -1774,8 +1796,8 @@
     var real = pre.gross * whole;
     /* 散场里的插曲：泥了圆场 + 两百多桩小概率奇遇 */
     rollSideEvents(acts, pre, bag, evs);
-    /* 酥粘：粘子不散，这一夜实收多落一成 */
-    if (isStick()) bag.side += Math.round(real * 0.08);
+    /* 酥粘：粘子要散，这一夜实收少落 8%（这一夜圆回粘子就免了这一刀） */
+    if (isStick() && !bag.unstick) bag.side -= Math.round(real * 0.08);
     var net = real + (enc ? enc.mine : 0)
       - WAGE * 5 - fixedCost() - pre.openCost - misFee + misBack + bag.side;
 
@@ -1792,7 +1814,7 @@
 
     var faceMul = 1 + 0.40 * (S.up.face || 0);
     var signGain = 0.35 * pre.occ * (1 - S.sign / 3500) * faceMul;
-    if (isStick()) signGain *= 1.1;
+    if (isStick() && !bag.unstick) signGain *= 0.9;
 
     return {
       back: false, occ: pre.occ, gate: gate, acts: acts, whole: whole, encore: !!enc, enc: enc,
@@ -1802,7 +1824,8 @@
       mis: mis, misFee: misFee, misBack: misBack, chased: cs.ok,
       chaseN: Object.keys(cs.risk).length + cs.ok.length,
       events: evs, sideAdj: bag.side, repDelta: bag.rep, evRen: bag.ren,
-      stick: isStick(), stickDays: bag.stick || 0, evEmo: bag.emo || {}
+      stick: (isStick() && !bag.unstick), stickDays: bag.stick || 0, evEmo: bag.emo || {},
+      unstick: !!bag.unstick
     };
   }
 
@@ -1858,7 +1881,8 @@
         if (!S.cast[n]) S.cast[n] = { ren: 0, fa: 0 };
         S.emo[n] = { k: r.evEmo[n], until: absDay() + 2 };
       });
-      if (r.stickDays) S.stickUntil = Math.max(S.stickUntil || 0, absDay() + r.stickDays);
+      if (r.unstick) S.stickUntil = 0;
+      else if (r.stickDays) S.stickUntil = Math.max(S.stickUntil || 0, absDay() + r.stickDays);
       var t = r.acts[4].t;
       /* 人心梯度：泥了/闭住了 −2，很温馨 −1，小呲牙 0，大咔嚓/山崩地 +1，兜四角/挑房盖 +2。
          原来大咔嚓是 0，演得漂亮人心一动不动，看着像判负。 */
@@ -1990,6 +2014,7 @@
     /* 铁了心的人过了一整夜还没收心，就走了——只在翻夜之后盘 */
     if (allDone) walkCheck(r);
     bust();
+    recordPx();   /* v38 身价折线：每夜给班子在册的人记一格 */
     /* 欠到这个份上，园子就撑不住了：真结束，不是数字游戏 */
     S.broke = S.cash < BROKE_LINE ? 1 : 0;
     if (!wasBroke && S.broke) stat('broke');
@@ -2157,7 +2182,7 @@
       + '  <div class="p2-sign-t"><span>招牌 <b>' + num(S.sign) + '</b>'
       + (S.streak ? '<i class="p2-sk">连演 ' + S.streak + ' 夜 · 票价 +'
         + Math.round(STREAK_STEP * Math.min(S.streak, STREAK_MAX) * 100) + '%</i>' : '')
-      + (isStick() ? '<i class="p2-sk p2-stick">酥粘 · 余 ' + stickLeft() + ' 夜</i>' : '')
+      + (isStick() ? '<i class="p2-sk p2-stick">酥粘 · 粘子要散 · 余 ' + stickLeft() + ' 夜</i>' : '')
       + '</span>'
       + '  <span>' + (nxt ? '到 ' + nxt.sign + ' 可挂匾「' + nxt.n + '」' : '已是最高字号') + '</span></div>'
       + '  <div class="p2-track"><i style="width:' + pct + '%"></i></div>'
@@ -2304,7 +2329,7 @@
       + '<div class="vs">开门门槛 <b>' + Math.floor(S.seats * 0.15) + '</b> 位'
       + '　场租 <b>' + fixedCost() + '</b> 洋'
       + '　单间开启 <b>' + openStart() + '</b> 洋/间　名声 <b>' + Math.round(repOf()) + '</b>/100·' + repTitle(repOf())
-      + (isStick() ? '　<b>酥粘</b> 余 ' + stickLeft() + ' 夜' : '') + '</div>'
+      + (isStick() ? '　<b>酥粘</b>（粘子要散）余 ' + stickLeft() + ' 夜' : '') + '</div>'
       + (S.history.length
         ? '<div class="vh">' + S.history.slice(0, 5).reverse().map(function (r) {
           return '<i class="' + (r.back || r.net < 0 ? 'bad' : '') + '" style="height:'
@@ -2640,7 +2665,76 @@
   /* ---------- 人市：花洋买断一个人，进班子但不占收藏 ---------- */
   function priceOf(n) {
     var s = sum((D[n] && D[n].v) || [10, 10, 10, 10, 10]);
-    return Math.round(Math.pow(s, 1.6) * 3 * fameMul(n) / 100) * 100;
+    var p = Math.round(Math.pow(s, 1.6) * 3 * fameMul(n) / 100) * 100;
+    /* v38 限量传奇：身价是常人的二十倍，想撬走更得掏天价 */
+    if (isLegendMan(n)) p = Math.round(p * LEGEND_MUL / 1000) * 1000;
+    return p;
+  }
+  /* ---------- v38 身价折线：班子在册的人，近 14 夜每夜记一格（只存数字，省云存档） ---------- */
+  var PX_MAX = 14;
+  function pxOf(n) {
+    var a = (S.px && S.px[n]) || [];
+    if (!a.length) {
+      if (!D[n]) return [];
+      a = [priceOf(n)];
+    }
+    return a.slice(-PX_MAX);
+  }
+  function recordPx() {
+    if (!S.px || typeof S.px !== 'object') S.px = {};
+    var keep = {};
+    roster().forEach(function (n) {
+      keep[n] = 1;
+      var a = (S.px[n] || []).slice(-PX_MAX);
+      a.push(priceOf(n));
+      if (a.length > PX_MAX) a = a.slice(a.length - PX_MAX);
+      S.px[n] = a;
+    });
+    Object.keys(S.px).forEach(function (k) { if (!keep[k]) delete S.px[k]; });
+  }
+  function pxChart(n) {
+    var a = pxOf(n);
+    if (!a.length) return '';
+    var cur = priceOf(n);
+    var w = 300, h = 64, pad = 7;
+    var mn = Math.min.apply(null, a), mx = Math.max.apply(null, a);
+    if (mn === mx) { mx = mx * 1.08 + 1; mn = mn * 0.92; }
+    var X = function (i) { return a.length > 1 ? pad + i * (w - pad * 2) / (a.length - 1) : w / 2; };
+    var Y = function (v) { return h - pad - (v - mn) / (mx - mn) * (h - pad * 2); };
+    var pts = a.map(function (v, i) { return X(i).toFixed(1) + ',' + Y(v).toFixed(1); });
+    var diff = a.length > 1 ? a[a.length - 1] - a[0] : 0;
+    var pct = a.length > 1 && a[0] ? Math.round(diff / a[0] * 100) : 0;
+    var up = diff >= 0;
+    var line = pts.length > 1 ? '<polyline class="ln" points="' + pts.join(' ') + '"/>' : '';
+    var area = pts.length > 1 ? '<polygon class="ar" points="' + pad + ',' + (h - pad) + ' ' + pts.join(' ')
+      + ' ' + (w - pad) + ',' + (h - pad) + '"/>' : '';
+    return '<div class="p2-pxv ' + (up ? 'up' : 'dn') + '">'
+      + '<div class="p2-pxv-t"><b>身 价</b><span>' + num(cur) + ' 洋'
+      + (a.length > 1
+        ? ' · 近 ' + a.length + ' 夜 <em class="' + (up ? 'up' : 'dn') + '">'
+          + (diff >= 0 ? '+' : '−') + Math.abs(pct) + '%</em>'
+        : ' · 还没走完一夜')
+      + '</span></div>'
+      + '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true">'
+      + '<line class="bs" x1="' + pad + '" y1="' + (h - pad) + '" x2="' + (w - pad) + '" y2="' + (h - pad) + '"/>'
+      + area + line
+      + '<circle class="dt" cx="' + X(a.length - 1).toFixed(1) + '" cy="' + Y(a[a.length - 1]).toFixed(1) + '" r="3"/>'
+      + '</svg></div>';
+  }
+  function pxSpark(n) {
+    var a = (S.px && S.px[n]) || [];
+    if (a.length < 2) return '';
+    var w = 48, h = 16, pad = 2;
+    var mn = Math.min.apply(null, a), mx = Math.max.apply(null, a);
+    if (mn === mx) { mx = mn + 1; mn = mn - 1; }
+    var pts = a.map(function (v, i) {
+      var x = pad + i * (w - pad * 2) / (a.length - 1);
+      var y = h - pad - (v - mn) / (mx - mn) * (h - pad * 2);
+      return x.toFixed(1) + ',' + y.toFixed(1);
+    }).join(' ');
+    var up = a[a.length - 1] >= a[0];
+    return '<svg class="p2-spark ' + (up ? 'up' : 'dn') + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">'
+      + '<polyline points="' + pts + '"/></svg>';
   }
   /* 上节目：电台、电视台、短视频。一级一级捧，捧到第六级就是"角儿"了。
      名气两处见：台上更吃得开，身价更贵——别人要撬，得出更多。 */
@@ -2757,7 +2851,8 @@
       h += '<div class="p2-pi' + (can && !mine ? ' hot' : '') + (can ? '' : ' poor')
         + '" data-hire="' + esc(n) + '">'
         + '<div class="p2-ava">' + esc(n.charAt(0)) + '</div>'
-        + '<div><div class="p2-mn">' + esc(n) + holdTag(H, mine) + '</div>'
+        + '<div><div class="p2-mn">' + esc(n) + holdTag(H, mine)
+        + (isLegendMan(n) ? '<span class="p2-lg-tag">传奇 · 限量 20</span>' : '') + pxSpark(n) + '</div>'
         + '<div class="p2-msub">' + (H && !mine ? '撬价 ' : '买断 ')
         + '<b>' + num(cost) + '</b> 洋 · ' + line2 + '</div></div>'
         + (mine ? '<span class="st dim">在 班</span>'
@@ -2778,7 +2873,7 @@
           h += '<div class="p2-pi' + (S.cash >= cost ? ' hot' : ' poor') + '" data-rehire="' + esc(n) + '">'
             + '<div class="p2-ava">' + esc(n.charAt(0)) + '</div>'
             + '<div><div class="p2-mn">' + esc(n) + '</div>'
-            + '<div class="p2-msub">铁了心走的 · 请回 <b>' + num(cost) + '</b> 洋</div></div>'
+            + '<div class="p2-msub">' + moodEmoji(n) + ' 一走了之 · 请回 <b>' + num(cost) + '</b> 洋</div></div>'
             + '<span class="st dim">请 回 来</span></div>';
         });
         h += '</div>';
@@ -2821,7 +2916,8 @@
       + '入手就发一张<b>他的演员卡</b>——进图鉴，也进班子。角儿全服只有一份——被别家记住的，'
       + '只能按 <b>1.5 倍</b>撬，撬价三成记到原主账上。'
       + '<b>行尾写着「撬」的，点开是撬价</b>；没人记着的，点了就是买断。'
-      + '铁了心走了的人要请回来，得掏<b>两倍身价</b>；别家园子淤出来的人，价便宜。</div>'
+      + '铁了心走了的人要请回来，得掏<b>两倍身价</b>；别家园子淤出来的人，价便宜。'
+      + '<b>马三立·张庆森</b>是限量传奇：全服 20 张、身价二十倍、撬价更贵。</div>'
       + sBox('p2Q_market', SX.market, '搜人名 / 团体 / 搭过的人')
       + '<div id="p2MarketList">' + marketListHTML() + '</div>'
       + '</div>';
@@ -4072,7 +4168,7 @@
     }
     h += line('招牌', '+' + r.signGain.toFixed(1) + '　共 ' + num(S.sign) + '（' + LEVELS[levelOf(S.sign)].n + '）');
     h += line('名声', Math.round(repOf()) + ' / 100', repOf() >= 75 ? 'good' : repOf() < 25 ? 'bad' : '');
-    if (r.stick) h += line('酥粘', '粘子不散 · 实收 +8%', 'good');
+    if (r.stick) h += line('酥粘', '粘子要散 · 实收 −8% · 招牌 ×0.9', 'bad');
 
     /* 下台的人得说两句：最响的那个和最砸的那个，各自开口。
        群口开的是"逗"的那一位——他领的活，他领的话。 */
@@ -4409,8 +4505,12 @@
     var h = '<div class="p2-sh-hd"><b>' + esc(n) + '</b><button class="p2-sh-x" data-pclose="1">撤</button></div>'
       + '<div class="p2-sh-bd">';
     if (isGone(n)) {
-      var rc = rehireCost(n);
-      h += '<div class="p2-notice">他铁了心走了，人已经不在班子。想让他回来，得掏<b>两倍身价</b>。</div>'
+      var rc = rehireCost(n), mkG = moodOf(n), mdG = MDEF(mkG);
+      h += '<div class="p2-moodbox">'
+        + '<button class="p2-emo big" data-emo="' + esc(n) + '">' + moodEmoji(n) + '</button>'
+        + '<div><b>' + mdG.name + '</b><i>' + esc(mdG.sub || '') + '</i>'
+        + '<span>点表情，听他说句心里话</span></div></div>'
+        + '<div class="p2-notice">他铁了心走了，人已经不在班子。想让他回来，得掏<b>两倍身价</b>。</div>'
         + '<div class="p2-line"><span>请回来</span><b>' + num(rc) + ' 洋</b></div>'
         + '<button class="p2-buy" data-rehire="' + esc(n) + '" style="width:100%;padding:10px;margin-top:10px"'
         + (S.cash >= rc ? '' : ' disabled') + '>请 回 来 · ' + num(rc) + ' 洋</button>'
@@ -4438,6 +4538,14 @@
         + (v[i] < pot[i] ? '<span class="p2-pot">/' + pot[i] + '</span>' : '')
         + (grow ? '　<span style="color:#8f9e6a">（练 +' + grow + '）</span>' : '') + '</b></div>';
     }
+    if (isLegendMan(n)) {
+      h += '<div class="p2-ban' + (legendOwned() ? ' good' : '') + '"><b>限量传奇 · 全服 20 张</b>：'
+        + (legendOwned()
+          ? '整卡在你手上——马三立·张庆森搭得上台，使出来格外响。'
+          : '没抽到「马三立·张庆森」整卡，这二位搭不上台；身价是常人的二十倍，撬价更是天价。')
+        + '</div>';
+    }
+    h += pxChart(n);
     var rn0 = renOf(n), gc = giftCost(n);
     h += '<div class="p2-sec-t"><b>人 心</b><span>' + RENNAME[rn0 + 2] + '</span></div>';
     if (rn0 <= -2) {
@@ -4640,7 +4748,8 @@
       + '<div class="p2-rule"><b>二十二、名声</b>园子在这条街上的口碑，0 ~ 100，起手 50。'
       + '台上一夜：演得好、奇遇顺当就涨；回场、被人砸场子、惹了街坊就掉。'
       + '名声好，客流多，老主顾还会送匾；名声太差，有人闹事、炸穴，台都快搭不住。'
-      + '戏单台口和园子页都挂着你现在的名声和称号。行话里还有一种好光景叫<b>酥粘</b>：粘子叫住了、舍不得走，连着几夜实收和招牌都沾光。</div>'
+      + '戏单台口和园子页都挂着你现在的名声和称号。行话里还有一种<b>酥粘</b>：粘子坐不住、快要散——'
+      + '沾上它接下来几夜实收少 8%、招牌只涨九成；撞上<b>圆粘子</b>把场子兜住，酥粘也就解了。</div>'
       + '<div class="p2-rule"><b>二十三、今夜插曲</b>开锣不总照着水牌走。台上会出岔子（场子凉了、报错活、台下走神、稳住阵脚），'
       + '散场更有<b>两百多桩</b>稀罕事：天时、身子骨、看客、街坊同行、屋宇、衙门、网上、钱物、节日、稀奇古怪……'
       + '桩桩概率都极小，一晚上最多撞上两桩，还得看园子的条件够不够。'
@@ -4651,11 +4760,18 @@
       + '<b>砸场子</b>：花钱去搅对方，砸成了对方名声掉、招牌掉；字号越大越难砸动，失了手钱照花，还败自己的名声。'
       + '帖子递过去，对方下次进园子才领回执（名声、招牌在那边才结算）；一人一天最多出手五次，对同一家园子同一种手段一天只算一次。</div>'
       + '<div class="p2-rule"><b>二十五、演员有情绪</b>班子、详情、水牌上的人换成表情符号：'
-      + '生气叫<b>夯了</b>，哭了叫<b>撇苏了</b>，美了、飘了、乏了、慌了、憋屈各有各的脸。'
+      + '生气（急了）都叫<b>夯了</b>，哭了叫<b>撇苏了</b>，铁了心要走叫<b>想走</b>，'
+      + '真收拾东西走了叫<b>一走了之</b>；美了、飘了、乏了、慌了、憋屈各有各的脸。'
       + '点一下那张脸，他会冒个气泡说句心里话。</div>'
       + '<div class="p2-rule"><b>二十六、人市</b>班子页最下面进人市。买断、撬人、换一批、搜人、请回走了的、收下别家放出的，'
       + '入手都发一张他的演员卡（进图鉴，也进班子）；角儿全服只有一份，被别家记住的只能撬；'
       + '人市每天会摆几个正能搭上你手上的人、几个单活、几个缺搭档的。</div>'
+      + '<div class="p2-rule"><b>二十七、限量传奇</b>马三立·张庆森是<b>全服限量 20 张</b>的传奇整卡：'
+      + '每个包都有一线机会抽中，抽完二十张就再没有了。<b>没抽到整卡，这二位搭不上台</b>；'
+      + '抽到了就能使，使出来效果<b>格外响</b>。这两位的<b>身价是常人的二十倍</b>，'
+      + '想从别家撬走，得掏一笔天价，撬价也照一点五倍再乘上去。</div>'
+      + '<div class="p2-rule"><b>二十八、身价折线</b>点开任何一位演员，五维下面挂着他的<b>身价折线</b>：'
+      + '近十四夜每夜记一笔，涨了红线、跌了绿线；人市行尾也有小折线。身价随名气走，捧得越高线越陡。</div>'
       + '<div class="p2-rule" style="color:#6f6152">欠到 −2000 洋就关张，园子从摆地重来，收藏和杵一分不动。</div>'
       + '</div>');
   }
@@ -5082,6 +5198,10 @@
     moodOf: moodOf,
     events: function () { return window.PARK_EVENTS || []; },
     grantCard: grantActorCard, cardIdOf: actorCardId,
-    stick: function () { return isStick(); }, stickLeft: stickLeft
+    stick: function () { return isStick(); }, stickLeft: stickLeft,
+    /* v38：限量传奇、身价折线 —— 调试/校验用 */
+    priceOf: priceOf, px: function (n) { return pxOf(n); },
+    legendOwned: legendOwned, legendPair: isLegendPair,
+    resetPx: function () { S.px = {}; }
   };
 })();

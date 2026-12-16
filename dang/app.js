@@ -1,7 +1,8 @@
-/* 园子穴头模拟器 · 玩法（v37）
+/* 园子穴头模拟器 · 玩法（v38）
    一包 25 张，1 杵。每一对搭档只能开到自己的一半，另一半必须找人换，两面都到手才算整卡。
    开包结果回到旧站的样子：先看这一包的评级，点哪张看哪张。
-   全服唯一一张「马三立·张庆森」，藏在任意一个包里，只在档上传过云存档的人里抽。
+   v38：全服限量 20 张「马三立·张庆森」，藏在任意一个包里，只在档上传过云存档的人里抽；
+        抽到整卡才搭得上台，身价二十倍、撬价天价、台上效果格外响。
    新手指引拿「侯宝林·郭启儒」当样例：一半先给你，另一半换回来，合璧后进收藏。
    v12：换卡台可以拉黑（双向）；挂单先清旧单，云端已合璧的自愈成整卡；搜不出的半边自动收干净。
    v13：修「成就打不开 / 关不上」「改昵称不生效」「云端集体显示不通」——
@@ -9,10 +10,11 @@
         探活改走轻量 GET 并退避重试，改昵称同步到云端历史记录。
    v14：新增「园子」页（拾笑园）——收藏里的人都进班子，一个人可跟搭过的任何一位重配；
         卡详情补五维（活/量/底/稳/火）与同门搭档；园子进度随云存档一起走。
+   v38：限量传奇 20 张（云端小表 ≤20 行，只有抽中才调一次）；酥粘改回粘子要散；情绪并了急了、补回想走/一走了之。
 */
 (function () {
   'use strict';
-  window.__APP_VER = '37';
+  window.__APP_VER = '38';
   var $ = function (s) { return document.querySelector(s); };
   var main = $('#main');
   var LS = 'DANG_HJ_V3';
@@ -22,8 +24,9 @@
   var PACK_SIZE = 25;      /* 一包 25 张 */
   var PACK_COST = 1;       /* 一包 1 杵 */
   var HALF_RATE = 0.1;     /* 这一对还没到手时，每包出其中一边的概率 */
-  var LEGEND_RATE = 0.004; /* 全服唯一卡：每个包 0.4% 掷一次（还要有云存档、还要没被抽走） */
+  var LEGEND_RATE = 0.004; /* 限量传奇：每个包 0.4% 掷一次（还要有云存档、还要没抽完 20 张） */
   var LEGEND_ID = 'p070';
+  var LEGEND_MAX = 20;     /* 全服限量 20 张 */
   var DEMO_ID = 'p001';    /* 新手指引的样例卡：侯宝林·郭启儒 */
   var CU_START = 20;
   var CU_SIGN = 8;
@@ -82,7 +85,7 @@
     { id: 'c24', g: 'card', k: 'sd',   goal: 14, cu: 20, n: '半月',       d: '累计签到 14 天' },
     { id: 'c25', g: 'card', k: 'sd',   goal: 30, cu: 25, n: '风雨无阻',   d: '累计签到 30 天' },
     { id: 'c26', g: 'card', k: 'sv',   goal: 1,  cu: 8,  n: '云上有人',   d: '上传一次云存档' },
-    { id: 'c27', g: 'card', k: 'lg',   goal: 1,  cu: 100,n: '缘分到了',   d: '抽到全服唯一的马三立·张庆森' },
+    { id: 'c27', g: 'card', k: 'lg',   goal: 1,  cu: 100,n: '缘分到了',   d: '抽到限量传奇的马三立·张庆森' },
     { id: 'c28', g: 'card', k: 'ppairrank', goal: 1, cu: 20, n: '搭档榜前十', d: '全服搭档榜进过前 10' },
 
     /* 园子 */
@@ -644,8 +647,8 @@
     return { cid: cid, side: side, tag: tag };
   }
 
-  /* ---------- 全服唯一卡：本机看到的那一条播报 ---------- */
-  var LEGEND = null;      /* {uid, nick, at} 被人抽走时才有 */
+  /* ---------- 限量传奇（v38）：全服限量 20 张，本机看到的播报 ---------- */
+  var LEGEND = null;      /* {n, left, holders} 已抽几张、余几张、持有人（最多 20 条） */
 
   /* ---------- 杵 ---------- */
   function today() { return new Date().toISOString().slice(0, 10); }
@@ -765,15 +768,22 @@
     var railN = PAIRS.filter(function (c) { return !isSpecial(c); }).length;
     var gotFullN = PAIRS.filter(function (c) { return !isSpecial(c) && hasFull(c.i); }).length;
 
-    /* 全服唯一卡：一条常驻播报 */
+    /* 限量传奇：一条常驻播报（全服限量 20 张） */
     var lc = BYID[LEGEND_ID];
     var gotIt = lc && hasFull(LEGEND_ID);
+    var lgN = (LEGEND && typeof LEGEND.n === 'number') ? LEGEND.n : 0;
+    var lgLeft = Math.max(0, LEGEND_MAX - lgN);
+    var lgFull = lgN >= LEGEND_MAX;
+    var lgLine;
+    if (gotIt) lgLine = '已经在你的册子里了 · 全服限量 20 张，已抽 ' + lgN + '/20';
+    else if (lgFull) lgLine = '二十张已经抽完 · 想要只能从别家掏天价撬';
+    else if (lgN > 0) lgLine = '已抽 ' + lgN + '/20 · 还余 ' + lgLeft + ' 张 · 藏在任意一个包里';
+    else lgLine = '全服限量 20 张 · 藏在任意一个包里，只有上传过云存档的人才够格';
     h += '<div class="legendBar" id="legendBar">'
-      + '<div class="li">★</div><div class="lf"><b>全服唯一 · ' + (lc ? esc(lc.a.n + '·' + lc.b.n) : '马三立·张庆森') + '</b>'
-      + '<span>' + (gotIt ? '已经在你的册子里了' : (LEGEND
-        ? esc(LEGEND.nick || '某人') + ' 抽到了 · 全服就这一张'
-        : '还没人抽到 · 藏在任意一个包里，只有上传过云存档的人才够格'))
-      + '</span></div><div class="lb">' + (gotIt ? '在手' : (LEGEND ? '已归人' : '待有缘')) + '</div></div>';
+      + '<div class="li">★</div><div class="lf"><b>限量传奇 · ' + (lc ? esc(lc.a.n + '·' + lc.b.n) : '马三立·张庆森') + '</b>'
+      + '<span>' + lgLine + '</span></div><div class="lb">'
+      + (gotIt ? '在手' : (lgFull ? '已抽完' : (lgN > 0 ? '余 ' + lgLeft + ' 张' : '待有缘')))
+      + '</div></div>';
 
     h += '<p class="hint">一包 <b>25 张</b>，<b>1 杵</b>。每一对搭档，你自己只能开到<b>其中一边</b>；'
       + '另一边必须找人换——<b>不换，永远凑不齐</b>。</p>';
@@ -841,7 +851,7 @@
     if (gt) gt.addEventListener('click', function () { startGuide(); });
   }
 
-  /* 不出售专属包的特殊卡：全服唯一、指引样例 */
+  /* 不出售专属包的特殊卡：限量传奇、指引样例 */
   function isSpecial(c) { return !!(c.legend || c.demo); }
 
   function taskRow(k, label, n) {
@@ -867,7 +877,7 @@
     } else {
       html += '<p class="detDesc">这一对，你自己<b>只能开到一边</b>。每包有 <b>' + Math.round(HALF_RATE * 100)
         + '%</b> 概率掉出其中一边，另一边只能找人换——<b>不换就凑不齐</b>。</p>';
-      if (c.legend) html += '<p class="detDesc">这张是全服唯一的一张，<b>只有上传过云存档的人</b>才抽得到。</p>';
+      if (c.legend) html += '<p class="detDesc">这张是全服限量二十张的传奇整卡，<b>只有上传过云存档的人</b>才抽得到；抽完二十张就没有了。</p>';
     }
     if (st === 'none') {
       html += '<button class="btn" data-buy="' + cid + '">开包 · ' + PACK_COST + ' 杵</button>';
@@ -1070,40 +1080,49 @@
       half = { cid: cid, side: Math.random() < 0.5 ? 'a' : 'b' };
     }
 
-    /* 全服唯一：每个包都掷一次 */
-    var tryLg = !hasFull(LEGEND_ID) && !LEGEND && Math.random() < LEGEND_RATE;
+    /* 限量传奇：每个包都掷一次；已抽满 20 张就不再掷 */
+    var tryLg = !hasFull(LEGEND_ID) && !(LEGEND && LEGEND.n >= LEGEND_MAX) && Math.random() < LEGEND_RATE;
 
     save();
     if (tryLg) { legendTry(function () { settlePair(cid, half, mask); }); return; }
     settlePair(cid, half, mask);
   }
 
-  /* 全服唯一卡：服务端判定「有没有云存档」+「有没有被人抽走」 */
+  /* 限量传奇（v38）：服务端判定「有没有云存档」+「二十张抽完没有」，抽中才插一行 */
   function legendTry(done) {
     if (!DANG_CLOUD.isOn()) { done(); return; }
     if (!S.sv) { toast('这张要有云存档才够格 · 去「更多」上传'); done(); return; }
     DANG_CLOUD.legend().then(function (r) {
+      if (r && r.ok) {
+        LEGEND = {
+          n: r.n || 0,
+          left: (typeof r.left === 'number' ? r.left : Math.max(0, LEGEND_MAX - (r.n || 0))),
+          holders: (r.holders && r.holders.length) ? r.holders : ((LEGEND && LEGEND.holders) || [])
+        };
+      }
       if (r && r.ok && r.taken) {
         S.fulls[LEGEND_ID] = 1;
-        LEGEND = { nick: DANG_CLOUD.nick, uid: DANG_CLOUD.uid, at: Date.now() };
+        LEGEND.n = r.n || 1; LEGEND.left = r.left || 0;
         save(); syncCloud();
         legendWin($('#openMask')); return;
       }
-      if (r && r.holder) LEGEND = r.holder;
       if (r && r.code === 'nosave') { S.sv = 0; save(); toast('要先上传云存档'); }
+      else if (r && r.ok && r.full) toast('这二十张已经被抽完了');
+      if (view.tab === 'pack') renderPacks();
       done();
     });
   }
 
   function legendWin(mask) {
     var c = BYID[LEGEND_ID];
+    var nth = (LEGEND && LEGEND.n) ? LEGEND.n : 1;
     hiFeedback(['#ffd76a', '#fff8d0']);
     mask.innerHTML = '<div class="opResult on" style="justify-content:center">'
-      + '<div class="opResultTitle">全 服 独 一 份</div>'
+      + '<div class="opResultTitle">限 量 二 十</div>'
       + '<div class="card-stage"><div class="bigCardWrap" id="lgW"></div></div>'
       + '<div class="opHalfTip" style="color:#ffe4a2">'
-      + '这一张，全服只出一次。抽到的是 <b style="color:#ffd76a">' + esc(DANG_CLOUD.nick) + '</b>，'
-      + '全服播报已经发出去了。</div>'
+      + '全服限量二十张，抽到的是 <b style="color:#ffd76a">' + esc(DANG_CLOUD.nick) + '</b>，'
+      + '你是第 <b style="color:#ffd76a">' + nth + '</b> 张，还余 ' + Math.max(0, LEGEND_MAX - nth) + ' 张。</div>'
       + '<div class="opActions"><button class="btnGold" id="lgOk">收 好</button></div></div>';
     var w = $('#lgW');
     if (w && c) {
@@ -2098,8 +2117,9 @@
       + '或者用<b>交换码</b>手抄互换。合璧一对，<b>+' + CU_FULL + ' 杵</b>，整卡进收藏。</p>'
       + '<p><b>五、一人可以有好几对搭档。</b>同一个角儿换个人捧，就是另一张卡：'
       + '高峰与栾云平是一张，与裘英俊又是一张；马三立既配赵佩茹，也配王凤山，各自独立算。</p>'
-      + '<p><b>六、全服唯一一张。</b>马三立·张庆森，全服只有一张，藏在任意一个包里。'
-      + '只有<b>上传过云存档</b>的人才够格抽；抽走之后全服都看得见是谁。</p>'
+      + '<p><b>六、全服限量二十张。</b>马三立·张庆森，全服限量 <b>20 张</b>，藏在任意一个包里；'
+      + '只有<b>上传过云存档</b>的人才够格抽，抽完二十张就再没有了。抽到整卡才搭得上台，'
+      + '这两位身价是常人的二十倍，想撬走更得掏天价；台上使出来效果格外响。</p>'
       + '<p><b>七、榜。</b>榜在页签「榜单」里，三个口：<b>搭档</b>只数搭档整卡，普通卡不算，'
       + '交换码互换来的整卡进图鉴、不上榜；<b>赚洋</b>比园子攒下的累计净利；'
       + '<b>分店</b>比手上有几块地。都只列前 50 名，你自己的名次固定挂在下面。</p>'
@@ -2406,11 +2426,11 @@
     sheet('<h3>存档备份</h3>'
       + '<div class="sub">本机 ' + kb + 'KB · 云存档 ' + (S.sv ? '已上传' : '还没上传') + '</div>'
       + '<textarea id="saveTxt" style="min-height:96px">' + esc(dump) + '</textarea>'
-      + '<button class="btn" id="upBtn">上传云存档（可抽全服唯一那张）</button>'
+      + '<button class="btn" id="upBtn">上传云存档（可抽限量传奇那张）</button>'
       + '<div class="row" style="margin-top:8px"><button class="btn ghost" id="expBtn">复制</button>'
       + '<button class="btn ghost" id="downBtn">从云端取回</button></div>'
       + '<button class="btn ghost" id="impBtn" style="margin-top:8px">贴入恢复</button>'
-      + '<p style="font-size:11px">云存档含收集进度与园子，不含照片。换设备时用它接上，也顺带够格抽全服唯一那张。</p>');
+      + '<p style="font-size:11px">云存档含收集进度与园子，不含照片。换设备时用它接上，也顺带够格抽限量传奇那张。</p>');
 
     $('#expBtn').addEventListener('click', function () {
       copyText(dump).then(function () { toast('复制好了'); });
@@ -2574,33 +2594,26 @@
   setTimeout(payMaybe, 3 * 60 * 1000);
 
   /* ---------- 公告 ---------- */
-  var ANN_KEY = 'ann-v37';
+  var ANN_KEY = 'ann-v38';
   function showAnn(manual) {
     var m = $('#mask');
     m.innerHTML = '<div class="dlg ann">'
       + '<button class="x" onclick="__close()">×</button>'
       + '<h3>园 子 穴 头 模 拟 器</h3>'
-      + '<div class="sub">2026-12-16 · v37</div>'
+      + '<div class="sub">2026-12-16 · v38</div>'
       + '<div class="annBody">'
-      + '<p><b>一、人市回来了，人市也成了卡。</b>买断、撬人、换一批、搜人、走了的请回来、收别家放出的人——'
-      + '旧功能全在。从人市入手一个人，直接得<b>一张他的演员卡</b>：进图鉴，也进班子。'
-      + '班子只认卡这条不变：没卡的人上不了台，人市给的就是卡。</p>'
-      + '<p><b>二、清了一批，补了一批。</b>清掉了 X 稀有度的 16 位场外名票、'
-      + '几个不该进演员表的档案和作者那张示例卡；新手指引样例换成了「侯宝林·郭启儒」。'
-      + '新增张鹤擎、夏文兰、倪明、孟祥光、李伟建、张九泰、孙子钊、孙九芳、马霄盛 9 位演员；'
-      + '新补 16 对搭档、35 张搭档卡——卡池现在 <b>118 对搭档、1086 张卡</b>，'
-      + '尚九熙·何九华、张鹤擎·刘喆、卢鑫·玉浩、大兵·赵卫国等都在。</p>'
-      + '<p><b>三、两百多桩奇遇，桩桩概率极小。</b>「今夜插曲」扩成两百多条：天时、身体、街坊、'
-      + '观众、消防卫生、手机网络、吃穿用度、人情往来……生活里想得到的都可能撞上。'
-      + '有的动钱，有的动招牌、名声、人心；看园子底子、设施、名声和台上是谁，结果会翻过来。'
-      + '把功夫当意外的那种事整条删了。另添一个行话：<b>酥粘</b>——粘子不散，连着几夜票房招牌都沾光；'
-      + '反过来也有<b>酥了粘子</b>。</p>'
-      + '<p><b>四、演员有情绪了。</b>班子、详情、水牌上的人换成表情符号：'
-      + '生气叫<b>「夯了」</b>，哭了叫<b>「撇苏了」</b>，乏了、美了、飘了、慌了各有各的脸。'
-      + '点一下那张脸，他会冒气泡跟你说句话。</p>'
-      + '<p><b>五、界面换了皮。</b>整站做成老牛皮纸水牌子海报的样子：'
-      + '暗红木刻、朱砂印、烫金细线、戏单票根，还是相声园子的味。</p>'
-      + '<p><b>六、照旧。</b>名声、街坊捧场 / 砸场子、押底、返场、骑一道、开分店——都在。</p>'
+      + '<p><b>一、「急了」就是「夯了」。</b>演员情绪里把「急了」并进了「夯了」——夯了的台词多了一倍，'
+      + '两副脸也并成一张。另补回两条：铁了心还没走叫<b>「想走」</b>，收拾东西走了的叫<b>「一走了之」</b>，'
+      + '班子、详情、水牌上都看得见，点开照样有台词。</p>'
+      + '<p><b>二、酥粘是粘子要散。</b>行话本义摆正了：沾上<b>酥粘</b>，接下来几夜实收少 8%、招牌只涨九成；'
+      + '撞上<b>圆粘子</b>把场子兜住，酥粘也就解了。原来错挂在好事上的酥粘，挪回了它该在的地方。</p>'
+      + '<p><b>三、马三立·张庆森改成全服限量 20 张。</b>抽到整卡才搭得上台——没整卡，这二位搭不上；'
+      + '抽到了台上效果格外响。两位身价是常人的二十倍，想从别家撬走，得掏一笔天价。'
+      + '云端只多一张极小的表（最多 20 行），不轮询、不传存档，几乎不占资源。</p>'
+      + '<p><b>四、身价折线图。</b>点开任何一位演员，五维下面挂着他的身价折线：近十四夜每夜记一笔，'
+      + '涨红跌绿；人市行尾也有小折线。身价随名气走，捧得越高线越陡。</p>'
+      + '<p><b>五、照旧。</b>两百多条插曲、街坊走动、押底、返场、骑一道、开分店、卖地——都在。'
+      + '云端旧表没动，不用重新上传存档。</p>'
       + '<p style="color:#8a7a5e"><b>说明：</b>园子里点右上角「?」有全部细则。'
       + '插曲和街坊的细账，自己玩着看，不在这里写死。</p>'
       + '</div>'
@@ -2745,7 +2758,7 @@
       + '<div class="detTier set-' + c.t + '"><b>' + c.t + '</b><span>' + esc(tierName(c.t)) + '</span></div>'
       + '<h3>' + esc(cardLabel(c)) + '</h3>';
     if (c.g === 'pair') {
-      html += '<div class="sub">' + (c.legend ? '全服唯一 · '
+      html += '<div class="sub">' + (c.legend ? '限量 20 · '
         : (st === 'full' ? '整卡在手 · ' : (useSide ? '半边 · ' + sideLabel(c, useSide) + ' · ' : '还没到手 · ')))
         + esc(c.a.m || '') + '</div>'
         + '<div class="stage">' + (useSide ? halfWrap(c, useSide) : fullWrap(c)) + '</div>'
@@ -2833,7 +2846,14 @@
     syncDone();
     syncBlock();
     DANG_CLOUD.legendGet().then(function (r) {
-      if (r && r.ok && r.holder) { LEGEND = r.holder; if (view.tab === 'pack') renderPacks(); }
+      if (r && r.ok) {
+        LEGEND = {
+          n: r.n || 0,
+          left: (typeof r.left === 'number' ? r.left : Math.max(0, LEGEND_MAX - (r.n || 0))),
+          holders: r.holders || []
+        };
+        if (view.tab === 'pack') renderPacks();
+      }
     });
   }
 
@@ -2843,7 +2863,7 @@
     state: function () { return S; }, save: save, code: makeCode, parse: parseCode,
     open: openFlow, reroll: rerollHalf, big: bigCard,
     cost: function () { return PACK_COST; },
-    legend: function () { return LEGEND; },
+    legend: function () { return LEGEND; }, legendMax: LEGEND_MAX,
     win: legendWin, pay: payShow, pop: payMaybe,
     guide: startGuide, detail: cardDetail, apply: showApply,
     pairs: function () { return PAIRS.map(function (c) { return c.i; }); },
