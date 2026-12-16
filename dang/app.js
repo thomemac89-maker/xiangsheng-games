@@ -2057,7 +2057,7 @@
       + '<div class="menuRow" id="mNick"><span class="mi">✏️</span><span class="mt">改昵称 · 榜单与换卡台上显示</span><span class="mgo">›</span></div>'
       + '<div class="menuRow" id="mHow"><span class="mi">📜</span><span class="mt">玩法说明 · 规则全文</span><span class="mgo">›</span></div>'
       + '<div class="menuRow" id="mSave"><span class="mi">💾</span><span class="mt">存档备份 / 云存档' + (S.sv ? '（已上传）' : '') + '</span><span class="mgo">›</span></div>'
-      + '<div class="menuRow" id="mPay"><span class="mi">🍵</span><span class="mt">请作者喝碗茶 · 纯属自愿</span><span class="mgo">›</span></div>'
+      + '<div class="menuRow" id="mPay"><span class="mi">🍵</span><span class="mt">请作者喝碗茶</span><span class="mgo">›</span></div>'
       + '<div class="menuRow" id="mAbout"><span class="mi">ℹ️</span><span class="mt">关于本站</span><span class="mgo">›</span></div>'
       + '</div>';
     main.innerHTML = h;
@@ -2497,10 +2497,11 @@
     m.innerHTML = '<div class="payCard">'
       + '<button class="x" id="payX">×</button>'
       + '<h3>请 作 者 喝 碗 茶</h3>'
-      + '<div class="payWords">这事不是我一个人在做。'
-      + '群里许多朋友每天帮着捋资料、比评级、翻老照片。<b>你要觉得这事有点意思，请我们喝碗茶。</b>'
-      + '钱贴进下一批卡，集卡这边永远不收钱。'
-      + '<span class="sign">—— 鸡翅</span></div>'
+      + '<div class="payWords">制作不易，算力成本实在不低——每一张 AI 卡面、每一次师承考证，都是真金白银一点点烧出来的。<br>'
+      + '感谢您的打赏，您的每一次打赏，都为相声谱系图的完善做出了巨大贡献。<br>'
+      + '集卡永不收费 · 打赏全凭心意<br>'
+      + '祝您生活笑口常开，舞台上张口山崩地，调瓢大咔嚓！<br>'
+      + '<b style="color:#a8763a">给您磕头了 🍵</b></div>'
       + '<div class="payAmts" id="payAmts">'
       + amts.map(function (a) {
         return '<button class="payAmt' + (a === RW_PICK ? ' on' : '') + '" data-amt="' + a + '">¥' + a + '</button>';
@@ -2511,7 +2512,7 @@
       + '<div class="payBox" data-pay="wx"><img src="rw_wx.png" alt="微信收款码"><b>微信</b></div>'
       + '<div class="payBox" data-pay="ali"><img src="rw_ali.png" alt="支付宝收款码"><b>支付宝</b></div>'
       + '</div>'
-      + '<div class="payNote">集卡永不收费 · 打赏全凭心意<br>不换卡、不换概率、不换稀有度</div>'
+      + '<div class="payNote">集卡永不收费 · 打赏全凭心意</div>'
       + '</div>';
     m.classList.add('on');
 
@@ -2587,9 +2588,9 @@
       var m = $('#payMask');
       m.innerHTML = '<div class="payCard" style="max-width:340px;text-align:center">'
         + '<button class="x" id="ppX">×</button>'
-        + '<h3 style="letter-spacing:2px">🍵 喝 碗 茶</h3>'
+        + '<h3 style="letter-spacing:2px">🍵 请 作 者 喝 碗 茶</h3>'
         + '<div class="payWords" style="text-align:center;background:transparent;border:0;font-size:13px;line-height:2">'
-        + '这儿有几个人在认真打理这事。<br>茶水够，就多做几张；<br>不送，也照样看得见全部卡。</div>'
+        + '<b>制作不易，算力成本实在不低。</b><br>感谢您的打赏，<br>每一次打赏都为相声谱系图的完善<br>增添了实实在在的一笔。<br>给您磕头了 🍵</div>'
         + '<button class="btn" id="ppGo">去打赏</button>'
         + '<button class="btn ghost" id="ppToday" style="margin-top:8px">今天别再弹了</button></div>';
       m.classList.add('on');

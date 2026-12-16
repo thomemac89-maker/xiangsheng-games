@@ -3626,11 +3626,11 @@
       + '<div class="p2-sh-bd">'
       + '<div class="p2-mil"><span>累计净利</span><b>' + num(S.total) + '<i>洋</i></b>'
       + '<em>第 ' + m + ' 个一万</em></div>'
-      + '<p class="p2-mil-t">制作不易。<b>之前的抽卡与谱系图，还需另购服务器与域名。</b></p>'
+      + '<p class="p2-mil-t"><b>制作不易，算力成本实在不低。</b><br>每一张卡面、每一次师承考证，都是真金白银一点点烧出来的。</p>'
+      + '<p class="p2-mil-t">感谢您的打赏，每一次打赏都为相声谱系图的完善做出了巨大贡献。</p>'
       + '<p class="p2-mil-t">没钱的捧个人场，有钱的捧个钱场，辛苦辛苦辛苦。</p>'
       + '<button class="p2-go" id="p2MILPay" style="margin-top:10px">去 打 赏</button>'
       + '<button class="p2-buy" data-pclose="1" style="width:100%;padding:10px;margin-top:8px">知 道 了</button>'
-      + '<div class="p2-mil-n">不打赏也能玩全部内容 · 不收费、不换卡、不换概率</div>'
       + '</div>');
   }
 
