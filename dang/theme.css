@@ -1,0 +1,700 @@
+/* ============================================================
+   园子穴头模拟器 · v37 主题：水牌 · 牛皮纸戏单
+   一层纯覆盖样式（不改任何布局尺寸），压在 pack/park/skin/motion 之后：
+     · 底：老牛皮纸 —— 茶渍、纸筋、暗角、细颗粒（两层固定纸纹）
+     · 额：朱漆匾额 —— 深红漆面 + 烫金双线 + 金箔字
+     · 纸：水牌戏单 —— 米黄纸页、朱砂边、票根虚线、压印金线
+     · 字：楷体写牌、宋体念白；朱砂点睛，金箔只用在要紧处
+   ============================================================ */
+:root{
+  --kraft-0:#f6ecd6; --kraft-1:#ecdcbb; --kraft-2:#dcc59b; --kraft-3:#bfa170;
+  --ink-0:#2b1a0b; --ink-1:#4b3418; --ink-2:#7a5c34; --ink-3:#9a7f55;
+  --lac:#4e130c; --lac-2:#340c07; --lac-3:#1f0704;
+  --shi:#a32a1c; --shi-2:#7d1a10;
+  --foil:#e8c377; --foil-2:#c2913a; --foil-3:#8f6420;
+  --grain:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .22 0 0 0 0 .10 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --fiber:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .4' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .40 0 0 0 0 .28 0 0 0 0 .12 0 0 0 .34 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+}
+
+/* ---------- 纸底：一层纸色 + 一层纸筋 + 一层颗粒 + 暗角 ---------- */
+html, body{ background-color:#e6d5b1; }
+body{
+  background:
+    radial-gradient(115% 80% at 50% 8%, rgba(255,250,235,.55) 0%, transparent 46%),
+    radial-gradient(60% 42% at 12% 84%, rgba(150,104,42,.16) 0%, transparent 70%),
+    radial-gradient(52% 38% at 90% 20%, rgba(170,120,50,.12) 0%, transparent 72%),
+    radial-gradient(40% 26% at 70% 96%, rgba(120,80,30,.12) 0%, transparent 70%),
+    repeating-linear-gradient(0deg, rgba(96,66,26,.028) 0 1px, transparent 1px 4px),
+    var(--fiber),
+    linear-gradient(178deg, #f2e6cc 0%, #e9d8b6 48%, #ddc79f 100%);
+  background-size:auto, auto, auto, auto, auto, 320px 320px, auto;
+  background-attachment:fixed;
+}
+body::after{
+  content:""; position:fixed; inset:0; z-index:9000; pointer-events:none;
+  background-image:var(--grain); background-size:180px 180px;
+  opacity:.34; mix-blend-mode:multiply;
+}
+body::before{
+  content:""; position:fixed; inset:0; z-index:8990; pointer-events:none;
+  box-shadow:inset 0 0 0 1px rgba(92,58,20,.28), inset 0 0 70px rgba(74,42,10,.20), inset 0 0 180px rgba(60,32,8,.16);
+}
+
+/* ============================================================
+   一、主站：朱漆匾额顶栏 + 纸签页签
+   ============================================================ */
+.hd{
+  background:
+    linear-gradient(180deg, rgba(255,214,150,.10) 0%, transparent 22%),
+    linear-gradient(180deg, #5d1a11 0%, #43100a 46%, #2e0a06 100%);
+  border-bottom:1px solid #1a0503;
+  box-shadow:
+    inset 0 1px 0 rgba(255,222,160,.28),
+    inset 0 -3px 0 #240805,
+    inset 0 -4px 0 rgba(232,195,119,.55),
+    0 6px 18px -8px rgba(0,0,0,.75);
+}
+.brand .seal{
+  border-radius:6px;
+  color:#ffe7b0;
+  background:radial-gradient(circle at 34% 26%, #c63a28 0%, #9a2418 52%, #6d130c 100%);
+  border:1px solid #f0c877;
+  box-shadow:
+    inset 0 0 0 2px #7d1a10,
+    inset 0 0 0 3px rgba(255,222,160,.55),
+    inset 0 2px 6px rgba(255,220,170,.25),
+    0 2px 6px rgba(0,0,0,.55);
+  text-shadow:0 1px 0 rgba(0,0,0,.45);
+}
+.brand b{
+  background:linear-gradient(180deg, #fff3cf 0%, #f2d28c 38%, #d8a94f 62%, #b07f2a 100%);
+  -webkit-background-clip:text; background-clip:text;
+  -webkit-text-fill-color:transparent; color:transparent;
+  filter:drop-shadow(0 1px 0 rgba(0,0,0,.72)) drop-shadow(0 0 10px rgba(255,196,96,.18));
+  letter-spacing:5px; font-size:19px;
+}
+.cu{
+  background:linear-gradient(180deg, #2a0c07, #170504);
+  border:1px solid #b98a3e;
+  color:#e8c98a;
+  box-shadow:inset 0 1px 0 rgba(255,214,150,.22), 0 2px 8px rgba(0,0,0,.45);
+}
+.cu i{ color:#ffdc92; text-shadow:0 0 10px rgba(255,190,80,.35); }
+.cnl{
+  background:linear-gradient(180deg, rgba(255,238,200,.14), rgba(255,238,200,.05));
+  border:1px solid rgba(232,195,119,.48);
+  color:#e2c692;
+  box-shadow:inset 0 1px 0 rgba(255,222,160,.18), 0 2px 8px rgba(0,0,0,.35);
+}
+.cnl.on{ color:#b8f0dd; border-color:#3d9384; background:linear-gradient(180deg,#123c35,#0b2723); box-shadow:inset 0 0 10px rgba(60,214,180,.22), 0 0 10px rgba(47,214,180,.18); }
+.cnl.off{ color:#f0b79c; border-color:#8a4a36; background:linear-gradient(180deg,#3a1810,#220d08); }
+
+.tab{
+  background:linear-gradient(180deg, rgba(74,20,12,.10), transparent 70%);
+  border-bottom:2px solid #8a6a3a;
+  box-shadow:0 1px 0 #f8eed8, 0 2px 0 rgba(138,106,58,.35), 0 6px 14px -10px rgba(0,0,0,.55);
+  padding-top:9px;
+}
+.tab button{
+  border-radius:10px 10px 0 0;
+  color:#63431f;
+  background:linear-gradient(180deg, #e9d8b6 0%, #d8c094 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8), inset 0 0 0 1px rgba(184,154,102,.55), 0 -1px 0 rgba(120,86,40,.25);
+  border:1px solid rgba(150,116,62,.55);
+  border-bottom:0;
+  letter-spacing:2px;
+  transition:color .18s, background .18s, transform .18s, box-shadow .18s;
+}
+.tab button.on{
+  color:#ffe8b4;
+  background:linear-gradient(180deg, #a52c1d 0%, #8a2114 48%, #6d140b 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,222,160,.55),
+    inset 0 1px 0 rgba(255,222,160,.35),
+    inset 0 -2px 0 rgba(0,0,0,.35),
+    0 -2px 8px rgba(165,44,29,.35),
+    0 6px 14px -6px rgba(90,20,10,.6);
+  text-shadow:0 1px 0 rgba(0,0,0,.5);
+  transform:translateY(1px);
+}
+
+
+/* 页签滑块（motion.js 的 .tabInd 滑到哪，哪就是一枚朱漆签） */
+.tabInd{
+  background:
+    linear-gradient(180deg, rgba(255,214,150,.18) 0%, transparent 30%),
+    linear-gradient(180deg, #a52c1d 0%, #8a2114 48%, #6d140b 100%) !important;
+  border:1px solid #e8c377;
+  border-bottom:0;
+  box-shadow:
+    inset 0 1px 0 rgba(255,222,160,.45),
+    inset 0 -2px 0 rgba(0,0,0,.3),
+    0 -2px 10px rgba(165,44,29,.35),
+    0 4px 12px -4px rgba(0,0,0,.55) !important;
+}
+html.mReady .tab button{ color:#63431f; letter-spacing:2px; }
+html.mReady .tab button.on{
+  color:#ffe8b4 !important;
+  text-shadow:0 1px 0 rgba(0,0,0,.55);
+  letter-spacing:3px;
+}
+
+/* 标题、提示、分隔 */
+.sec h2{ color:#2f1d0c; letter-spacing:3px; }
+.sec h2:before{ width:4px; background:linear-gradient(180deg, #a52c1d, #6d140b); box-shadow:1px 0 0 rgba(232,195,119,.75); }
+.sec span{ color:#8a6a42; }
+.hint{
+  background:linear-gradient(90deg, rgba(255,248,232,.72), rgba(255,248,232,.34));
+  border:1px solid rgba(176,142,86,.35);
+  border-left:3px solid var(--shi);
+  border-radius:2px 10px 10px 2px;
+  padding:9px 11px;
+  color:#55401f;
+}
+.hint b{ color:#8a2a1c; }
+
+/* 按钮：金箔压印 */
+.btn{
+  background:linear-gradient(180deg, #fbe8b0 0%, #ebc272 40%, #d09a3c 78%, #b98430 100%);
+  border:1px solid #8a6420;
+  color:#331d04;
+  text-shadow:0 1px 0 rgba(255,240,200,.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255,248,224,.85),
+    inset 0 -2px 0 rgba(96,60,10,.32),
+    0 4px 12px -5px rgba(74,46,10,.65);
+  letter-spacing:2px;
+}
+.btn:active{ transform:translateY(1px) scale(.985); filter:brightness(.96); }
+.btn.ghost{
+  background:linear-gradient(180deg, #f7eed8 0%, #e6d4ae 100%);
+  color:#5c4526; border:1px solid #b89a66;
+  text-shadow:0 1px 0 rgba(255,255,255,.6);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7), 0 2px 6px -3px rgba(74,46,10,.45);
+}
+
+/* 面板：纸页 + 压印金线 */
+.sheet{
+  background:
+    radial-gradient(140% 70% at 50% 0%, rgba(255,252,240,.7), transparent 55%),
+    linear-gradient(170deg, #fcf4e2 0%, #f1e3c6 56%, #e7d4ac 100%);
+  border:1px solid #b08a4e;
+  box-shadow:
+    0 0 0 3px #f8eed8, 0 0 0 4px #b08a4e,
+    0 0 0 5px rgba(138,106,58,.35),
+    0 26px 60px -18px rgba(0,0,0,.7);
+}
+.sheet .x{ background:linear-gradient(180deg,#f7ecd4,#e8d6b0); border:1px solid #b89a66; color:#6b4a22; }
+
+/* 列表条目 */
+.menuRow{
+  background:linear-gradient(180deg, #fcf6e8 0%, #f2e6cc 100%);
+  border:1px solid #cdb584;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8), 0 2px 8px -5px rgba(0,0,0,.5);
+}
+.menuRow:active{ background:linear-gradient(180deg,#f6ecd4,#ecdcba); }
+.menuRow .mt{ color:#33200e; letter-spacing:1px; }
+.pitem{
+  background:linear-gradient(180deg, #fcf7e9 0%, #f3e7cd 100%);
+  border:1px solid #cdb584;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.75), 0 3px 10px -6px rgba(0,0,0,.5);
+}
+.pitem.me{
+  background:linear-gradient(160deg, #fffbf0 0%, #f8edd6 60%, #f2e2bf 100%);
+  border-color:#d0a960;
+  box-shadow:inset 0 0 0 1px rgba(232,195,119,.55), 0 4px 14px -7px rgba(90,60,20,.6);
+}
+
+/* 图鉴 / 成就 / 弹层深色面：改朱漆 */
+.codexTop{
+  background:linear-gradient(180deg, #3a0f0a, #240805) !important;
+  border-bottom:1px solid #b98a3e !important;
+  box-shadow:0 4px 14px -6px rgba(0,0,0,.7);
+}
+.codexTop b{ color:#f0d48a; letter-spacing:3px; text-shadow:0 1px 0 rgba(0,0,0,.6); }
+.dlg{
+  background:
+    radial-gradient(130% 60% at 50% 0%, rgba(255,208,140,.10), transparent 60%),
+    linear-gradient(170deg, #2e0f0a 0%, #1c0805 60%, #140604 100%);
+  border:1px solid #b98a3e;
+  box-shadow:0 0 0 3px #120604, 0 0 0 4px rgba(185,138,62,.55), 0 24px 60px -14px #000;
+}
+.dlg h3{ color:#f5d996; letter-spacing:3px; text-shadow:0 1px 0 rgba(0,0,0,.6); }
+.dlg .sub{ color:#b99a6a; }
+.dlg p{ color:#e3d3b6; }
+.dlg p b{ color:#ffdb92; }
+
+
+/* 杵的余额卡：朱漆小匾 */
+.cuBox{
+  border-radius:12px;
+  background:
+    radial-gradient(120% 100% at 0% 0%, rgba(255,208,140,.14), transparent 55%),
+    linear-gradient(150deg, #54150d 0%, #340d08 58%, #1f0704 100%);
+  border:1px solid #b98a3e;
+  box-shadow:
+    inset 0 1px 0 rgba(255,222,160,.24),
+    inset 0 -2px 0 rgba(0,0,0,.35),
+    0 8px 20px -12px rgba(0,0,0,.75);
+}
+.cuBox .cuBig b{
+  background:linear-gradient(180deg, #fff3cf 0%, #f2d28c 42%, #d8a94f 70%, #b07f2a 100%);
+  -webkit-background-clip:text; background-clip:text;
+  -webkit-text-fill-color:transparent; color:transparent;
+  filter:drop-shadow(0 1px 0 rgba(0,0,0,.65));
+}
+.cuBox .cuBig span{ color:#e2c692; }
+.cuBox .cuTip{ color:#c2a474; }
+
+/* 今日任务 / 流水：牛皮纸单 */
+.taskBox{
+  border-radius:12px;
+  border:1px solid #d2b98c;
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgba(255,253,245,.7), transparent 55%),
+    linear-gradient(180deg, #fdf8eb 0%, #f5e9d0 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85), 0 3px 10px -8px rgba(50,30,8,.75);
+}
+.taskBox .tk{ border-bottom-color:#dcc9a2; }
+.taskBox .tk .tt{ color:#45311b; }
+.taskBox .tk .tg{ color:#8f5a12; }
+.taskBox .tk .td{ border-color:#bfa47a; background:#fffdf6; }
+.taskBox .tk.done .td{ background:#2f7a5e; border-color:#2f7a5e; }
+
+/* 全服唯一卡横幅：朱漆描金 */
+.legendBar{
+  background:
+    radial-gradient(120% 100% at 0% 0%, rgba(255,208,140,.16), transparent 55%),
+    linear-gradient(120deg, #4a120c, #6a1c12 45%, #3a0e09);
+  border:1px solid #c2913a;
+  box-shadow:inset 0 1px 0 rgba(255,222,160,.25), 0 6px 18px -10px rgba(0,0,0,.7), 0 0 16px rgba(194,145,58,.18);
+}
+
+/* 主站卡片：纸边压印 */
+.dcard{ filter:drop-shadow(0 6px 14px rgba(48,28,8,.35)); }
+
+/* ============================================================
+   二、园子：牛皮纸水牌面
+   ============================================================ */
+.p2{
+  background:
+    radial-gradient(115% 78% at 50% 0%, rgba(255,251,238,.62) 0%, transparent 46%),
+    radial-gradient(56% 40% at 10% 86%, rgba(150,104,42,.15) 0%, transparent 70%),
+    radial-gradient(48% 36% at 92% 22%, rgba(170,120,50,.12) 0%, transparent 72%),
+    repeating-linear-gradient(0deg, rgba(96,66,26,.028) 0 1px, transparent 1px 4px),
+    var(--fiber),
+    linear-gradient(178deg, #f3e7ce 0%, #ead9b7 50%, #dfcaa2 100%);
+  background-size:auto, auto, auto, auto, 320px 320px, auto;
+  color:var(--ink-0);
+}
+
+/* 顶栏：朱漆匾额 */
+.p2-hud{
+  background:
+    linear-gradient(180deg, rgba(255,214,150,.10) 0%, transparent 24%),
+    linear-gradient(180deg, #5d1a11 0%, #43100a 46%, #2e0a06 100%);
+  border-bottom:1px solid #1a0503;
+  box-shadow:
+    inset 0 1px 0 rgba(255,222,160,.26),
+    inset 0 -3px 0 #240805,
+    inset 0 -4px 0 rgba(232,195,119,.55),
+    0 6px 16px -7px rgba(0,0,0,.7);
+}
+.p2-title b{
+  background:linear-gradient(180deg, #fff3cf 0%, #f2d28c 40%, #d8a94f 64%, #b07f2a 100%);
+  -webkit-background-clip:text; background-clip:text;
+  -webkit-text-fill-color:transparent; color:transparent;
+  filter:drop-shadow(0 1px 0 rgba(0,0,0,.7));
+  letter-spacing:4px;
+}
+.p2-seal{
+  color:#ffe7b0;
+  background:radial-gradient(circle at 34% 26%, #c63a28 0%, #9a2418 52%, #6d130c 100%);
+  border:1px solid #f0c877;
+  box-shadow:inset 0 0 0 1px #7d1a10, inset 0 1px 0 rgba(255,222,160,.45), 0 2px 5px rgba(0,0,0,.5);
+  text-shadow:0 1px 0 rgba(0,0,0,.45);
+}
+.p2-hud-r > div{
+  background:linear-gradient(180deg, #260b06, #150504);
+  border:1px solid #b98a3e;
+  box-shadow:inset 0 1px 0 rgba(255,214,150,.2), 0 2px 6px rgba(0,0,0,.4);
+}
+.p2-hud-r i{ color:#c8a674; }
+.p2-hud-r b{ color:#ffdc92; text-shadow:0 0 10px rgba(255,190,80,.28); }
+.p2-hud-r b.neg{ color:#f09c84; }
+.p2-q{
+  border:1px solid rgba(232,195,119,.5);
+  background:linear-gradient(180deg, rgba(255,238,200,.14), rgba(255,238,200,.04));
+  color:#e6cc98;
+  box-shadow:0 2px 6px rgba(0,0,0,.35);
+}
+.p2-q:active{ color:#ffe2a4; border-color:#e8c377; }
+.p2-sign-t{ color:#c9ab7c; }
+.p2-sign-t b{ color:#ffdc92; letter-spacing:.5px; }
+.p2-track{
+  background:#2a0e08;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.75), 0 0 0 1px rgba(185,138,62,.35);
+}
+.p2-track i{
+  background:linear-gradient(90deg, #a8762a 0%, #e8c377 60%, #ffe9b4 100%);
+  box-shadow:0 0 8px rgba(255,210,120,.55);
+}
+
+/* 页签：纸签挂匾下 */
+.p2-nav{
+  background:linear-gradient(180deg, #2a0a06, #200805 70%, #1a0604);
+  border-bottom:1px solid #b98a3e;
+  box-shadow:0 1px 0 rgba(255,222,160,.18), 0 6px 14px -8px rgba(0,0,0,.65);
+  gap:6px; padding:9px 12px 8px;
+}
+.p2-nav button{
+  border-radius:8px 8px 4px 4px;
+  border:1px solid rgba(120,84,40,.75);
+  background:linear-gradient(180deg, #e6d4b0 0%, #d0b98c 100%);
+  color:#5e3f1c;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.75), inset 0 0 0 1px rgba(184,154,102,.35), 0 2px 5px rgba(0,0,0,.35);
+  letter-spacing:2px;
+}
+.p2-nav button.on{
+  color:#2c1603;
+  background:linear-gradient(180deg, #fbe7ad 0%, #ebc272 44%, #cf993b 80%, #b98430 100%);
+  border-color:#8a6420;
+  box-shadow:
+    inset 0 1px 0 rgba(255,248,224,.9),
+    inset 0 -2px 0 rgba(96,60,10,.32),
+    0 3px 10px -3px rgba(0,0,0,.65),
+    0 0 12px rgba(232,195,119,.25);
+  text-shadow:0 1px 0 rgba(255,240,200,.55);
+  transform:translateY(-1px);
+}
+.p2-nav button em{ color:#a52c1d; font-weight:800; }
+
+/* 小标题 */
+.p2-cap h4{ color:#2f1d0c; letter-spacing:3px; }
+.p2-cap h4::before{ width:4px; background:linear-gradient(180deg, #a52c1d, #6d140b); box-shadow:1px 0 0 rgba(232,195,119,.7); }
+.p2-cap > span{ color:#8a6a42; }
+
+/* 提示纸条：压朱砂线 */
+.p2-notice{
+  padding:10px 12px;
+  border:1px solid rgba(170,132,78,.5);
+  border-left:3px solid var(--shi);
+  border-radius:2px 10px 10px 2px;
+  background:
+    linear-gradient(180deg, rgba(255,251,240,.86), rgba(250,238,214,.66));
+  box-shadow:0 1px 0 rgba(255,255,255,.7) inset, 0 3px 10px -8px rgba(60,36,10,.7);
+  color:#4c3a22;
+  font-size:12.2px;
+}
+.p2-notice b{ color:#8f2618; }
+
+/* 戏单水牌位：纸页 + 票根虚线边 */
+.p2-plate{
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(255,253,245,.7), transparent 55%),
+    linear-gradient(180deg, #fdf8ec 0%, #f6ebd4 60%, #f0e1c2 100%);
+  border:1px solid #d2b98c;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85), 0 3px 12px -7px rgba(60,36,10,.6);
+}
+.p2-plate.empty{
+  background:
+    repeating-linear-gradient(135deg, rgba(160,128,76,.05) 0 6px, transparent 6px 12px),
+    linear-gradient(180deg, rgba(253,248,236,.6), rgba(240,225,194,.55));
+  border-style:dashed;
+  border-color:#c6a978;
+}
+.p2-plate.key{
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255,246,220,.85), transparent 60%),
+    linear-gradient(180deg, #fffaf0 0%, #f8edd4 60%, #f2e2bd 100%);
+  border-color:#c9973f;
+  box-shadow:
+    inset 0 0 0 1px rgba(232,195,119,.55),
+    inset 0 1px 0 rgba(255,255,255,.9),
+    0 4px 14px -6px rgba(120,80,20,.55);
+}
+.p2-ppos{ color:#8a5a1a; letter-spacing:1.5px; }
+.p2-plate.key .p2-pno{
+  background:radial-gradient(circle at 35% 28%, #c63a28, #8a1f13);
+  color:#ffe7b0;
+  box-shadow:inset 0 0 0 1px rgba(255,222,160,.6), 0 2px 5px rgba(0,0,0,.35);
+  border-color:#f0c877;
+}
+
+/* 班子名单：牛皮卡片 + 朱砂名章 */
+.p2-man{
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgba(255,253,245,.65), transparent 50%),
+    linear-gradient(180deg, #fdf8eb 0%, #f6ebd3 100%);
+  border:1px solid #d2b98c;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85), 0 3px 10px -8px rgba(50,30,8,.75);
+  transition:border-color .16s, transform .14s, box-shadow .16s;
+}
+.p2-man:active{ border-color:#b98a4e; transform:scale(.995); }
+.p2-ava{
+  border-radius:6px;
+  background:radial-gradient(circle at 34% 26%, #c63a28 0%, #9a2418 50%, #6d130c 100%);
+  border:1px solid #f0c877;
+  box-shadow:
+    inset 0 0 0 2px #7d1a10,
+    inset 0 0 0 3px rgba(255,222,160,.45),
+    0 2px 5px rgba(0,0,0,.3);
+  color:#ffe7b0;
+  text-shadow:0 1px 0 rgba(0,0,0,.5);
+}
+.p2-mn{ color:#33200e; }
+.p2-msub{ color:#8a6a42; }
+
+/* 按钮：金箔主钮 / 纸签副钮 */
+.p2-go{
+  background:linear-gradient(180deg, #fbe8b0 0%, #ebc272 40%, #d09a3c 78%, #b98430 100%);
+  border:1px solid #8a6420;
+  color:#331d04;
+  text-shadow:0 1px 0 rgba(255,240,200,.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255,248,224,.9),
+    inset 0 -2px 0 rgba(96,60,10,.32),
+    0 5px 14px -6px rgba(58,34,6,.75);
+  transition:transform .12s, filter .2s, box-shadow .2s;
+}
+.p2-go:disabled{
+  background:linear-gradient(180deg, #efe4cb, #e0d0ae);
+  color:#a08a62; border-color:#cdb98e;
+  text-shadow:none;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6);
+}
+.p2-buy, .p2-mini{
+  border:1px solid #b08a4e;
+  background:linear-gradient(180deg, #fbf2dc 0%, #ecd9b2 100%);
+  color:#5e3f10;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8), 0 2px 6px -4px rgba(60,36,10,.6);
+  transition:filter .15s, transform .12s;
+}
+.p2-buy:active:not(:disabled), .p2-mini:active{ transform:translateY(1px); }
+.p2-buy:disabled{ color:#b3a07c; border-color:#dccaa4; background:linear-gradient(180deg,#f4ecd9,#e9dcc0); box-shadow:none; }
+
+/* 待办条 / 台口 / 预报 */
+.p2-todo{
+  border:1px solid rgba(170,132,78,.5);
+  border-left:3px solid var(--shi);
+  border-radius:2px 10px 10px 2px;
+  background:linear-gradient(180deg, rgba(255,251,240,.9), rgba(249,237,213,.72));
+  color:#4c3a22;
+  box-shadow:0 3px 10px -8px rgba(60,36,10,.7);
+}
+.p2-todo b{ color:#8f2618; }
+.p2-todo:active{ background:linear-gradient(180deg,#f9f0dc,#f0e0be); }
+
+/* 深色弹层：朱漆木牌 + 金线 */
+.p2-sheet{
+  background:
+    radial-gradient(130% 60% at 50% 0%, rgba(255,208,140,.12), transparent 58%),
+    linear-gradient(170deg, #30100a 0%, #1d0906 58%, #140604 100%);
+  border:1px solid #c2913a;
+  box-shadow:
+    0 0 0 3px #120604,
+    0 0 0 4px rgba(194,145,58,.55),
+    0 24px 60px -14px #000;
+}
+.p2-sh-hd{ border-bottom:1px solid rgba(194,145,58,.35); }
+.p2-sh-hd b{
+  background:linear-gradient(180deg, #fff0c6, #e8c377 55%, #c2913a);
+  -webkit-background-clip:text; background-clip:text;
+  -webkit-text-fill-color:transparent; color:transparent;
+  filter:drop-shadow(0 1px 0 rgba(0,0,0,.6));
+  letter-spacing:3px;
+}
+.p2-sh-x{
+  border:1px solid rgba(194,145,58,.55);
+  background:linear-gradient(180deg, #2a0c07, #170504);
+  color:#e2c692;
+}
+.p2-sh-bd{ color:#e3d3b6; }
+
+/* ============================================================
+   三、v37 新件：表情、气泡、情绪、酥粘、插曲、人市
+   ============================================================ */
+.p2-emo{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:26px; height:24px; flex:none; padding:0; margin:0 5px 0 0;
+  border-radius:7px;
+  border:1px solid #c9a56a;
+  background:radial-gradient(circle at 34% 26%, #fffaf0 0%, #f3e4c6 58%, #e3cda2 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 2px 5px -3px rgba(60,36,10,.6);
+  font:400 14px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+  cursor:pointer; vertical-align:middle;
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .12s, box-shadow .16s, border-color .16s;
+}
+.p2-emo:active{ transform:scale(.94); }
+.p2-emo.sm{ width:20px; height:19px; margin:0 0 0 4px; border-radius:50%; font-size:11px; }
+.p2-emo.big{
+  width:50px; height:50px; margin:0; border-radius:14px; font-size:29px;
+  border-color:#b08a4e;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.95),
+    inset 0 0 0 1px rgba(232,195,119,.55),
+    0 5px 12px -6px rgba(60,36,10,.65);
+}
+.p2-emo.tap{ animation:p2EmoTap .55s cubic-bezier(.3,1.5,.5,1); border-color:#e8c377; }
+@keyframes p2EmoTap{
+  0%{ transform:scale(1); }
+  32%{ transform:scale(1.22) rotate(-6deg); box-shadow:0 0 0 4px rgba(232,195,119,.35), 0 4px 12px -4px rgba(60,36,10,.6); }
+  62%{ transform:scale(.96) rotate(3deg); }
+  100%{ transform:scale(1); }
+}
+.p2-mood-t{ color:#8f2618; font:800 11.5px/1 var(--kai, serif); letter-spacing:.5px; }
+
+.p2-moodbox{
+  display:flex; align-items:center; gap:12px;
+  margin:2px 0 10px; padding:10px 12px;
+  border:1px solid #d2b98c; border-radius:12px;
+  background:
+    radial-gradient(120% 100% at 0% 0%, rgba(255,253,245,.8), transparent 55%),
+    linear-gradient(135deg, #fbf3e0 0%, #f1e2c2 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 4px 12px -8px rgba(50,30,8,.7);
+}
+.p2-moodbox > div{ min-width:0; flex:1; }
+.p2-moodbox b{ display:block; font:800 15px/1.2 var(--kai, serif); letter-spacing:2px; color:#7d1a10; }
+.p2-moodbox i{ display:inline-block; margin-top:3px; font:400 11.5px/1.4 var(--kai, serif); font-style:normal; color:#8a6a44; }
+.p2-moodbox span{ display:block; margin-top:3px; font:400 10.5px/1.4 var(--kai, serif); color:#a08a66; letter-spacing:.5px; }
+
+/* 点表情冒出的气泡：一张写了心里话的纸签 */
+.p2-bubble{
+  position:fixed; z-index:9400;
+  width:max-content; max-width:min(260px, calc(100vw - 24px));
+  padding:9px 12px 10px;
+  border-radius:12px;
+  background:
+    linear-gradient(180deg, #fffbf1 0%, #f8ecd4 100%);
+  border:1.5px solid var(--shi);
+  box-shadow:
+    0 0 0 2px rgba(255,250,236,.85),
+    0 0 0 3px rgba(176,138,80,.35),
+    0 14px 30px -10px rgba(40,22,4,.7);
+  color:#33200e;
+  font:400 12.5px/1.7 var(--song, serif);
+  animation:p2BubIn .22s cubic-bezier(.2,1.3,.4,1) both;
+}
+.p2-bubble b{
+  display:flex; align-items:baseline; justify-content:space-between; gap:12px;
+  margin:0 0 5px;
+  font:800 12px/1.2 var(--kai, serif); color:#7d1a10; letter-spacing:1px;
+}
+.p2-bubble b i{
+  font:400 10.5px/1 var(--kai, serif); font-style:normal; color:#8a6a44; letter-spacing:.5px;
+  padding:2px 6px; border-radius:3px; background:rgba(165,44,29,.08);
+}
+.p2-bubble p{ margin:0; }
+.p2-bubble::after{
+  content:""; position:absolute; left:50%; bottom:-7.5px;
+  width:12px; height:12px; margin-left:-6px;
+  background:#f8ecd4; border-right:1.5px solid var(--shi); border-bottom:1.5px solid var(--shi);
+  transform:rotate(45deg);
+}
+.p2-bubble.dn::after{
+  bottom:auto; top:-7.5px;
+  background:#fffbf1; border-right:0; border-bottom:0;
+  border-left:1.5px solid var(--shi); border-top:1.5px solid var(--shi);
+}
+@keyframes p2BubIn{
+  from{ opacity:0; transform:translateY(6px) scale(.92); }
+  to{ opacity:1; transform:translateY(0) scale(1); }
+}
+
+/* 酥粘：行话好光景，牌上一个朱砂小戳 */
+.p2-sk.p2-stick{
+  display:inline-block;
+  margin-left:6px; padding:2px 7px 2px;
+  border-radius:3px;
+  font:800 10px/1.3 var(--kai, serif); font-style:normal; letter-spacing:1px;
+  color:#ffe8b4;
+  background:linear-gradient(180deg, #b0301f, #7d1a10);
+  border:1px solid #f0c877;
+  box-shadow:inset 0 1px 0 rgba(255,222,160,.3), 0 2px 5px -2px rgba(0,0,0,.5);
+  text-shadow:0 1px 0 rgba(0,0,0,.4);
+  vertical-align:middle;
+}
+
+/* 插曲：中了、没中、不咸不淡 */
+.p2-ev{ border-left-width:3px; }
+.p2-ev.flat{ border-left-color:#b89a6a; background:rgba(255,240,210,.05); color:#d9c9ab; }
+.p2-ev.flat b{ background:rgba(232,195,119,.14); color:#e8c377; }
+
+/* 人市入口纸签 */
+.p2-market-cta{
+  margin-top:16px; padding-top:12px;
+  border-top:1px dashed rgba(150,116,62,.6);
+}
+.p2-market-cta .p2-notice{ margin-bottom:0; }
+
+/* 名章 / 小标签微调 */
+.p2-lv i.on{ background:linear-gradient(90deg, #a8762a, #e8c377); }
+.p2-tip{ color:#8a6a42; }
+
+
+/* ---------- 图鉴 / 成就全屏页：同样铺牛皮纸 ---------- */
+#codex, #ach{
+  background:
+    radial-gradient(115% 80% at 50% 0%, rgba(255,251,238,.6) 0%, transparent 46%),
+    radial-gradient(56% 40% at 10% 86%, rgba(150,104,42,.15) 0%, transparent 70%),
+    repeating-linear-gradient(0deg, rgba(96,66,26,.028) 0 1px, transparent 1px 4px),
+    var(--fiber),
+    linear-gradient(178deg, #f2e6cc 0%, #e8d6b3 50%, #dcc69d 100%);
+  background-size:auto, auto, auto, 320px 320px, auto;
+}
+.codexTop{
+  background:
+    linear-gradient(180deg, rgba(255,214,150,.10) 0%, transparent 24%),
+    linear-gradient(180deg, #5d1a11 0%, #43100a 46%, #2e0a06 100%) !important;
+  border-bottom:1px solid #1a0503 !important;
+  box-shadow:inset 0 1px 0 rgba(255,222,160,.25), inset 0 -3px 0 #240805, inset 0 -4px 0 rgba(232,195,119,.5), 0 6px 16px -8px rgba(0,0,0,.7) !important;
+}
+.codexTop b{
+  background:linear-gradient(180deg, #fff3cf 0%, #f2d28c 40%, #d8a94f 64%, #b07f2a 100%);
+  -webkit-background-clip:text; background-clip:text;
+  -webkit-text-fill-color:transparent; color:transparent;
+  filter:drop-shadow(0 1px 0 rgba(0,0,0,.7));
+  letter-spacing:3px;
+}
+.codexTop button{
+  border:1px solid rgba(194,145,58,.6) !important;
+  background:linear-gradient(180deg, #2a0c07, #170504) !important;
+  color:#e2c692 !important;
+  box-shadow:inset 0 1px 0 rgba(255,214,150,.18);
+}
+#codexSearch{
+  border:1px solid rgba(194,145,58,.55) !important;
+  background:linear-gradient(180deg, #220a06, #140504) !important;
+  color:#f0dcb4 !important;
+}
+#codexSearch::placeholder{ color:#a88a5e; }
+.codexStat{ color:#6b4f2a; }
+.codexStat b{ color:#8f2618; }
+.arow{
+  border:1px solid #d2b98c;
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgba(255,253,245,.7), transparent 55%),
+    linear-gradient(180deg, #fdf8eb 0%, #f5e9d0 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85), 0 3px 10px -8px rgba(50,30,8,.75);
+}
+
+/* ---------- 浮出的一句提示：朱漆小条 ---------- */
+.toast{
+  background:linear-gradient(180deg, rgba(64,18,11,.97) 0%, rgba(32,9,5,.97) 100%);
+  border:1px solid #c2913a;
+  color:#f5e0b6;
+  box-shadow:inset 0 1px 0 rgba(255,222,160,.22), 0 0 0 1px rgba(0,0,0,.4), 0 10px 24px -10px #000;
+}
+.p2-toast{
+  background:linear-gradient(180deg, rgba(64,18,11,.97) 0%, rgba(32,9,5,.97) 100%);
+  border-color:#c2913a;
+  color:#f5e0b6;
+  box-shadow:inset 0 1px 0 rgba(255,222,160,.22), 0 0 0 1px rgba(0,0,0,.4), 0 10px 24px -10px #000;
+}
+
+/* 窄屏收紧一点气泡与情绪块 */
+@media (max-width:360px){
+  .p2-bubble{ font-size:12px; }
+  .p2-emo.big{ width:44px; height:44px; font-size:25px; }
+}

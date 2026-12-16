@@ -188,6 +188,66 @@
     return out;
   }
 
+  /* ---------- v37 演员情绪：表情符号 + 行话（生气叫夯了，哭了叫撇苏了） ---------- */
+  function MDEF(k) {
+    var M = window.PARK_MOOD && window.PARK_MOOD.defs;
+    return (M && M[k]) || { name: '平常', sub: '', emo: ['\ud83d\ude42'] };
+  }
+  function moodOf(n) {
+    if (!n) return 'ping';
+    if (isGone(n)) return 'pie';
+    if (isFired(n)) return 'meng';
+    if (S.emo && S.emo[n] && S.emo[n].k && (S.emo[n].until || 0) >= absDay()
+      && MDEF(S.emo[n].k).name !== '平常') return S.emo[n].k;
+    if (renOf(n) <= -2) return 'hang';
+    if (faOf(n) >= 2) return 'fa';
+    if (renOf(n) === -1) return 'bie';
+    if (!D[n] || (!(D[n].p || []).length && !D[n].s)) return 'chou';
+    if (isOut(n)) return 'le';
+    if (renOf(n) >= 2) return 'kuang';
+    if (renOf(n) === 1) return 'le';
+    if (fameOf(n) >= 4) return 'piao';
+    if ((S.cash || 0) < 300) return 'huang';
+    if (faOf(n) === 1) return 'fa';
+    return 'ping';
+  }
+  function moodEmoji(n) {
+    var e = MDEF(moodOf(n)).emo || ['\ud83d\ude42'];
+    var h = 0, str = String(n || '');
+    for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 9973;
+    return e[h % e.length];
+  }
+  function moodSay(n) {
+    var k = moodOf(n);
+    var L = (window.PARK_MOOD && window.PARK_MOOD.lines && window.PARK_MOOD.lines[k]) || [];
+    if (!L.length) return '';
+    return L[(Math.random() * L.length) | 0];
+  }
+  /* 人市入手一个人 = 发一张他的演员卡（进图鉴，也进班子） */
+  var _cardNameMap = null;
+  function actorCardId(n) {
+    if (!_cardNameMap) {
+      _cardNameMap = {};
+      try {
+        (CARDS || []).forEach(function (c) {
+          if (c.g === 'actor' && c.a && c.a.n) _cardNameMap[c.a.n] = c.i;
+        });
+      } catch (e) { }
+    }
+    return _cardNameMap[n] || '';
+  }
+  function grantActorCard(n) {
+    var st = window.__qa && window.__qa.state ? window.__qa.state() : null;
+    if (!st) return false;
+    var cid = actorCardId(n);
+    if (!cid) return false;
+    if (!st.fulls) st.fulls = {};
+    if (!st.fulls[cid]) st.fulls[cid] = 1;
+    /* 顺手把人的档立起来：人心、疲惫、情绪都挂在他名下 */
+    if (S && S.cast && !S.cast[n]) S.cast[n] = { ren: 0, fa: 0 };
+    return true;
+  }
+
   /* 台上的一对：卡池里真有这对搭档才算 */
   function legal(a, b) {
     if (!a || !b || a === b) return false;
@@ -427,7 +487,7 @@
   function newState() {
     var cast = {};
     return {
-      rep: REP0,
+      rep: REP0, stickUntil: 0, emo: {},
       name: DEF_NAME,
       sign: 0, cash: START_CASH, day: 1, season: 1, nights: 0, total: 0,
       level: 0, seats: LEVELS[0].seats,
@@ -467,6 +527,8 @@
     if (typeof S.total !== 'number') S.total = 0;
     if (typeof S.name !== 'string' || !S.name) S.name = DEF_NAME;
     if (typeof S.rep !== 'number') S.rep = REP0;
+    if (typeof S.stickUntil !== 'number') S.stickUntil = 0;
+    if (!S.emo || typeof S.emo !== 'object') S.emo = {};
     if (!S.bets || typeof S.bets.n !== 'number') S.bets = { n: 0, w: 0, net: 0 };
     if (!S.history) S.history = [];
     if (!S.up) S.up = { face: 0, tea: 0, back: 0, school: 0 };
@@ -1197,6 +1259,30 @@
     });
     return h;
   }
+  function showEmo(btn, n) {
+    if (!btn || !n) return;
+    var old = el('p2Bubble');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var k = moodOf(n), md = MDEF(k), line = moodSay(n);
+    if (!line) return;
+    var b = document.createElement('div');
+    b.id = 'p2Bubble'; b.className = 'p2-bubble';
+    b.innerHTML = '<b>' + esc(n) + '<i>' + esc(md.name) + '</i></b><p>' + esc(line) + '</p>';
+    document.body.appendChild(b);
+    var r = btn.getBoundingClientRect(), br = b.getBoundingClientRect();
+    var vw = window.innerWidth || 390, vh = window.innerHeight || 800;
+    var left = clamp(r.left + r.width / 2 - br.width / 2, 10, Math.max(10, vw - br.width - 10));
+    var top = r.top - br.height - 10;
+    if (top < 12) { top = Math.min(vh - br.height - 12, r.bottom + 10); b.classList.add('dn'); }
+    b.style.left = Math.round(left) + 'px';
+    b.style.top = Math.round(Math.max(10, top)) + 'px';
+    btn.classList.remove('tap'); void btn.offsetWidth; btn.classList.add('tap');
+    if (G.emoT) clearTimeout(G.emoT);
+    G.emoT = setTimeout(function () {
+      var x = el('p2Bubble');
+      if (x && x.parentNode) x.parentNode.removeChild(x);
+    }, 4800);
+  }
   function toast(t) {
     var d = el('p2Toast');
     if (!d) {
@@ -1515,13 +1601,13 @@
       }
     }
     /* 报错活 */
-    if (Math.random() < 0.04 * Math.max(0.3, 1 - 0.15 * (S.up.face || 0))) {
+    if (Math.random() < 0.015 * Math.max(0.3, 1 - 0.15 * (S.up.face || 0))) {
       var bi = 1 + ((Math.random() * 4) | 0), bv = Math.max(1, acts[bi].v - 2);
       acts[bi].v = bv; acts[bi].t = tierOf(bv);
       evAdd(evs, false, '报错活', '报幕的张冠李戴，把' + POSNAME[bi] + '的活报岔了，台下一愣，发挥 −2。');
     }
     /* 台下有人打喷嚏 / 手机响 / 孩子哭 */
-    if (Math.random() < 0.06) {
+    if (Math.random() < 0.025) {
       var di = 1 + ((Math.random() * 4) | 0);
       if (slTop(S.lineup[di], 3) >= 17) {
         evAdd(evs, true, '稳住阵脚', '台下有人打喷嚏、手机又响，' + POSNAME[di] + '一句现挂圆回来，没掉范儿。');
@@ -1531,23 +1617,73 @@
         evAdd(evs, false, '台下走神', '台下有人打喷嚏、孩子哭，' + POSNAME[di] + '被带偏了，发挥 −1。');
       }
     }
-    /* 掉凳儿 / 摔桌子 */
-    if (Math.random() < 0.03) {
-      if ((S.up.back || 0) >= 1) {
-        evAdd(evs, true, '有备无患', '桌椅板凳松了扣，后台顺手换好，台上一点没耽误。');
-      } else {
-        var cost0 = 80 + ((Math.random() * 5) | 0) * 20;
-        bag.side -= cost0;
-        var ei = 1 + ((Math.random() * 4) | 0), ev2 = Math.max(1, acts[ei].v - 1);
-        acts[ei].v = ev2; acts[ei].t = tierOf(ev2);
-        evAdd(evs, false, '掉凳儿', POSNAME[ei] + '一个趔趄把凳子带倒了，台下笑场，修家什花了 '
-          + cost0 + ' 洋，发挥 −1。');
-      }
+  }
+  /* 酥粘：行话，粘子叫住了、观众不离座。接下来几夜实收 +8%、招牌涨一成。 */
+  function isStick() { return !!(S && (S.stickUntil || 0) >= absDay()); }
+  function stickLeft() { return Math.max(0, (S.stickUntil || 0) - absDay()); }
+  function reqOk(req) {
+    if (!req) return true;
+    var lv = S.level || 0, rep = repOf(), cash = S.cash || 0, up = S.up || {};
+    var stage = stageMembers(), ros = roster();
+    var hasPair = false, hasSolo = false;
+    S.lineup.forEach(function (sl) {
+      if (!sl) return;
+      if (sl.c) { } else if (sl.b) hasPair = true; else hasSolo = true;
+    });
+    var anyFame = false;
+    stage.forEach(function (n) { if (fameOf(n) >= 2) anyFame = true; });
+    var conds = {
+      lv1: lv >= 1, lv2: lv >= 2, lv3: lv >= 3, lv4: lv >= 4,
+      repHi: rep >= 70, repLo: rep < 35, repVLo: rep < 20,
+      rich: cash >= 3000, poor: cash < 600,
+      pair: hasPair, solo: hasSolo, stage: stage.length > 0, ros: ros.length > 0,
+      face1: (up.face || 0) >= 1, face2: (up.face || 0) >= 2, tea1: (up.tea || 0) >= 1,
+      back1: (up.back || 0) >= 1, school1: (up.school || 0) >= 1,
+      noface: !(up.face || 0), noback: !(up.back || 0), notea: !(up.tea || 0), noschool: !(up.school || 0),
+      fame: anyFame, land2: (S.spots || []).length >= 2
+    };
+    var arr = String(req).split(',');
+    for (var i = 0; i < arr.length; i++) {
+      var c = arr[i].replace(/^\s+|\s+$/g, '');
+      if (c && !conds[c]) return false;
+    }
+    return true;
+  }
+  function pickStageName() {
+    var ms = stageMembers();
+    if (ms.length) return ms[(Math.random() * ms.length) | 0];
+    var rs = roster();
+    return rs.length ? rs[(Math.random() * rs.length) | 0] : '';
+  }
+  /* 两百多桩插曲：每一桩的概率都极小，一晚最多撞上两桩 */
+  function rollRareEvents(acts, pre, bag, evs) {
+    var pool = window.PARK_EVENTS || [];
+    if (!pool.length) return;
+    var got = 0;
+    for (var i = 0; i < pool.length && got < 2; i++) {
+      var e = pool[i];
+      if (!e || !(e.p > 0)) continue;
+      if (e.req && !reqOk(e.req)) continue;
+      if (Math.random() >= e.p) continue;
+      var nm = '', txt = e.d || '';
+      if (txt.indexOf('{a}') >= 0 || e.ren || e.emo) nm = pickStageName();
+      if (txt.indexOf('{a}') >= 0 && !nm) continue;
+      var amt = Math.abs(e.side || e.sign || e.rep || 0);
+      txt = txt.replace(/\{a\}/g, nm).replace(/\{amt\}/g, String(amt));
+      bag.side += e.side || 0;
+      bag.sign += e.sign || 0;
+      bag.rep += e.rep || 0;
+      if (e.ren && nm) bag.ren[nm] = (bag.ren[nm] || 0) + e.ren;
+      if (e.renAll) stageMembers().forEach(function (x) { bag.ren[x] = (bag.ren[x] || 0) + e.renAll; });
+      if (e.stick) bag.stick = Math.max(bag.stick || 0, e.stick);
+      if (e.emo && nm) bag.emo[nm] = e.emo;
+      evAdd(evs, e.g > 0 ? true : (e.g < 0 ? false : null), e.t, txt);
+      got++;
     }
   }
   function rollSideEvents(acts, pre, bag, evs) {
-    var rep = repOf(), i;
-    /* 观众喊“下去吧” / 闹着退票 */
+    var i;
+    /* 台下一场使泥了：圆回来了 / 观众闹事 */
     var low = -1;
     for (i = 4; i >= 1; i--) { if (acts[i].t <= 1 && !acts[i].mis) { low = i; break; } }
     if (low >= 0 && Math.random() < 0.5) {
@@ -1563,70 +1699,10 @@
           + num(rf) + ' 洋，招牌也折了。');
       }
     }
-    /* 观众上台 */
-    if (Math.random() < 0.03) {
-      var ui = 1 + ((Math.random() * 4) | 0);
-      if (slTop(S.lineup[ui], 4) >= 15) {
-        var tip = 120 + 40 * (S.level || 0);
-        bag.side += tip; bag.sign += 6; bag.rep += 1;
-        evAdd(evs, true, '观众上台', '一位观众非要上台来一段，' + POSNAME[ui] + '顺着接了，台下乐得直拍桌，多给了 '
-          + tip + ' 洋彩头。');
-      } else {
-        bag.side -= 60; bag.sign -= 4;
-        evAdd(evs, false, '观众搅局', '有人喝多了往台上爬，' + POSNAME[ui] + '按不住场，冷了半截。');
-      }
-    }
-    /* 文旅局抽查 */
-    if (Math.random() < 0.035) {
-      if ((S.up.back || 0) >= 1 && (S.up.face || 0) >= 1) {
-        bag.sign += 15; bag.rep += 2;
-        evAdd(evs, true, '文旅局抽查', '证照、消防、后台都齐整，检查的人夸了两句，街坊都知道了。');
-      } else {
-        var fine = 250 + 120 * (S.level || 0);
-        bag.side -= fine; bag.sign -= 5; bag.rep -= 1;
-        evAdd(evs, false, '文旅局抽查', '证照没挂齐，现场罚了 ' + num(fine) + ' 洋，招牌也沾了灰。');
-      }
-    }
-    /* 演员直播 */
-    if (Math.random() < 0.07) {
-      var mem = stageMembers();
-      if (mem.length) {
-        var pn = mem[(Math.random() * mem.length) | 0], pf = dims(pn)[4];
-        if (pf >= 15) {
-          bag.sign += 16; bag.rep += 1;
-          evAdd(evs, true, '演员直播', pn + ' 下台开了会儿直播，聊园子、亮活，顺带给园子招来一拨新观众。');
-        } else if (pf <= 10) {
-          bag.sign -= 8; bag.rep -= 1;
-          evAdd(evs, false, '直播招黑', pn + ' 直播里嘴上没把门，被同行截了图，街坊说了几句闲话。');
-        }
-      }
-    }
-    /* 摆知随礼 */
-    if (Math.random() < 0.035) {
-      var gift = 200 + 100 * (S.level || 0), gm = stageMembers();
-      bag.side -= gift; bag.rep += 2;
-      if (gm.length) { var gmn = gm[(Math.random() * gm.length) | 0]; bag.ren[gmn] = (bag.ren[gmn] || 0) + 1; }
-      evAdd(evs, true, '摆知随礼', '同行摆知，园子随了 ' + gift + ' 洋份子，落下一份人情。');
-    }
-    /* 塞钱派活 */
-    if ((S.level || 0) >= 2 && Math.random() < 0.03) {
-      var br = 300 + 150 * (S.level || 0);
-      bag.side += br; bag.rep -= 2;
-      evAdd(evs, false, '塞钱派活', '有人塞了 ' + br + ' 洋，想让自家孩子上台。钱是进了账，可名声掉了。');
-    }
-    /* 名声坏了：炸穴 */
-    if (rep < 25 && Math.random() < 0.12) {
-      var lose = Math.round(pre.gross * 0.25);
-      bag.side -= lose; bag.sign -= 15; bag.rep -= 2;
-      evAdd(evs, false, '炸穴', '名声坏了，台下一阵起哄，有人喊着退票把场子搅了，赔了 ' + lose + ' 洋。');
-    }
-    /* 名声好：老主顾送匾 */
-    if (rep >= 75 && Math.random() < 0.10) {
-      var bonus = 200 + 60 * (S.level || 0);
-      bag.side += bonus; bag.rep += 1;
-      evAdd(evs, true, '老主顾送匾', '老观众凑钱送了块小匾，还带来一帮朋友，添了 ' + bonus + ' 洋。');
-    }
+    /* 其余全是两百多桩小概率插曲 */
+    rollRareEvents(acts, pre, bag, evs);
   }
+
 
   function runNight() {
     var pre = seatCalc(crowd().got, S.mix);
@@ -1639,12 +1715,12 @@
         gross: 0, real: 0, wage: WAGE * 5 * 0.5, fixed: fixedCost() * 0.5,
         openCost: 0, net: -(WAGE * 5 * 0.5 + fixedCost() * 0.5),
         pressed: 0, bet: null, signGain: 0, occ_u: pre.u,
-        events: [], sideAdj: 0, repDelta: 0, evRen: {}
+        events: [], sideAdj: 0, repDelta: 0, evRen: {}, stick: false, stickDays: 0, evEmo: {}
       };
     }
 
     var acts = [], i, g3 = 0, g3i = [];
-    var bag = { side: 0, sign: 0, rep: 0, ren: {} }, evs = [];
+    var bag = { side: 0, sign: 0, rep: 0, ren: {}, stick: 0, emo: {} }, evs = [];
     for (i = 0; i < 5; i++) {
       var r = act(S.lineup[i]);
       /* 开场上一对：圆粘子不如单口，打九折 */
@@ -1686,7 +1762,7 @@
       var v2 = Math.max(1, acts[4].v - press.pen);
       acts[4].t = tierOf(v2); acts[4].v = v2;
     }
-    /* 台口上的插曲：报错活、场子凉了、打喷嚏、掉凳儿（先动发挥，再算整场） */
+    /* 台口上的插曲：报错活、场子凉了、打喷嚏（先动发挥，再算整场） */
     rollActEvents(acts, bag, evs);
 
     var bot = COEF[acts[4].t];
@@ -1696,8 +1772,10 @@
     /* 返场花篮：不进票房，是台下另给的；园子只落自己那三成 */
     var enc = encoreOf(acts[4].t);
     var real = pre.gross * whole;
-    /* 散场里的插曲：起哄、观众上台、文旅局、直播、摆知、塞钱、炸穴、送匾 */
+    /* 散场里的插曲：泥了圆场 + 两百多桩小概率奇遇 */
     rollSideEvents(acts, pre, bag, evs);
+    /* 酥粘：粘子不散，这一夜实收多落一成 */
+    if (isStick()) bag.side += Math.round(real * 0.08);
     var net = real + (enc ? enc.mine : 0)
       - WAGE * 5 - fixedCost() - pre.openCost - misFee + misBack + bag.side;
 
@@ -1714,6 +1792,7 @@
 
     var faceMul = 1 + 0.40 * (S.up.face || 0);
     var signGain = 0.35 * pre.occ * (1 - S.sign / 3500) * faceMul;
+    if (isStick()) signGain *= 1.1;
 
     return {
       back: false, occ: pre.occ, gate: gate, acts: acts, whole: whole, encore: !!enc, enc: enc,
@@ -1722,7 +1801,8 @@
       signGain: Math.max(0, signGain + bag.sign), occ_u: pre.u,
       mis: mis, misFee: misFee, misBack: misBack, chased: cs.ok,
       chaseN: Object.keys(cs.risk).length + cs.ok.length,
-      events: evs, sideAdj: bag.side, repDelta: bag.rep, evRen: bag.ren
+      events: evs, sideAdj: bag.side, repDelta: bag.rep, evRen: bag.ren,
+      stick: isStick(), stickDays: bag.stick || 0, evEmo: bag.emo || {}
     };
   }
 
@@ -1774,6 +1854,11 @@
       S.sign = Math.max(0, S.sign + r.signGain);
       S.rep = clamp(repOf() + (r.repDelta || 0), REP_MIN, REP_MAX);
       if (r.evRen) Object.keys(r.evRen).forEach(function (n) { addRen(n, r.evRen[n]); });
+      if (r.evEmo) Object.keys(r.evEmo).forEach(function (n) {
+        if (!S.cast[n]) S.cast[n] = { ren: 0, fa: 0 };
+        S.emo[n] = { k: r.evEmo[n], until: absDay() + 2 };
+      });
+      if (r.stickDays) S.stickUntil = Math.max(S.stickUntil || 0, absDay() + r.stickDays);
       var t = r.acts[4].t;
       /* 人心梯度：泥了/闭住了 −2，很温馨 −1，小呲牙 0，大咔嚓/山崩地 +1，兜四角/挑房盖 +2。
          原来大咔嚓是 0，演得漂亮人心一动不动，看着像判负。 */
@@ -2029,6 +2114,8 @@
     var act = document.activeElement;
     var keep = (act && act.dataset && act.dataset.sq)
       ? { id: act.id, s: act.selectionStart, e: act.selectionEnd } : null;
+    /* v37：新入手的人（人市发卡、开包合璧）一进班子就立档——人心、疲惫、情绪都挂在他名下 */
+    roster().forEach(function (n) { if (S.cast && !S.cast[n]) S.cast[n] = { ren: 0, fa: 0 }; });
     paintHud();
     /* 换页回到顶上：不带着上一页的滚动位置，一进来先看见这一页的头 */
     if (G.lastTab !== G.tab) {
@@ -2070,6 +2157,7 @@
       + '  <div class="p2-sign-t"><span>招牌 <b>' + num(S.sign) + '</b>'
       + (S.streak ? '<i class="p2-sk">连演 ' + S.streak + ' 夜 · 票价 +'
         + Math.round(STREAK_STEP * Math.min(S.streak, STREAK_MAX) * 100) + '%</i>' : '')
+      + (isStick() ? '<i class="p2-sk p2-stick">酥粘 · 余 ' + stickLeft() + ' 夜</i>' : '')
       + '</span>'
       + '  <span>' + (nxt ? '到 ' + nxt.sign + ' 可挂匾「' + nxt.n + '」' : '已是最高字号') + '</span></div>'
       + '  <div class="p2-track"><i style="width:' + pct + '%"></i></div>'
@@ -2084,7 +2172,7 @@
     var empty = 0;
     S.lineup.forEach(function (sl) { if (!sl || !slCanPlay(sl)) empty++; });
     if (empty) {
-      if (!roster().length) return { t: '班子还空着——<b>先去「卡包」抽卡</b>，抽到的演员才能上台', a: 'lineup' };
+      if (!roster().length) return { t: '班子还空着——<b>去「卡包」抽卡</b>，或去<b>「人市」</b>入手一张他的演员卡', a: 'lineup' };
       return { t: '还差 <b>' + empty + ' 场</b>没人上，点空牌位选人', a: 'lineup' };
     }
     var lv = levelOf(S.sign), nxt = LEVELS[lv + 1];
@@ -2106,7 +2194,7 @@
       var spare = allPairs().some(function (q2) { return !on[q2[0]] && !on[q2[1]]; });
       return {
         t: '<b>' + esc(tired.n) + '</b> 连着上太久，听腻了 −' + tired.p + '%：'
-          + (spare ? '换一对，或点「帮我排」' : '班子里没别人顶上，得去卡包接着抽'),
+          + (spare ? '换一对，或点「帮我排」' : '班子里没别人顶上，得去卡包或人市再添人'),
         a: 'lineup'
       };
     }
@@ -2179,7 +2267,8 @@
       }
       h += '<div class="p2-plate' + (sl ? '' : ' empty') + (i === 4 ? ' key' : '') + '" data-slot="' + i + '">'
         + '<span class="p2-pno">' + (i + 1) + '</span>'
-        + '<span class="p2-ppos">' + POSNAME[i] + '<i>·</i>' + POSSUB[i] + '</span>'
+        + '<span class="p2-ppos">' + POSNAME[i] + '<i>·</i>' + POSSUB[i]
+        + (sl ? ' <button class="p2-emo sm" data-emo="' + esc(sl.a) + '">' + moodEmoji(sl.a) + '</button>' : '') + '</span>'
         + '<div class="p2-pwho">' + inner + '</div>'
         + (sl ? dvBars(sl) + '<span class="p2-px" data-clear="' + i + '">×</span>'
           + '<span class="p2-pgrip" data-grip="1" aria-label="拖动调换顺序" title="拖动调换顺序">'
@@ -2196,11 +2285,12 @@
     if (!S.lineup.every(function (x) { return x; })) {
       var np = allPairs().length, ns = roster().filter(function (n) { return D[n].s && renOf(n) > -2; }).length;
       if (!roster().length) {
-        h += '<div class="p2-notice">班子里还没人——<b>先去「卡包」抽卡</b>。抽到的演员卡会自己进班子；'
-          + '凑成对，还得是真搭过的两个人。</div>';
+        h += '<div class="p2-notice">班子里还没人——<b>去「卡包」抽卡</b>，或去<b>「人市」入手一张他的演员卡</b>。'
+          + '演员卡会自己进班子；凑成对，还得是真搭过的两个人。'
+          + '<button class="p2-buy" id="p2Market" style="margin-left:8px">逛 人 市</button></div>';
       } else {
         h += '<div class="p2-notice">班子能排 <b>' + np + '</b> 对 · 单活 <b>' + ns + '</b> 个'
-          + (np + ns < 5 ? '——<b>不够排，去卡包接着抽</b>' : '')
+          + (np + ns < 5 ? '——<b>不够排，去卡包或人市再添人</b>' : '')
           + '<button class="p2-buy" id="p2Auto" style="margin-left:8px">帮我排</button></div>';
       }
     }
@@ -2213,7 +2303,8 @@
       + '</div>'
       + '<div class="vs">开门门槛 <b>' + Math.floor(S.seats * 0.15) + '</b> 位'
       + '　场租 <b>' + fixedCost() + '</b> 洋'
-      + '　单间开启 <b>' + openStart() + '</b> 洋/间　名声 <b>' + Math.round(repOf()) + '</b>/100·' + repTitle(repOf()) + '</div>'
+      + '　单间开启 <b>' + openStart() + '</b> 洋/间　名声 <b>' + Math.round(repOf()) + '</b>/100·' + repTitle(repOf())
+      + (isStick() ? '　<b>酥粘</b> 余 ' + stickLeft() + ' 夜' : '') + '</div>'
       + (S.history.length
         ? '<div class="vh">' + S.history.slice(0, 5).reverse().map(function (r) {
           return '<i class="' + (r.back || r.net < 0 ? 'bad' : '') + '" style="height:'
@@ -2340,9 +2431,9 @@
     var list = roster();
     var lackAll = list.filter(function (n) { return !D[n].s && !partnersInHand(n).length; });
     var h = '<div class="p2-cap"><h4>我 的 班 子</h4><span>上过 ' + (S.nights || 0) + ' 夜</span></div>';
-    h += '<div class="p2-notice">台上的一对，只能是<b>真搭过的一对</b>；谁上得了台，只看<b>你抽到的卡</b>。'
-      + '没抽到的演员、搭档，上不了台。'
-      + (lackAll.length ? '下面 <b>' + lackAll.length + '</b> 个人缺搭档——去卡包抽他的搭档。' : '') + '</div>';
+      + '<div class="p2-notice">台上的一对，只能是<b>真搭过的一对</b>；谁上得了台，只看<b>你的卡</b>——'
+      + '抽到的卡，加上人市入手发的演员卡。'
+      + (lackAll.length ? '下面 <b>' + lackAll.length + '</b> 个人缺搭档——去卡包抽他的搭档，或去人市入手他的搭档。' : '') + '</div>';
 
     /* 闲着的人就是外活：不点开他，玩家不会知道能支出去 */
     var idle = list.filter(function (n) {
@@ -2362,8 +2453,12 @@
       + '</div>';
     h += '<div id="p2TroupeList">' + troupeLists() + '</div>';
 
-    h += '<div class="p2-notice" style="margin-top:14px"><b>人市歇了。</b>班子只认抽到的卡：'
-      + '没抽到的演员上不了台，花洋也买不来。<b>去「卡包」接着抽</b>，抽到的演员卡会自己进班子。</div>';
+    h += '<div class="p2-market-cta">'
+      + '<div class="p2-notice" style="margin:0"><b>人市开着，人市也出卡。</b>班子只认卡：抽到的卡，'
+      + '加上人市入手时发的演员卡。买断、撬人、请回来、收下别家放出的——'
+      + '入手就发一张<b>他的演员卡</b>，进图鉴，也进班子。</div>'
+      + '<button class="p2-buy" id="p2Market" style="width:100%;padding:11px;margin-top:8px">逛 人 市 · 入 手 发 卡</button>'
+      + '</div>';
     return h;
   }
 
@@ -2449,10 +2544,12 @@
     if (isFired(n)) tags += '<span class="tag">淤 了</span>';
     if (renOf(n) <= -2 && !isGone(n) && !isFired(n)) tags += '<span class="tag">铁了心</span>';
     var off = !D[n].s && !partnersInHand(n).length;
+    var md0 = MDEF(moodOf(n));
     return '<div class="p2-man' + (off ? ' off' : '') + '" data-man="' + esc(n) + '">'
       + '<div class="p2-ava">' + esc(n.charAt(0)) + '</div>'
       + '<div><div class="p2-mn">' + esc(n) + tags + '</div>'
-      + '<div class="p2-msub">人心 <b>' + RENNAME[renOf(n) + 2] + '</b>　' + esc(sub) + '</div></div>'
+      + '<div class="p2-msub"><button class="p2-emo" data-emo="' + esc(n) + '" title="点一下听他说句心里话">'
+      + moodEmoji(n) + '</button><b class="p2-mood-t">' + md0.name + '</b>　' + esc(sub) + '</div></div>'
       + dvBars({ a: n, b: null })
       + '</div>';
   }
@@ -2720,7 +2817,8 @@
   function showMarket() {
     var h = '<div class="p2-sh-hd"><b>人 市</b><button class="p2-sh-x" data-pclose="1">撤</button></div>'
       + '<div class="p2-sh-bd">'
-      + '<div class="p2-notice">买断一个人进班子，不占收藏。角儿全服只有一份——被别家记住的，'
+      + '<div class="p2-notice"><b>人市也出卡。</b>买断、撬来、请回、收下别家放出的人，'
+      + '入手就发一张<b>他的演员卡</b>——进图鉴，也进班子。角儿全服只有一份——被别家记住的，'
       + '只能按 <b>1.5 倍</b>撬，撬价三成记到原主账上。'
       + '<b>行尾写着「撬」的，点开是撬价</b>；没人记着的，点了就是买断。'
       + '铁了心走了的人要请回来，得掏<b>两倍身价</b>；别家园子淤出来的人，价便宜。</div>'
@@ -2733,10 +2831,11 @@
   function doHire(n, p) {
     S.cash -= p;
     S.bought[n] = 1;
+    grantActorCard(n);            /* 人市入手 = 发他的演员卡：进图鉴，也进班子 */
     S.market = null;
     bust(); persist(); render();
     pullHolds(function () { showMarket(); });
-    toast('买断了 ' + n);
+    toast('买断了 ' + n + ' · 得他的演员卡');
   }
   function buyMan(n) {
     if (!D[n]) return;
@@ -2775,6 +2874,7 @@
       }
       S.cash -= cost;
       S.bought[n] = 1;
+      grantActorCard(n);
       S.market = null;
       S.poach = (S.poach || 0) + 1;
       stat('poach');
@@ -2785,6 +2885,7 @@
         + '<button class="p2-sh-x" data-pclose="1">收好</button></div>'
         + '<div class="p2-sh-bd">'
         + '<div class="p2-notice">' + esc(n) + ' 现在在你这儿</div>'
+        + '<div class="p2-line"><span>发了他一张演员卡</span><b class="good">进图鉴 · 进班子</b></div>'
         + '<div class="p2-line"><span>出手</span><b class="bad">−' + num(cost) + '</b></div>'
         + '<div class="p2-line"><span>原主拿到让台费</span><b>' + num(r.comp || 0) + '</b></div>'
         + '<p class="p2-tip">下次别人想撬他，得先出 <b>' + num(r.price || 0) + ' 洋</b>。</p>'
@@ -2843,6 +2944,7 @@
     S.cash -= cost;
     delete S.gone[n];
     S.bought[n] = 1;
+    grantActorCard(n);
     if (!S.cast[n]) S.cast[n] = { ren: 0, fa: 0 };
     S.cast[n].ren = -1;
     S.market = null;
@@ -2871,6 +2973,7 @@
       var pay = +r.price || cost;
       S.cash -= pay;
       S.bought[n] = 1;
+      grantActorCard(n);
       if (!S.cast[n]) S.cast[n] = { ren: 0, fa: 0 };
       S.market = null;
       bust(); persist(); render();
@@ -2936,7 +3039,7 @@
       h += '<div class="p2-notice">他今夜已经在外头了。</div>';
     } else if (!rideRoom(n) && S.lineup.some(function (sl) { return sl && (sl.a === n || sl.b === n); })) {
       h += '<div class="p2-notice">他今夜在水牌上，走了就少一场——班子里没人顶得上，'
-        + '得先去卡包抽一个人。</div>';
+        + '得先去卡包抽一个人，或去人市入手一张演员卡。</div>';
     } else if (left <= 0) {
       h += '<div class="p2-notice">今夜已经派了 <b>' + RIDE_MAX + '</b> 个出去，再多外头也吃不下。</div>';
     } else {
@@ -3933,9 +4036,9 @@
 
     if (r.events && r.events.length) {
       var evH = '<div class="p2-evwrap"><div class="p2-evhd"><b>今 夜 插 曲</b>'
-        + '<span>园子里总有想不到的事</span></div>';
+        + '<span>两百多桩里的稀客 · 中了 ' + r.events.length + ' 桩</span></div>';
       r.events.forEach(function (e) {
-        evH += '<div class="p2-ev' + (e.good ? ' good' : ' bad') + '"><b>' + esc(e.n) + '</b>' + esc(e.t) + '</div>';
+        evH += '<div class="p2-ev' + (e.good === true ? ' good' : e.good === false ? ' bad' : ' flat') + '"><b>' + esc(e.n) + '</b>' + esc(e.t) + '</div>';
       });
       evH += '</div>';
       h += evH;
@@ -3969,6 +4072,7 @@
     }
     h += line('招牌', '+' + r.signGain.toFixed(1) + '　共 ' + num(S.sign) + '（' + LEVELS[levelOf(S.sign)].n + '）');
     h += line('名声', Math.round(repOf()) + ' / 100', repOf() >= 75 ? 'good' : repOf() < 25 ? 'bad' : '');
+    if (r.stick) h += line('酥粘', '粘子不散 · 实收 +8%', 'good');
 
     /* 下台的人得说两句：最响的那个和最砸的那个，各自开口。
        群口开的是"逗"的那一位——他领的活，他领的话。 */
@@ -4319,6 +4423,11 @@
       sheet(h + '</div>');
       return;
     }
+    var mk0 = moodOf(n), md1 = MDEF(mk0);
+    h += '<div class="p2-moodbox">'
+      + '<button class="p2-emo big" data-emo="' + esc(n) + '">' + moodEmoji(n) + '</button>'
+      + '<div><b>' + md1.name + '</b><i>' + esc(md1.sub || '') + '</i>'
+      + '<span>点表情，听他说句心里话</span></div></div>';
     h += talkBox(n);
     h += gossipBlock(n);
     h += '<div class="p2-notice">' + esc(D[n].g || '') + '</div>';
@@ -4456,10 +4565,11 @@
       + '<div class="p2-ban"><b>你是穴头</b>，管一个园子，园名自己起。全服同字号的园子都在<b>榜单</b>上（赚洋、分店两本），'
       + '按累计净利排；戏单页最上面那条就是你的名次，点开看前五十。'
       + '真正跟你抢客的是<b>招牌最接近的十来家</b>——榜是全服的，客是分街的。</div>'
-      + '<div class="p2-rule"><b>一、班子只认抽到的卡</b>能上台的一对，必须是真搭过的一对；'
-      + '而且两个人都得在你班子里——班子只认你抽到的卡：演员卡让他进班子，搭档卡（整卡或合璧）让两个人都进班子。'
-      + '没抽到的演员、没凑齐的搭档，上不了台。侯宝林配郭启儒、马三立配张庆森 / 王凤山 / 赵佩茹，都行；马三立配侯宝林，不行。'
-      + '开局不送人，人市也歇了——班子多厚，全看手里开了什么卡。</div>'
+      + '<div class="p2-rule"><b>一、班子只认卡</b>能上台的一对，必须是真搭过的一对；'
+      + '而且两个人都得在你班子里——班子只认卡：抽到的演员卡让他进班子，搭档卡（整卡或合璧）让两个人都进班子；'
+      + '人市也出卡：买断、撬来、请回、收下别家放出的人，入手就发一张他的演员卡，进图鉴也进班子。'
+      + '没卡的人上不了台。侯宝林配郭启儒、马三立配张庆森 / 王凤山 / 赵佩茹，都行；马三立配侯宝林，不行。'
+      + '开局不送人，班子多厚，全看手里有什么卡。</div>'
       + '<div class="p2-rule"><b>二、五场怎么排</b>开场·头场·腰·倒二·攒底，权重 0.08 / 0.14 / 0.20 / 0.25 / 0.33。'
       + '攒底一个人占三分之一的权重，他弱整场就弱。开场只能上单口、快板、评书这类一个人的活。'
       + '排好的水牌，按住牌位或右边把手上下拖，能换场次顺序。</div>'
@@ -4478,8 +4588,8 @@
       + '<div class="p2-rule"><b>八、字号与设施</b>招牌攒够了再花匾银挂匾，座位跟着涨，'
       + '40 → 60 → 80 → 120 → 200，票价也涨。门脸拉客流与招牌，茶房压单间成本，'
       + '后台抬整场系数，科班每夜发练功券——练谁你自己挑。</div>'
-      + '<div class="p2-rule"><b>九、洋只在这里花</b>洋兑不成杵。洋的去向：挂匾、升设施、添份子、送人上节目、骑一道、街坊走动。'
-      + '人市歇了：花洋买不来人，班子只认抽到的卡。</div>'
+      + '<div class="p2-rule"><b>九、洋只在这里花</b>洋兑不成杵。洋的去向：挂匾、升设施、添份子、送人上节目、骑一道、街坊走动，还有<b>人市</b>。'
+      + '人市不歇：买断、撬人、请回、收人，入手就发一张他的演员卡——进图鉴，也进班子。</div>'
       + '<div class="p2-rule"><b>十、骑一道</b>班子页点开一个人，能把他支到外头使活。外头开一个价，'
       + '你跟他说一个价，差的那点你自己留着——这叫捂杵。钱来得比开锣轻，但他今夜不在园子，'
       + '戏单上他那场就得换人；蔓越旺越有人给他递话，被听出来得当场补回去，人心也掉。一日最多派两个。</div>'
@@ -4517,8 +4627,8 @@
       + '卖地：卖回系统只值三成；<b>地市</b>上卖给同行能自己报价、当面议价——'
       + '地一挂出去就交出去了，不能再开锣，直到下架或者被人买走。</div>'
       + '<div class="p2-rule"><b>十九、名气与上节目</b>点开一个人，能把他送上<b>电台 / 短视频 / 电视台</b>，'
-      + '一级一级捧，最多六级。名气抬<b>发挥</b>，也抬<b>身价</b>（添份子、请回来都跟着涨）。'
-      + '人市歇了，别人撬不走你的人，你也挖不来别人的人——各凭卡池。</div>'
+      + '一级一级捧，最多六级。名气抬<b>发挥</b>，也抬<b>身价</b>（添份子、请回来、撬价都跟着涨）。'
+      + '名角全服只有一份，被别家记住的人只能按一点五倍撬；撬价三成记到原主账上。</div>'
       + '<div class="p2-rule"><b>二十、成就</b>「更多 → 成就」里一百二十多条，分卡池、园子、两头通三路，'
       + '还有一路<b>藏着的</b>：不写条件，触发了才现形，当场自动进账。'
       + '园子那几条读的是真账——开过几夜、赚过多少、捧过谁、砸过谁，不是另记一套。</div>'
@@ -4530,15 +4640,22 @@
       + '<div class="p2-rule"><b>二十二、名声</b>园子在这条街上的口碑，0 ~ 100，起手 50。'
       + '台上一夜：演得好、奇遇顺当就涨；回场、被人砸场子、惹了街坊就掉。'
       + '名声好，客流多，老主顾还会送匾；名声太差，有人闹事、炸穴，台都快搭不住。'
-      + '戏单台口和园子页都挂着你现在的名声和称号。</div>'
-      + '<div class="p2-rule"><b>二十三、今夜插曲</b>开锣不总照着水牌走。台上有插曲（场子凉了、报错活、掉凳儿、稳住阵脚、有备无患），'
-      + '散场也有插曲（观众闹事、观众上台、文旅局抽查、演员直播、摆知随礼、塞钱派活、老主顾送匾、炸穴）。'
-      + '有的只动发挥，有的动钱、动招牌、动名声、动人心；看底子稳不稳、火不火、后台齐不齐、门脸硬不硬，'
-      + '同一件事落到不同园子，结果可能反过来。结算单上「今夜插曲」一条条写着。</div>'
+      + '戏单台口和园子页都挂着你现在的名声和称号。行话里还有一种好光景叫<b>酥粘</b>：粘子叫住了、舍不得走，连着几夜实收和招牌都沾光。</div>'
+      + '<div class="p2-rule"><b>二十三、今夜插曲</b>开锣不总照着水牌走。台上会出岔子（场子凉了、报错活、台下走神、稳住阵脚），'
+      + '散场更有<b>两百多桩</b>稀罕事：天时、身子骨、看客、街坊同行、屋宇、衙门、网上、钱物、节日、稀奇古怪……'
+      + '桩桩概率都极小，一晚上最多撞上两桩，还得看园子的条件够不够。'
+      + '有的动钱，有的动招牌、名声、人心，有的叫人<b>夯了</b>、<b>撇苏了</b>；'
+      + '同一件事落到不同园子，看底子、设施、名声和台上是谁，结果可能反过来。结算单上「今夜插曲」一条条写着。</div>'
       + '<div class="p2-rule"><b>二十四、街坊走动</b>园子页最底下是<b>街坊</b>：同字号、招牌最接近的真人有来有往。'
       + '<b>捧场</b>：花小钱结人情，自己得名声和招牌，对方进园子也收一份人情。'
       + '<b>砸场子</b>：花钱去搅对方，砸成了对方名声掉、招牌掉；字号越大越难砸动，失了手钱照花，还败自己的名声。'
       + '帖子递过去，对方下次进园子才领回执（名声、招牌在那边才结算）；一人一天最多出手五次，对同一家园子同一种手段一天只算一次。</div>'
+      + '<div class="p2-rule"><b>二十五、演员有情绪</b>班子、详情、水牌上的人换成表情符号：'
+      + '生气叫<b>夯了</b>，哭了叫<b>撇苏了</b>，美了、飘了、乏了、慌了、憋屈各有各的脸。'
+      + '点一下那张脸，他会冒个气泡说句心里话。</div>'
+      + '<div class="p2-rule"><b>二十六、人市</b>班子页最下面进人市。买断、撬人、换一批、搜人、请回走了的、收下别家放出的，'
+      + '入手都发一张他的演员卡（进图鉴，也进班子）；角儿全服只有一份，被别家记住的只能撬；'
+      + '人市每天会摆几个正能搭上你手上的人、几个单活、几个缺搭档的。</div>'
       + '<div class="p2-rule" style="color:#6f6152">欠到 −2000 洋就关张，园子从摆地重来，收藏和杵一分不动。</div>'
       + '</div>');
   }
@@ -4659,6 +4776,10 @@
     if (!t.closest('.p2') && !t.closest('.p2-mask')) return;
     if (!S) return;
     if (G.suppressClick && Date.now() < G.suppressClick) { G.suppressClick = 0; return; }
+    var emoB = t.closest('[data-emo]');
+    if (emoB) { showEmo(emoB, emoB.dataset.emo); return; }
+    var oldBub = el('p2Bubble');
+    if (oldBub && oldBub.parentNode) oldBub.parentNode.removeChild(oldBub);
 
     if (t.id === 'p2Gnext') { nextGuide(); return; }
     if (t.closest('[data-skip]')) { revealAll(); return; }
@@ -4673,6 +4794,7 @@
     if (ch) { swapGossip(+ch.dataset.gs); return; }
     if (t.id === 'p2Gagain') { rollGossip(); return; }
     if (t.id === 'p2Help') { showHelp(); return; }
+    if (t.id === 'p2Market') { showMarket(); return; }
     if (t.closest('#p2Name')) { showRename(); return; }
     var gb = t.closest('[data-goboard]');
     if (gb) { goBoard(gb.dataset.goboard); return; }
@@ -4954,6 +5076,12 @@
     rehireCost: rehireCost, letgoPrice: letgoPrice, letgo: function () { return LGO.list; },
     pullLetgo: pullLetgo, takeLetgo: takeLetgo, canPlay: slCanPlay, chase: chaseScan,
     rep: repOf, repTitle: repTitle, favorCost: favorCost, favorAct: favorAct, favorPull: pullFavor,
-    purge: purgeLineup
+    purge: purgeLineup,
+    /* v37：情绪、插曲、酥粘、人市发卡 —— 调试/校验用 */
+    mood: function (n) { var k = moodOf(n); return { k: k, name: MDEF(k).name, emo: moodEmoji(n), line: moodSay(n) }; },
+    moodOf: moodOf,
+    events: function () { return window.PARK_EVENTS || []; },
+    grantCard: grantActorCard, cardIdOf: actorCardId,
+    stick: function () { return isStick(); }, stickLeft: stickLeft
   };
 })();

@@ -1,8 +1,8 @@
-/* 园子穴头模拟器 · 玩法（v36）
+/* 园子穴头模拟器 · 玩法（v37）
    一包 25 张，1 杵。每一对搭档只能开到自己的一半，另一半必须找人换，两面都到手才算整卡。
    开包结果回到旧站的样子：先看这一包的评级，点哪张看哪张。
    全服唯一一张「马三立·张庆森」，藏在任意一个包里，只在档上传过云存档的人里抽。
-   新手指引拿「机智·鸡翅」当样例：一半先给你，另一半换回来，合璧后进收藏。
+   新手指引拿「侯宝林·郭启儒」当样例：一半先给你，另一半换回来，合璧后进收藏。
    v12：换卡台可以拉黑（双向）；挂单先清旧单，云端已合璧的自愈成整卡；搜不出的半边自动收干净。
    v13：修「成就打不开 / 关不上」「改昵称不生效」「云端集体显示不通」——
         index.html 的面板缺了就现补（旧缓存 HTML 也能跑），启动绑定全加空保护，
@@ -12,7 +12,7 @@
 */
 (function () {
   'use strict';
-  window.__APP_VER = '36';
+  window.__APP_VER = '37';
   var $ = function (s) { return document.querySelector(s); };
   var main = $('#main');
   var LS = 'DANG_HJ_V3';
@@ -24,7 +24,7 @@
   var HALF_RATE = 0.1;     /* 这一对还没到手时，每包出其中一边的概率 */
   var LEGEND_RATE = 0.004; /* 全服唯一卡：每个包 0.4% 掷一次（还要有云存档、还要没被抽走） */
   var LEGEND_ID = 'p070';
-  var DEMO_ID = 'p074';    /* 新手指引的样例卡：机智·鸡翅 */
+  var DEMO_ID = 'p001';    /* 新手指引的样例卡：侯宝林·郭启儒 */
   var CU_START = 20;
   var CU_SIGN = 8;
   var CU_FULL = 5;         /* 合璧一对 */
@@ -777,7 +777,7 @@
 
     h += '<p class="hint">一包 <b>25 张</b>，<b>1 杵</b>。每一对搭档，你自己只能开到<b>其中一边</b>；'
       + '另一边必须找人换——<b>不换，永远凑不齐</b>。</p>';
-    if (!S.gd) h += '<div class="guideTip" id="guideTip">第一次来？<b>点这里看三十秒的指引</b>，用「机智·鸡翅」走一遍</div>';
+    if (!S.gd) h += '<div class="guideTip" id="guideTip">第一次来？<b>点这里看三十秒的指引</b>，用「侯宝林·郭启儒」走一遍</div>';
 
     h += '<div class="sec"><h2>今日</h2><span>任务做完回一点杵</span></div>'
       + '<div class="taskBox">'
@@ -2021,7 +2021,7 @@
       + '<div class="menuRow" id="mAch"><span class="mi miAch">奖</span><span class="mt">成就 · '
       + (aReady ? '有 ' + aReady + ' 条能领' : '已领 ' + achDoneN() + ' / ' + ACHS.length)
       + '</span><span class="mgo">›</span></div>'
-      + '<div class="menuRow" id="mGuide"><span class="mi">🧭</span><span class="mt">新手指引 · 用「机智·鸡翅」走一遍</span><span class="mgo">›</span></div>'
+      + '<div class="menuRow" id="mGuide"><span class="mi">🧭</span><span class="mt">新手指引 · 用「侯宝林·郭启儒」走一遍</span><span class="mgo">›</span></div>'
       + '<div class="menuRow" id="mApply"><span class="mi">✉️</span><span class="mt">申请一对搭档 · 可以传照片</span><span class="mgo">›</span></div>'
       + '<div class="menuRow" id="mBlk"><span class="mi miBlk">黑</span><span class="mt">黑名单 · '
       + (blockN() ? '已拉黑 ' + blockN() + ' 人，点这里解除' : '拉黑的人在这解除') + '</span><span class="mgo">›</span></div>'
@@ -2109,7 +2109,9 @@
       + '他也看不到你挂的，两个方向都不再配对；在「更多 → 黑名单」里随时能放回来。</p>'
       + '<p><b>十、园子是一层新的玩法。</b>页签「园子」里，你是穴头：班子只认抽到的卡——'
       + '抽到演员卡他自动进班子，抽到搭档卡（整卡或合璧）两个人都进班子；'
-      + '没抽到的演员、没凑齐的搭档，上不了台，开局不送人，人市也歇了。'
+      + '没抽到的演员、没凑齐的搭档，上不了台，开局不送人；人市不歇——'
+      + '人市里买断、撬来、请回来、收下的人，入手就发一张他的演员卡，进图鉴也进班子。'
+      + '园子里还有名声、两百多桩极小概率的插曲、酥粘、演员情绪表情，以及街坊之间的捧场和砸场子——'
       + '班子排五场、座位分池子 / 雅座 / 单间、想赌再押一把攒底；台上的一对必须是真搭过的一对。'
       + '招牌攒够了花匾银挂匾升字号，门脸、茶房、后台、科班四项设施各三级。'
       + '来的观众不满座位的一成半就回场，那一晚白过。洋只在园子里花，兑不成杵。'
@@ -2125,7 +2127,7 @@
     $('#howGuide').addEventListener('click', function () { closeSheet(); startGuide(true); });
   }
 
-  /* ---------- 新手指引：用「机智·鸡翅」走一遍 ---------- */
+  /* ---------- 新手指引：用「侯宝林·郭启儒」走一遍 ---------- */
   var G_STEP = 0, GUIDE_T = 0;
   /* 有人正开着面板就别把指引压上去——成就 / 图鉴 / 公告弹层的上面再来一层，
      玩家看到的就是「点不动、关不上」 */
@@ -2158,26 +2160,26 @@
   function guideRender() {
     var c = BYID[DEMO_ID];
     var box = $('#guideBox');
-    var half = halfSideOf(DEMO_ID);
+    var an = c ? c.a.n : '侯宝林', bn = c ? c.b.n : '郭启儒';
     var steps = [
       {
         k: '01 / 04', t: '一沓卡，25 张',
-        b: '这里是「机智 · 鸡翅」——作者本人的那张卡。<br>'
-          + '<b>机智是逗哏</b>，<b>鸡翅是捧哏</b>，一人一张半边，合起来才是一对。'
+        b: '这里是「' + an + ' · ' + bn + '」——相声台上一对正经搭档。<br>'
+          + '<b>' + an + '是逗哏</b>，<b>' + bn + '是捧哏</b>，一人一张半边，合起来才是一对。'
       },
       {
         k: '02 / 04', t: '先给你一半',
         b: '一个存档里，每一对搭档你<b>只能开到其中一边</b>。<br>'
-          + '这张卡，你拿到的是<b>左半</b>：机智。'
+          + '这张卡，你拿到的是<b>左半</b>：' + an + '。'
       },
       {
         k: '03 / 04', t: '右半得找人换',
-        b: '另一半（鸡翅）你自己开不出来。<br>'
+        b: '另一半（' + bn + '）你自己开不出来。<br>'
           + '现在假装对面那个人把他的交换码给了你——<b>换一次</b>。'
       },
       {
         k: '04 / 04', t: '合璧，进收藏',
-        b: '<b>机智 · 鸡翅</b> 已经合璧，整卡进你的图鉴。<br>'
+        b: '<b>' + an + ' · ' + bn + '</b> 合璧，整卡进你的图鉴。<br>'
           + '往后每一对，都是这么来的：一半自己开，一半找人换。'
       }
     ];
@@ -2190,13 +2192,13 @@
       body += '<div class="gFullWrap in"><div class="gFloat full">' + duoMini(c) + '</div></div>';
     } else if (G_STEP === 1) {
       body += '<div class="gTwo"><div class="gSide a in">'
-        + '<span class="gTag">你的左半 · 机智</span>' + paneMini(c, 'a') + '</div>'
-        + '<div class="gGhost"><span>右半 · 鸡翅<br>在别人手上</span></div></div>';
+        + '<span class="gTag">你的左半 · ' + an + '</span>' + paneMini(c, 'a') + '</div>'
+        + '<div class="gGhost"><span>右半 · ' + bn + '<br>在别人手上</span></div></div>';
     } else if (G_STEP === 2) {
       body += '<div class="gTwo">'
-        + '<div class="gSide a in"><span class="gTag">左半 · 机智</span>' + paneMini(c, 'a') + '</div>'
+        + '<div class="gSide a in"><span class="gTag">左半 · ' + an + '</span>' + paneMini(c, 'a') + '</div>'
         + '<div class="gArrow">⇄</div>'
-        + '<div class="gSide b in"><span class="gTag">右半 · 鸡翅</span>' + paneMini(c, 'b') + '</div>'
+        + '<div class="gSide b in"><span class="gTag">右半 · ' + bn + '</span>' + paneMini(c, 'b') + '</div>'
         + '</div>';
     } else {
       body += '<div class="gFullWrap in"><div class="gFloat full">' + duoMini(c) + '</div>'
@@ -2205,7 +2207,7 @@
     body += '</div>';
 
     body += '<div class="gAct">';
-    if (G_STEP === 3) body += '<button class="btn" id="gEnd">收下这张卡</button>';
+    if (G_STEP === 3) body += '<button class="btn" id="gEnd">学 会 了</button>';
     else body += '<button class="btn" id="gNext">' + (G_STEP === 2 ? '换 过 来' : '下 一 步') + '</button>';
     body += '<button class="btn ghost" id="gSkip">先不看</button></div>';
     box.innerHTML = body;
@@ -2213,20 +2215,15 @@
     $('#gSkip').addEventListener('click', guideClose);
     var nb = $('#gNext');
     if (nb) nb.addEventListener('click', function () {
-      if (G_STEP === 1) { S.halfs[DEMO_ID + '_a'] = 1; save(); }
-      if (G_STEP === 2) {
-        delete S.halfs[DEMO_ID + '_a']; delete S.halfs[DEMO_ID + '_b'];
-        S.fulls[DEMO_ID] = 1;
-        hiFeedback(TIER_GLOW.SSR);
-        save();
-      }
+      /* 指引只演示，不往你真实的收藏里塞卡、也不动你已有的半边 */
+      if (G_STEP === 2) hiFeedback(TIER_GLOW.SSR);
       G_STEP = Math.min(G_STEP + 1, 3);
       guideRender();
     });
     var eb = $('#gEnd');
     if (eb) eb.addEventListener('click', function () {
       S.gd = 1; save(); guideClose();
-      toast('「机智·鸡翅」已进收藏');
+      toast('换卡就这么换——去卡包开一包试试');
     });
   }
   function paneMini(c, side) {
@@ -2470,9 +2467,8 @@
     m.innerHTML = '<div class="payCard">'
       + '<button class="x" id="payX">×</button>'
       + '<h3>请 作 者 喝 碗 茶</h3>'
-      + '<div class="payWords">我是鸡翅，这事不是我一个人在做。'
-      + '皮克斯、传奇也如风、身骑白马、语霖铃、多多，还有后天也不能努力，'
-      + '每天在群里捋资料、比评级、翻老照片。<b>你要觉得这事有点意思，请我们喝碗茶。</b>'
+      + '<div class="payWords">这事不是我一个人在做。'
+      + '群里许多朋友每天帮着捋资料、比评级、翻老照片。<b>你要觉得这事有点意思，请我们喝碗茶。</b>'
       + '钱贴进下一批卡，集卡这边永远不收钱。'
       + '<span class="sign">—— 鸡翅</span></div>'
       + '<div class="payAmts" id="payAmts">'
@@ -2578,34 +2574,35 @@
   setTimeout(payMaybe, 3 * 60 * 1000);
 
   /* ---------- 公告 ---------- */
-  var ANN_KEY = 'ann-v36';
+  var ANN_KEY = 'ann-v37';
   function showAnn(manual) {
     var m = $('#mask');
     m.innerHTML = '<div class="dlg ann">'
       + '<button class="x" onclick="__close()">×</button>'
       + '<h3>园 子 穴 头 模 拟 器</h3>'
-      + '<div class="sub">2026-12-16 · v36</div>'
+      + '<div class="sub">2026-12-16 · v37</div>'
       + '<div class="annBody">'
-      + '<p><b>一、改名了。</b>整站换成《园子穴头模拟器》：抽卡、合搭档照旧，园子成了正经营生。'
-      + '卡包、半边、换卡台、榜单都还在原来的页签里。</p>'
-      + '<p><b>二、班子只认抽到的卡。</b>没抽到的演员上不了台，没凑齐的搭档也凑不成一对；'
-      + '开局不再送人，<b>人市歇了</b>——花洋买不来、撬不来、也收不来人。'
-      + '抽到演员卡他自动进班子；抽到搭档卡（整卡或合璧），两个人都进班子。'
-      + '旧档里靠买断进来的人不再算数，抽到的卡一张不少。</p>'
-      + '<p><b>三、演员资料并进老抽卡库。</b>园子里每个人的年代、稀有度、简介都按老库补齐，'
-      + '又补了一批有名有姓的搭档关系（尚九熙·何九华、孔云龙·李云杰、刘伟·冯巩、王平·郑健、'
-      + '徐德亮·王文林、朱云峰·曹鹤阳、张康·贾旭明、靳鹤岚·朱鹤松等）。'
-      + '两边的收藏还是各算各的。</p>'
-      + '<p><b>四、名声。</b>园子口碑 0 ~ 100，起手 50。名声好招客、老主顾送匾；'
-      + '名声坏，有人闹事、炸穴。戏单台口和园子页都挂着你现在的名声和称号。</p>'
-      + '<p><b>五、今夜插曲。</b>开锣不再总照水牌走：台上会出岔子，散场也有奇遇——'
-      + '报错活、掉凳儿、观众上台、文旅局抽查、演员直播、摆知随礼、塞钱派活、炸穴、送匾……'
-      + '有的动发挥，有的动钱、动招牌、动名声、动人心。结算单上「今夜插曲」一条条写着。</p>'
-      + '<p><b>六、街坊走动。</b>园子页最底下多了「街坊」：能去<b>捧场</b>，也能去<b>砸场子</b>。'
-      + '捧场花小钱结人情，双方都沾光；砸场子花钱坏对方招牌和名声，字号越大越难砸动，'
-      + '失了手钱照花还败自己的名声。对方下次进园子才领得到回执。</p>'
+      + '<p><b>一、人市回来了，人市也成了卡。</b>买断、撬人、换一批、搜人、走了的请回来、收别家放出的人——'
+      + '旧功能全在。从人市入手一个人，直接得<b>一张他的演员卡</b>：进图鉴，也进班子。'
+      + '班子只认卡这条不变：没卡的人上不了台，人市给的就是卡。</p>'
+      + '<p><b>二、清了一批，补了一批。</b>清掉了 X 稀有度的 16 位场外名票、'
+      + '几个不该进演员表的档案和作者那张示例卡；新手指引样例换成了「侯宝林·郭启儒」。'
+      + '新增张鹤擎、夏文兰、倪明、孟祥光、李伟建、张九泰、孙子钊、孙九芳、马霄盛 9 位演员；'
+      + '新补 16 对搭档、35 张搭档卡——卡池现在 <b>118 对搭档、1086 张卡</b>，'
+      + '尚九熙·何九华、张鹤擎·刘喆、卢鑫·玉浩、大兵·赵卫国等都在。</p>'
+      + '<p><b>三、两百多桩奇遇，桩桩概率极小。</b>「今夜插曲」扩成两百多条：天时、身体、街坊、'
+      + '观众、消防卫生、手机网络、吃穿用度、人情往来……生活里想得到的都可能撞上。'
+      + '有的动钱，有的动招牌、名声、人心；看园子底子、设施、名声和台上是谁，结果会翻过来。'
+      + '把功夫当意外的那种事整条删了。另添一个行话：<b>酥粘</b>——粘子不散，连着几夜票房招牌都沾光；'
+      + '反过来也有<b>酥了粘子</b>。</p>'
+      + '<p><b>四、演员有情绪了。</b>班子、详情、水牌上的人换成表情符号：'
+      + '生气叫<b>「夯了」</b>，哭了叫<b>「撇苏了」</b>，乏了、美了、飘了、慌了各有各的脸。'
+      + '点一下那张脸，他会冒气泡跟你说句话。</p>'
+      + '<p><b>五、界面换了皮。</b>整站做成老牛皮纸水牌子海报的样子：'
+      + '暗红木刻、朱砂印、烫金细线、戏单票根，还是相声园子的味。</p>'
+      + '<p><b>六、照旧。</b>名声、街坊捧场 / 砸场子、押底、返场、骑一道、开分店——都在。</p>'
       + '<p style="color:#8a7a5e"><b>说明：</b>园子里点右上角「?」有全部细则。'
-      + '随机事件和街坊的细账，自己玩着看，不在这里写死。</p>'
+      + '插曲和街坊的细账，自己玩着看，不在这里写死。</p>'
       + '</div>'
       + '<button class="btn" onclick="__close()">知道了</button>'
       + '</div>';
