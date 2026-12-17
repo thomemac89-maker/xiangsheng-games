@@ -2430,6 +2430,21 @@
     return { fulls: S.fulls, halfs: S.halfs, ms: S.ms, cu: S.cu, pk: S.pk, dt: S.dt, park: parkLite(S.park) };
   }
 
+  /* v45：把一份云存档接进本机（存档备份「从云端取回」与联网自动接回共用）。
+     quiet=true 时不关面板、不弹错（启动自动接回走这条） */
+  function applyCloudData(d, quiet) {
+    if (!d || !d.fulls) { if (!quiet) toast('这段存档里没有收集进度'); return false; }
+    S.fulls = d.fulls;
+    if (d.halfs) S.halfs = d.halfs;
+    if (typeof d.ms === 'number') S.ms = d.ms;
+    if (typeof d.cu === 'number') S.cu = d.cu;
+    if (d.pk) S.pk = d.pk;
+    if (d.dt) S.dt = d.dt;
+    if (d.park) S.park = d.park;
+    S.sv = 1; save(); if (!quiet) closeSheet(); render(); syncCloud();
+    return true;
+  }
+
   function showSave() {
     var dump = JSON.stringify(S);
     var kb = Math.max(1, Math.round(dump.length / 1024));
@@ -2446,18 +2461,7 @@
       + '<button class="btn ghost" id="codeCp" style="margin-top:4px;display:inline-block;width:auto;padding:4px 10px">复制码</button></div>'
       + '<p style="font-size:11px">云存档含收集进度与园子，不含照片。同一台设备点「从云端取回」；换了手机或换了链接，把旧设备的<b>云存档码</b>填在上面点「用云存档码取回」——取回后这台设备就用旧档的号，榜单上不会多出另一个你。</p>');
 
-    function applyCloud(d) {
-      if (!d || !d.fulls) { toast('这段存档里没有收集进度'); return false; }
-      S.fulls = d.fulls;
-      if (d.halfs) S.halfs = d.halfs;
-      if (typeof d.ms === 'number') S.ms = d.ms;
-      if (typeof d.cu === 'number') S.cu = d.cu;
-      if (d.pk) S.pk = d.pk;
-      if (d.dt) S.dt = d.dt;
-      if (d.park) S.park = d.park;
-      S.sv = 1; save(); closeSheet(); render(); syncCloud();
-      return true;
-    }
+    function applyCloud(d) { return applyCloudData(d, false); }
     $('#expBtn').addEventListener('click', function () {
       copyText(dump).then(function () { toast('复制好了'); }).catch(function () { toast('复制不了，长按存档手抄一份'); });
     });
@@ -2884,23 +2888,57 @@
     });
   });
 
+  /* v45：换设备/换链接后本机只剩个空档，云端却存着旧号完整的档——
+     一联网先把云端那份接回本机。只在本机明显是空档（卡片极少）时才接，
+     本机自己玩出来的进度不会被盖掉；设备号保持不动，不会在榜上多出第二个号 */
+  function autoReclaim(then) {
+    var once = false;
+    function fin() { if (once) return; once = true; try { if (then) then(); } catch (e) { } }
+    if (!DANG_CLOUD.loadCloud) return fin();
+    DANG_CLOUD.loadCloud().then(function (r) {
+      try {
+        var row = r && r.ok && r.row;
+        var d = row && row.data;
+        /* v46：本机还没起过自定义昵称（仍挂着系统默认 游侠+设备码后四位）时，
+           跟随云端记录的名字——换设备后默认名把旧名字顶掉的话，这里认回旧名 */
+        if (row && row.nick && DANG_CLOUD.adoptUid) {
+          var myNick = DANG_CLOUD.nick || '';
+          var defNick = '游侠' + String(DANG_CLOUD.uid || '').slice(-4).toUpperCase();
+          if (myNick === defNick && row.nick !== myNick) {
+            DANG_CLOUD.adoptUid(row.uid || DANG_CLOUD.uid, row.nick);
+          }
+        }
+        if (d && d.fulls) {
+          var cn = Object.keys(d.fulls).length, ln = Object.keys(S.fulls || {}).length;
+          if (cn >= 200 && ln < 60) {
+            if (DANG_CLOUD.adoptUid) DANG_CLOUD.adoptUid(row.uid || DANG_CLOUD.uid, row.nick);
+            if (applyCloudData(d, true)) toast('云存档接回来了 · ' + (row.nick || '') + ' 共 ' + cn + ' 张');
+          }
+        }
+      } catch (e) { }
+      fin();
+    }).catch(fin);
+  }
+
   /* 连上之后要做的几件事，启动和手动重连共用 */
   function kickCloud() {
-    /* 上次改名如果只落到本机，这里补推一次，顺手把历史记录里的旧名也改掉 */
-    if (DANG_CLOUD.nick && DANG_CLOUD.rename) DANG_CLOUD.rename(DANG_CLOUD.nick);
-    loadPairs();
-    syncCloud();
-    syncDone();
-    syncBlock();
-    DANG_CLOUD.legendGet().then(function (r) {
-      if (r && r.ok) {
-        LEGEND = {
-          n: r.n || 0,
-          left: (typeof r.left === 'number' ? r.left : Math.max(0, LEGEND_MAX - (r.n || 0))),
-          holders: r.holders || []
-        };
-        if (view.tab === 'pack') renderPacks();
-      }
+    autoReclaim(function () {
+      /* 上次改名如果只落到本机，这里补推一次，顺手把历史记录里的旧名也改掉 */
+      if (DANG_CLOUD.nick && DANG_CLOUD.rename) DANG_CLOUD.rename(DANG_CLOUD.nick);
+      loadPairs();
+      syncCloud();
+      syncDone();
+      syncBlock();
+      DANG_CLOUD.legendGet().then(function (r) {
+        if (r && r.ok) {
+          LEGEND = {
+            n: r.n || 0,
+            left: (typeof r.left === 'number' ? r.left : Math.max(0, LEGEND_MAX - (r.n || 0))),
+            holders: r.holders || []
+          };
+          if (view.tab === 'pack') renderPacks();
+        }
+      });
     });
   }
 
