@@ -1988,3 +1988,82 @@
   .p2-cc-stats span { font-size: 10px; padding: 3px 7px; }
   .p2-cc-bar { font-size: 11px; }
 }
+/* ---------- v49：后台对活六关叠牌（层板自适应、暗牌牌背、关卡条、点醒/重排） ---------- */
+.cc-cell.l4 .cc-tile { box-shadow: 0 1px 0 #fff8, 0 6px 10px #000b; }
+.cc-cell.l5 .cc-tile { box-shadow: 0 1px 0 #fff8, 0 7px 11px #000c; }
+.cc-cell.l6 .cc-tile { box-shadow: 0 1px 0 #fff8, 0 8px 12px #000d; }
+.cc-cell.l7 .cc-tile { box-shadow: 0 1px 0 #fff8, 0 9px 13px #000e; }
+.cc-cell .cc-tile.back {
+  background:
+    radial-gradient(circle at 50% 38%, #9e2b20 0 3px, transparent 3.5px),
+    repeating-linear-gradient(45deg, #3a2416 0 4px, #4a2f1c 4px 8px);
+  border-color: #c79a52;
+  box-shadow: inset 0 0 0 2px #e2bd76, 0 2px 4px #0006;
+  color: transparent;
+}
+.cc-cell.cov.face .cc-tile.back { filter: brightness(.62) saturate(.7); box-shadow: inset 0 0 0 2px #9a7b48, 0 1px 2px #0004; }
+.cc-cell.hint .cc-tile { outline: 3px solid #fff2a8; outline-offset: -1px; box-shadow: 0 0 12px #ffd76a, 0 0 0 2px #ffb347; animation: ccHintPulse 0.7s ease-in-out infinite alternate; }
+@keyframes ccHintPulse { 0% { transform: translateY(0); } 100% { transform: translateY(-2px); } }
+.p2-cc-wrap.c6 .cc-cell { padding: 1.5px; border-radius: 8px; }
+.p2-cc-wrap.c6 .cc-cell .cc-tile { border-radius: 7px; font-size: 13.5px; }
+.p2-cc-wrap.c6 .cc-cell .cc-tile.n3 { font-size: 12px; }
+.p2-cc-wrap.c6 .cc-cell .cc-tile.n4 { font-size: 9px; }
+.p2-cc-lvs { display: flex; gap: 4px; overflow-x: auto; margin: 0 0 5px; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
+.p2-cc-lv {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px;
+  height: 27px; padding: 0 8px; border-radius: 13px; border: 1px solid #d6c3a0;
+  background: #fbf6e8; color: #6d5b43; font: 700 10.5px/1 var(--kai, serif);
+  white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.p2-cc-lv b { font-size: 11px; color: #9e2b20; }
+.p2-cc-lv i { font-style: normal; font-size: 9px; color: #a3947c; margin-left: 1px; }
+.p2-cc-lv.cur { background: #9e2b20; border-color: #7c1f16; color: #fff3d6; box-shadow: 0 2px 6px #0003; }
+.p2-cc-lv.cur b { color: #ffd76a; }
+.p2-cc-lv.lock { opacity: .5; border-style: dashed; cursor: default; }
+.p2-cc-lv.lock b { color: #9b8d78; }
+.p2-cc-lvnote { font: 400 10px/1.55 var(--kai, serif); color: #7a6a54; margin: 0 2px 6px; }
+.p2-cc-tools { display: flex; align-items: center; gap: 6px; margin: 0 0 7px; }
+.p2-cc-tools button {
+  flex: 0 0 auto; height: 30px; padding: 0 10px; border-radius: 15px;
+  border: 1px solid #c79a52; background: linear-gradient(180deg, #fff6dc, #f0d9a8);
+  color: #5b3a1e; font: 700 11.5px/1 var(--kai, serif); letter-spacing: .5px;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.p2-cc-tools button b { color: #9e2b20; font-weight: 800; margin-left: 2px; }
+.p2-cc-tools button:disabled { opacity: .42; filter: grayscale(.5); cursor: default; }
+.p2-cc-tools span { font: 400 9.5px/1.4 var(--kai, serif); color: #8a7a62; }
+@media (max-width: 370px) {
+  .p2-cc-wrap.c6 .cc-cell { padding: 1px; }
+  .p2-cc-wrap.c6 .cc-cell .cc-tile { font-size: 12.5px; }
+  .p2-cc-wrap.c6 .cc-cell .cc-tile.n3 { font-size: 11px; }
+  .p2-cc-wrap.c6 .cc-cell .cc-tile.n4 { font-size: 8px; }
+  .p2-cc-lv { height: 25px; padding: 0 7px; font-size: 10px; }
+  .p2-cc-tools button { height: 28px; padding: 0 8px; font-size: 11px; }
+  .p2-cc-tools span { font-size: 9px; }
+}
+@media (max-width: 335px) {
+  .p2-cc-wrap.c6 .cc-cell .cc-tile { font-size: 11.5px; }
+  .p2-cc-wrap.c6 .cc-cell .cc-tile.n3 { font-size: 10px; }
+  .p2-cc-wrap.c6 .cc-cell .cc-tile.n4 { font-size: 7.5px; }
+  .p2-cc-tools span { display: none; }
+}
+
+/* ---------- v50：叠垛（塔）表现——垛顶牌 + 垛高 ×N + 叠起来的一摞边 ---------- */
+.cc-cell { overflow: visible; }
+.cc-cell.st2 .cc-tile { box-shadow: 0 1px 0 #fff8, 2px 2px 0 -0.5px #c9a468, 0 3px 6px #0008; }
+.cc-cell.st3 .cc-tile { box-shadow: 0 1px 0 #fff8, 2px 2px 0 -0.5px #c9a468, 4px 4px 0 -0.5px #a17f4c, 0 4px 8px #0009; }
+.cc-cell.st4 .cc-tile { box-shadow: 0 1px 0 #fff8, 2px 2px 0 -0.5px #c9a468, 4px 4px 0 -0.5px #a17f4c, 6px 6px 0 -0.5px #7a5c33, 0 5px 9px #000a; }
+.cc-cell.st5 .cc-tile { box-shadow: 0 1px 0 #fff8, 2px 2px 0 -0.5px #c9a468, 4px 4px 0 -0.5px #a17f4c, 6px 6px 0 -0.5px #8a6a3d, 8px 8px 0 -0.5px #6b4f2c, 0 6px 10px #000a; }
+.cc-cell.st6 .cc-tile { box-shadow: 0 1px 0 #fff8, 2px 2px 0 -0.5px #c9a468, 4px 4px 0 -0.5px #a17f4c, 6px 6px 0 -0.5px #8a6a3d, 8px 8px 0 -0.5px #75592f, 9px 9px 0 -0.5px #5e4524, 0 7px 11px #000b; }
+.cc-cell.st7 .cc-tile { box-shadow: 0 1px 0 #fff8, 2px 2px 0 -0.5px #c9a468, 4px 4px 0 -0.5px #a17f4c, 6px 6px 0 -0.5px #8a6a3d, 8px 8px 0 -0.5px #75592f, 10px 10px 0 -0.5px #604624, 11px 11px 0 -0.5px #4c371c, 0 8px 12px #000c; }
+.cc-cell.st8 .cc-tile { box-shadow: 0 1px 0 #fff8, 2px 2px 0 -0.5px #c9a468, 4px 4px 0 -0.5px #a17f4c, 6px 6px 0 -0.5px #8a6a3d, 8px 8px 0 -0.5px #75592f, 10px 10px 0 -0.5px #604624, 11px 11px 0 -0.5px #4c371c, 12px 12px 0 -0.5px #3a2914, 0 9px 13px #000d; }
+.cc-cell .cc-stk {
+  position: absolute; right: 2px; bottom: 2px; z-index: 3;
+  min-width: 15px; height: 15px; padding: 0 3px; box-sizing: border-box;
+  border-radius: 8px; background: #7c1f16; color: #ffe3a0;
+  font: 800 9.5px/15px var(--kai, serif); font-style: normal; letter-spacing: 0;
+  text-align: center; pointer-events: none;
+  box-shadow: 0 1px 2px #0007, inset 0 0 0 1px #e2bd7699;
+}
+.cc-cell.sel .cc-tile, .cc-cell.hint .cc-tile { box-shadow: 0 0 10px #ffd76a, 0 2px 4px #0005; }
+.cc-cell.pop .cc-tile { animation: ccPop .24s ease-out both; }
