@@ -2506,7 +2506,7 @@ body.adminMode #__cloudOff{display:none!important}
       <div class="cavChu"><span class="cu">杵</span><span id="cavChuNum">0</span></div>
     </div>
     <div class="cavScroll">
-      <div class="cavHero"><div class="hh">秘 境 十 景</div><div class="hs">十景各藏一张 SX 群口卡，抽到即此景隐去<br>十景尽后裂穴秘境自启 · 杵为秘境之资，万蔓换一杵，一杵启一包，一包二十五连</div></div>
+      <div class="cavHero"><div class="hh">秘 境 十 景</div><div class="hs">十景各藏一张 SX 群口卡，抽到即此景隐去<br>十景尽后裂穴秘境自启 · 第十一景「隐藏」现形 · 一杵一包二十五连</div></div>
       <div class="cavEx"><div class="exT">蔓 → 杵：<b>10000 蔓 = 1 杵</b><br>当前蔓 <b id="cavManNum">0</b> · 可换 <b id="cavCan">0</b> 杵</div>
         <button id="cavEx1">换 1 杵</button><button id="cavExMax">全换</button></div>
       <div class="cavSec" id="cavSecTitle">群口十景 · 卡包（每包1杵 / 25连）</div>
@@ -2521,8 +2521,9 @@ body.adminMode #__cloudOff{display:none!important}
       <div class="cavSec">说明</div>
       <div style="font:11px/1.9 var(--kai);color:#79b894;background:#0e2018;border:1px solid #2a5a42;border-radius:12px;padding:12px">
         · 群口十景：一杵一包 25 连，必出高稀有保障；本包专属 SX 越抽越易出，得之则此景隐去；十景全得后启裂穴秘境。<br>
+        · 第十一景（隐藏）：十景全得后在水穴现形，一杵一包 25 连，专藏最难抽的隐藏 SX 群口卡（每抽 0.035%，每包约 0.87%）；抽到即此景隐去，水穴十一景圆满。<br>
         · 裂穴秘境：十对旧搭档，一杵一包 25 连；抽到的是其中一影（半卡），爆率与群口 SX 同档（每包约 3.7%，连 15 包不出则逐包递增）；得一影后去换卡台挂单，持另一半的人点「换」即合成，也可用口令码交换。<br>
-        · 另有一对从未裂穴的隐藏款（与普通版合照不同）：不设专属包，开任意裂穴包时约有 0.87% 逢上一影；合璧后在图鉴「裂穴」册现身。<br>
+        · 另有一对从未裂穴的隐藏款（与普通版合照不同）：不设专属包，开任意裂穴包时约有 0.87% 逢上一影；十对裂穴全成后若仍未逢上，裂穴秘境会现出「未裂 · 藏」包（一杵一包 25 连，每包约 0.87% 逢一影）；合璧后在图鉴「裂穴」册现身。<br>
         · 两半合一，才成一张裂穴整卡入图鉴；没合璧前不占图鉴栏位、不显示名字。<br>
         · 神卡、秘卡、隐藏卡未抽到时，图鉴只显示「？？？」，不提前透露名字。<br>
         · 秘境可抽到其他各包所有卡；两张神卡不入此池；整卡可上传换卡大厅与玩家交换。<br>
@@ -4330,6 +4331,10 @@ const CAVE_SX_BASE=0.0015,CAVE_SX_STEP=0.0004,CAVE_SX_CAP=0.005,CAVE_SX_RAMP=15,
 SX_PACKS.forEach((sp,i)=>{if(sp.hidden)return;
   PACKS.push({id:'sx'+(i+1),name:sp.name,sub:sp.sub,icon:'穴',c1:sp.c1,c2:sp.c2,seal:sp.seal,
   pool:'cave',cave:true,sxIdx:i,size:1,tier:3,q:['SX','全池','25连'],desc:sp.desc})});
+/* v13.04 第十一景 · 隐藏秘境：十景尽后现形，专藏隐藏 SX；同隐藏概率 .00035/抽（约 0.87%/包），抽到即隐去 */
+{const _hid=SX_PACKS.find(sp=>sp.hidden)||null;
+ if(_hid)PACKS.push({id:_hid.id,name:'隐藏秘境',sub:'群口十景 · 第十一景',icon:'穴',c1:_hid.c1||'#3a3a3a',c2:_hid.c2||'#101010',seal:_hid.seal,
+   pool:'cave',cave:true,sxIdx:SX_PACKS.indexOf(_hid),hidOnly:true,size:1,tier:3,q:['SX','隐藏','25连'],desc:_hid.desc});}
 function cavePackById(id){return SX_PACKS.find((s,i)=>'sx'+(i+1)===id)}
 /* v12.93 水穴十景抽尽判定：10 个常规 SX 包（不含隐藏 sx3）全部到手 → 裂穴秘境开启 */
 const CAVE_SX_IDS=SX_PACKS.filter(sp=>!sp.hidden).map(sp=>sp.id);
@@ -4358,12 +4363,26 @@ function renderCave(){
       '<div class="cpHint">藏一张 SX 群口卡 · 越抽越易出（保底）</div>';
     grid.appendChild(div);
   });
-  grid.querySelectorAll('[data-cave]').forEach(b=>b.onclick=()=>caveOpen(b.dataset.cave));
   const done=caveCleared();
-  const st=$('cavSecTitle');if(st)st.style.display=done?'none':'';
-  grid.style.display=done?'none':'';
+  const hidSp=SX_PACKS.find(sp=>sp.hidden)||null;
+  const hidGot=!!(hidSp&&save.got&&save.got['sx:'+hidSp.id]>0);
+  /* v13.04 第十一景：十景全得后现形，专藏隐藏 SX（抽到即隐去） */
+  if(done&&hidSp&&!hidGot){
+    const div=document.createElement('div');div.className='cavPack cavHid';
+    div.style.setProperty('--c1',hidSp.c1||'#3a3a3a');div.style.setProperty('--c2',hidSp.c2||'#101010');
+    div.innerHTML='<div class="cpFoil"></div><div class="cpSx">SX</div>'+
+      '<div class="cpSeal">穴</div><div class="cpNm">秘境 · 拾壹</div><div class="cpSub">隐藏景 · 藏</div>'+
+      '<button class="cpBtn" data-cave="'+hidSp.id+'"'+(save.chu<CAVE_COST?' disabled':'')+'>'+(save.chu<CAVE_COST?'杵不足':'开包 · 1杵 / 25连')+'</button>'+
+      '<div class="cpHint">藏一张隐藏 SX 群口卡 · 概率同隐藏卡</div>';
+    grid.appendChild(div);
+  }
+  grid.querySelectorAll('[data-cave]').forEach(b=>b.onclick=()=>caveOpen(b.dataset.cave));
+  const anyGrid=grid.children.length>0;
+  const st=$('cavSecTitle');
+  if(st){st.style.display=anyGrid?'':'none';st.textContent=(done&&hidSp&&!hidGot)?'隐藏秘境 · 第十一景（每包1杵 / 25连）':'群口十景 · 卡包（每包1杵 / 25连）';}
+  grid.style.display=anyGrid?'':'none';
   const pw=$('pairSecWrap');
-  if(pw)pw.style.display=(done&&!pairAllOwned())?'':'none';
+  if(pw)pw.style.display=(done&&(!pairAllOwned()||pairHidPending()))?'':'none';
   try{renderPairGrid()}catch(e){}
 }
 function caveExchange(n){
@@ -4414,6 +4433,15 @@ const PAIR_HID_RATE=1-Math.pow(1-CAVE_HID_RATE,PAIR_PACK_N);   /* 隐藏档半�
 const PAIR_CN=['壹','贰','叁','肆','伍','陆','柒','捌','玖','拾'];
 function pairOwned(id){return !!(save.got&&save.got['pair:'+id]>0)}
 function pairAllOwned(){return PAIR_LIST.filter(p=>!p.hidden).every(p=>pairOwned(p.id))}
+/* v13.04 隐藏款「未裂 · 藏」：手上有半卡要展示去换；十对全成后若还没逢上，现出专属包兜底 */
+function pairHidRow(){return PAIR_LIST.find(p=>p.hidden)||null}
+function pairHidPending(){
+  const h=pairHidRow();if(!h)return false;
+  if(pairOwned(h.id))return false;
+  if(save.half&&save.half[h.id])return true;
+  if(save.halfRm&&save.halfRm[h.id])return false;
+  return pairAllOwned();
+}
 function pairHalfImg(pp,side){
   const nm=side==='a'?pp.a:pp.b;
   const c=ALL.find(x=>x.key==='actor:'+nm);
@@ -4443,8 +4471,8 @@ function pairHalfEligible(dpId){
   return true;
 }
 function pairPackOf(pp){
-  const n=PAIR_LIST.indexOf(pp);
-  return {id:'pairpack_'+pp.id,pairId:pp.id,name:pp.hidden?'未裂 · 藏':('裂穴 · '+(PAIR_CN[n]||'裂穴')),sub:'裂穴包 · 25 张',
+  const n=PAIR_LIST.filter(p=>!p.hidden).indexOf(pp);
+  return {id:'pairpack_'+pp.id,pairId:pp.id,hidOnly:!!pp.hidden,name:pp.hidden?'未裂 · 藏':('裂穴 · '+(PAIR_CN[n]||'裂穴')),sub:pp.hidden?'隐藏包 · 25 张':'裂穴包 · 25 张',
     seal:'裂',c1:pp.c1,c2:pp.c2,cave:true,tier:2,size:1};
 }
 function hidePairBanner(){const b=$('pairHalfBanner');if(b){b.style.display='none';b.innerHTML=''}}
@@ -4475,6 +4503,26 @@ function renderPairGrid(){
     div.innerHTML=inner;
     grid.appendChild(div);
   });
+  /* v13.04 隐藏款「未裂 · 藏」：手上有半卡→去换卡；十对全成仍未有→现出专属包（约 0.87%/包逢一影） */
+  const hrow=pairHidRow();
+  if(hrow&&!pairOwned(hrow.id)){
+    const hhalf=save.half&&save.half[hrow.id],hrm=save.halfRm&&save.halfRm[hrow.id];
+    if(hhalf||(pairAllOwned()&&!hrm)){
+      const div=document.createElement('div');div.className='dpPool';
+      div.style.setProperty('--c1',hrow.c1);div.style.setProperty('--c2',hrow.c2);
+      let inner='<div class="dpNo">未裂 · 藏</div>';
+      if(hhalf){
+        inner+='<div class="dpWord">一影在手</div><div class="dpMeta">另一半去换卡台换</div>'+
+          '<div class="dpPreview">'+pairHalfHtml(hrow,hhalf,'藏')+'</div>'+
+          '<button class="dpBtn" data-merge="'+hrow.id+'">去 换 卡</button>';
+      }else{
+        inner+='<div class="dpWord">从未裂穴 · 隐藏款</div><div class="dpMeta">一包二十五张 · 约 0.87% 逢一影</div>'+
+          '<button class="dpBtn" data-open="'+hrow.id+'"'+(save.chu<CAVE_COST?' disabled':'')+'>'+
+          (save.chu<CAVE_COST?'杵不足':'开包 · 1杵 / 25张')+'</button>';
+      }
+      div.innerHTML=inner;grid.appendChild(div);
+    }
+  }
   grid.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>pairOpen(b.dataset.open));
   grid.querySelectorAll('[data-merge]').forEach(b=>b.onclick=()=>pairMergePanel(b.dataset.merge));
 }
@@ -5375,7 +5423,7 @@ function doReveal(tok){
     let target=null,side=null,isHid=false;
     const pdry=save.pairDry||0;
     if(hidOk&&Math.random()<PAIR_HID_RATE){target=hid;side=Math.random()<.5?'a':'b';isHid=true}
-    else if(pp&&pairHalfEligible(pp.id)&&Math.random()<pairHalfPackP(pdry)){target=pp;side=Math.random()<.5?'a':'b'}
+    else if(!p.hidOnly&&pp&&pairHalfEligible(pp.id)&&Math.random()<pairHalfPackP(pdry)){target=pp;side=Math.random()<.5?'a':'b'}
     if(target&&side){
       if(!save.half||typeof save.half!=='object')save.half={};
       if(!save.pairUsed||typeof save.pairUsed!=='object')save.pairUsed={};

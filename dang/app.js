@@ -710,12 +710,22 @@
     save();
   }
 
-  /* 半边一变就同步到云：只同步「谁持有什么面」，大厅配对要靠它校验 */
+  /* 半边一变就同步到云：只同步「谁持有什么面」，大厅配对要靠它校验。
+     v51：按 halfSideOf 归一化——同一对万一残留两面（旧档/合并），只报界面认的那一面，
+     否则云端 holds 可能记成另一面，换卡台点「换」会被服务端判 no_side。 */
+  function normHalfs() {
+    var o = {};
+    Object.keys(S.halfs || {}).forEach(function (k) {
+      var cid = String(k).split('_')[0];
+      if (!BYID[cid] || hasFull(cid)) return;
+      var sd = halfSideOf(cid);
+      if (sd) o[cid + '_' + sd] = 1;
+    });
+    return o;
+  }
   function syncCloud() {
-    if (!DANG_CLOUD.isOn()) return;
-    var halfs = {};
-    Object.keys(S.halfs).forEach(function (k) { halfs[k] = 1; });
-    DANG_CLOUD.sync(halfs);
+    if (!DANG_CLOUD.isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return DANG_CLOUD.sync(normHalfs());
   }
   /* 服务端已合璧、但本地没有的（多半是别人换走了你的挂单）：补记整卡 + 合璧奖励 */
   function dropHalf(cid) {
@@ -1411,7 +1421,7 @@
   /* ---------- 挂单 / 换卡台 ---------- */
   var OFF_ERR = {
     done: '这一对你在别处已经合璧过了',
-    no_side: '云端没记到这张半边，重开一下页面再挂',
+    no_side: '云端没记到这张半边，重开一下页面再挂（刚重撕过的话等一秒再试）',
     nohold: '云端没记到这张半边，重开一下页面再挂',
     bad: '这一单参数不对',
     blocked: '这一单挂了，对面不接',
@@ -1463,7 +1473,8 @@
         + '<button class="btn" onclick="__close()">收好</button>');
     }
     if (DANG_CLOUD.isOn()) {
-      DANG_CLOUD.offer(cid, side).then(function (r) {
+      /* v51：先同步本机半边再挂单——云端 holds 还是旧面时 offer 会判 no_side */
+      syncCloud().then(function () { return DANG_CLOUD.offer(cid, side); }).then(function (r) {
         if (r && r.ok) { accepted(r.matched, r.other_nick); return; }
         if (r && r.code === 'off') {
           S.offers[cid] = side; S.st.of = (S.st.of || 0) + 1;
@@ -1512,15 +1523,15 @@
   var swapAll = [], swapHid = 0, swapQ = '';
   function swapRow(x) {
     var c = BYID[x.cid]; if (!c) return '';
-    var mine = halfSideOf(x.cid);
-    var can = mine && mine !== x.side;
+    var mine = halfSideOf(x.cid), full = hasFull(x.cid);
+    var can = !full && mine && mine !== x.side;
     return '<div class="pitem">'
       + '<div class="mini">' + (PHOTOS[c.a.p || c.a.n] ? '<img src="' + PHOTOS[c.a.p || c.a.n] + '" alt="">' : '<div class="mt-ch">' + esc(c.a.n.slice(0, 1)) + '</div>') + '</div>'
       + '<div class="pf"><b>' + esc(cardLabel(c)) + '</b>'
       + '<span>' + esc(x.nick || '某人') + ' 挂着 ' + sideLabel(c, x.side) + '</span></div>'
       + '<div class="pbtns">'
       + '<button class="btn" data-take="' + x.id + '|' + x.cid + '|' + x.side + '"' + (can ? '' : ' disabled') + '>'
-      + (can ? '换' : '缺另一面') + '</button>'
+      + (can ? '换' : (full ? '已合璧' : '缺另一面')) + '</button>'
       + '<button class="btn ghost pblk" data-blk="' + esc(x.uid || '') + '" data-bn="' + esc(x.nick || '') + '">拉黑</button>'
       + '</div>'
       + '</div>';
@@ -1604,12 +1615,14 @@
   }
   var TAK_ERR = {
     gone: '这一单已经被换走了', closed: '这一单已经成交了', own: '自己的单不能接',
-    no_side: '你手上没有这一对的另一边', blocked: '这一单接不了',
+    no_side: '你这边的半卡还没同步上（重开一下页面再试）', blocked: '这一单接不了',
     bad: '这一单参数不对', notpair: '这不是搭档卡，换不了',
-    fast: '换得太快了，缓一分钟再来', fail: '云端没接住，稍后再试'
+    fast: '换得太频繁了（一分钟最多 4 单、一小时最多 20 单），缓一缓再来', fail: '云端没接住，稍后再试'
   };
   function takeTrade(id, cid, side) {
-    DANG_CLOUD.take(id).then(function (r) {
+    /* v51：先把手上的半边同步到云端再「换」——本地有半卡但云端 holds 没登记/登记旧面时，
+       服务端会回 no_side，玩家明明有左半却换不了 */
+    syncCloud().then(function () { return DANG_CLOUD.take(id); }).then(function (r) {
       if (!r || !r.ok) {
         toast(TAK_ERR[(r && r.code)] || ('换不了：' + ((r && r.code) || '网络')));
         loadBoard(); syncDone();
