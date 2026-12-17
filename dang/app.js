@@ -171,7 +171,8 @@
     { id: 'p79', g: 'park', k: 'pdui', goal: 1,  cu: 10, n: '对活',     d: '在后台对活里连上一对真搭档' },
     { id: 'p80', g: 'park', k: 'pdui', goal: 10, cu: 20, n: '对活十回', d: '后台对活累计连上 10 对' },
     { id: 'p81', g: 'park', k: 'pduiclear', goal: 1, cu: 20, n: '一桌对完', d: '后台对活清盘一回' },
-    { id: 'p82', g: 'park', k: 'pduicalm', goal: 1, cu: 15, n: '把话对开了', d: '在后台对活里把寒了心的人拢回来' },
+    { id: 'p82', g: 'park', k: 'pduicalm', goal: 1, cu: 15, n: '把话对开了', d: '后台对活清盘时把寒了心的人拢回来' },
+    { id: 'p83', g: 'park', k: 'pduifail', goal: 1, cu: 8,  n: '散了桌',   d: '后台对活没对完就散了（桌上对子闹裂穴）' },
 
     /* 两头打通 */
     { id: 'x01', g: 'link', k: 'lopwin', goal: 1, cu: 10, n: '两头都沾', d: '开过包，也开过锣' },
@@ -1898,6 +1899,7 @@
       case 'pdui': return ps.dui || 0;
       case 'pduiclear': return ps.duiClear || 0;
       case 'pduicalm': return ps.duiCalm || 0;
+      case 'pduifail': return ps.duiFail || 0;
       case 'pmis': return ps.mis || 0;
 
       /* 两头打通：都到位才算一条 */
@@ -2153,7 +2155,8 @@
       + '招牌攒够了花匾银挂匾升字号，门脸、茶房、后台、科班四项设施各三级。'
       + '来的观众不满座位的一成半就回场，那一晚白过。洋只在园子里花，兑不成杵。'
       + '园子里还有名声（0~100）、每夜的随机插曲、街坊之间的捧场和砸场子——'
-      + '还有「对活」连连看：把班子里的真搭档连上，长对活、拢人心、解听腻，清盘得满堂对活。'
+      + '还有「对活」叠牌连连看：40 张牌叠成四层，上层对走下层才翻得出来；整桌清盘才发奖'
+      + '（对活、拢心、解腻、满堂对活），半路收手或走死会散桌、桌上的对子有裂穴风险。'
       + '细则进园子点右上角的「?」。</p>'
       + '<p><b>杵从哪来。</b>开局 ' + CU_START + ' 杵；每日签到 +' + CU_SIGN
       + '；今日任务三项共 +' + (TASK_CU.open + TASK_CU.offer + TASK_CU.swap)

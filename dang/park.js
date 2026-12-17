@@ -62,7 +62,8 @@
   var RW_T1 = 100000, RW_T2 = 300000;
   /* v47 后台对活（连连看）：班子里的真搭档码一桌；对活、拢心、解腻、清盘满堂对活都落在园子的数值上。 */
   var DUI_MAX = 3, DUI_BONUS = 3, MT_BONUS = 2;
-  var CC_COLS = 5, CC_ROWS = 5, CC_PAIRS = 16;
+  /* v48 后台对活改叠牌：四层金字塔 40 张 = 20 对；散桌裂穴至多 3 对、闹 3 夜 */
+  var CC_W = 5, CC_H = 4, CC_PAIRS = 20, LIE_N = 3, LIE_MAX = 3;
   /* 骑一道：把角儿支到外头使活，跟他说一个价，差的那点自己留着（捂杵）。
      一夜最多派两个——外头也吃不下更多，再多就成白刷了 */
   var RIDE_MAX = 2;
@@ -302,6 +303,7 @@
     if (!a || !b || !c) return false;
     if (a === b || b === c || a === c) return false;
     if (!D[a] || !D[b] || !D[c]) return false;
+    if (lieOn(a, b) || lieOn(a, c) || lieOn(b, c)) return false;
     if (legal(a, b) || legal(a, c) || legal(b, c)) return true;
     return !!(D[a].s && D[b].s && D[c].s);
   }
@@ -311,6 +313,7 @@
       if (!have[p] || !D[p]) return;
       if (pool && pool[p]) return;
       if (isRefuse(p)) return;   /* 已经撂挑子不上台的，不算能搭的人（想走但还肯上台的算） */
+      if (lieOn(n, p)) return;   /* v48 闹裂穴的，暂时不能同上台 */
       if (isLegendPair(n, p) && !legendOwned()) return;   /* 限量传奇没整卡搭不上 */
       out.push(p);
     });
@@ -338,6 +341,7 @@
       if (isRefuse(list[i])) continue;
       for (var j = i + 1; j < list.length; j++) {
         if (isRefuse(list[j])) continue;
+        if (lieOn(list[i], list[j])) continue;
         if (legal(list[i], list[j])) out.push([list[i], list[j]]);
       }
     }
@@ -543,7 +547,7 @@
       streak: 0, bestStreak: 0, poach: 0, news: 0,
       out: {}, sus: {}, ride: 0, kept: 0,
       fired: {}, gone: {}, leave: {}, why: {}, sulk: {}, slotRec: {},
-      dui: {}, duiDay: {}, duiWho: {}, mt: 0, rwSeen: 0, rwV: 2,
+      dui: {}, duiDay: {}, duiWho: {}, mt: 0, lie: {}, rwSeen: 0, rwV: 2,
       st: {},
       history: []
     };
@@ -576,6 +580,7 @@
     if (!S.duiDay || typeof S.duiDay !== 'object') S.duiDay = {};
     if (!S.duiWho || typeof S.duiWho !== 'object') S.duiWho = {};
     if (typeof S.mt !== 'number') S.mt = 0;
+    if (!S.lie || typeof S.lie !== 'object') S.lie = {};   /* v48 裂穴：对子 key → 散桌那天 */
     /* v44 迁移：旧档里 leave 是「刚掉到想走」的记号；新规则只有忍满六夜（sulk）才开始算走人倒计时 */
     Object.keys(S.leave).forEach(function (n) {
       if ((S.sulk[n] || 0) < SULK_LIMIT) delete S.leave[n];
@@ -1005,7 +1010,7 @@
     }
     /* 人是抽到的还不够：单人场只能是单活出身，一对必须真搭过，群口得有一对真搭过（或三个都能单口） */
     if (sl.c) return !!(sl.b && g3ok(sl.a, sl.b, sl.c));
-    if (sl.b) return legal(sl.a, sl.b);
+    if (sl.b) return legal(sl.a, sl.b) && !lieOn(sl.a, sl.b);
     return !!D[sl.a].s;
   }
   /* 把各块水牌上已经上不了台的人撤下来；返回有没有动过 */
@@ -1096,7 +1101,7 @@
   }
   function giftCost(n) {
     var r = renOf(n);
-    if (r >= 2) return 0;
+    if (r >= 2) r = 1; /* v48：人心满了单为说和裂穴，按添一档人心的价收费 */
     var b = Math.max(30, (priceOf(n) || 0) * GIFT_CUT);
     var mul = GIFT_MUL[String(r)] || 1.7;
     return Math.round(b * mul / 10) * 10;
@@ -2670,6 +2675,13 @@
       + '<div class="p2-notice">台上的一对，只能是<b>真搭过的一对</b>；谁上得了台，只看<b>你的卡</b>——'
       + '抽到的卡，加上人市入手发的演员卡。'
       + (lackAll.length ? '下面 <b>' + lackAll.length + '</b> 个人缺搭档——去卡包抽他的搭档，或去人市入手他的搭档。' : '') + '</div>';
+    var lieNow = activeLiePairs();
+    if (lieNow.length) {
+      h += '<div class="p2-notice p2-lie-note"><b>闹裂穴的</b>：' + lieNow.map(function (x) {
+        return esc(x.a) + '·' + esc(x.b) + '（还 ' + x.left + ' 夜）';
+      }).join('、') + '——这 ' + LIE_N + ' 夜不能同上台（已自动避排）；去<b>后台对活清盘一桌</b>全部说和，'
+        + '或点开任一方<b>添份子</b>说和；熬过这几夜也自己消气。</div>';
+    }
 
     /* 闲着的人就是外活：不点开他，玩家不会知道能支出去 */
     var idle = list.filter(function (n) {
@@ -2725,7 +2737,10 @@
       h += '<div class="p2-cap" style="margin-top:16px"><h4>缺 搭 档</h4><span>上不了场</span></div>';
       h += '<div class="p2-roster">';
       lack.forEach(function (n) {
-        h += manRow(n, '缺 ' + D[n].p.filter(function (p) { return !have[p]; }).join(' / '));
+        var miss = D[n].p.filter(function (p) { return !have[p]; });
+        var liedP = D[n].p.filter(function (p) { return have[p] && lieOn(n, p); });
+        h += manRow(n, (miss.length ? '缺 ' + miss.join(' / ') : '')
+          + (liedP.length ? (miss.length ? ' · ' : '') + '裂穴 ' + liedP.join(' / ') : ''));
       });
       h += '</div>';
     }
@@ -2778,6 +2793,7 @@
     else if ((S.sus && S.sus[n]) > 0) tags += '<span class="tag">记着一笔</span>';
     if (isGone(n)) tags += '<span class="tag">走 了</span>';
     if (isFired(n)) tags += '<span class="tag">淤 了</span>';
+    if (!isGone(n) && !isFired(n) && liePartners(n).length) tags += '<span class="tag tag-lie">裂穴中</span>';
     if (renOf(n) <= -2 && !isGone(n) && !isFired(n)) {
       tags += isRefuse(n)
         ? '<span class="tag">撂挑子不上台</span>'
@@ -3214,15 +3230,20 @@
     if (!D[n]) return;
     if (isGone(n)) { toast('他已经走了'); return; }
     if (isFired(n)) { toast('他已经被淤了'); return; }
-    if (renOf(n) >= 2) { toast('人心到顶了'); return; }
+    var lied = liePartners(n);
+    if (renOf(n) >= 2 && !lied.length) { toast('人心到顶了'); return; }
     var cost = giftCost(n);
     if (S.cash < cost) { toast('添份子要 ' + num(cost) + ' 洋，账上不够'); return; }
     S.cash -= cost;
-    addRen(n, 1, 1);
+    var up = renOf(n) < 2;
+    if (up) addRen(n, 1, 1);
+    /* v48：添份子顺带把这人身上的裂穴说和了（人心到顶时也能单为说和掏钱） */
+    var healed = healLieWith(n);
     stat('gift');
     bust(); persist(); render();
     showMan(n);
-    toast('添了份子 · ' + n + ' 人心 +1');
+    toast('添了份子 · ' + n + (up ? ' 人心 +1' : '')
+      + (healed.length ? '；跟 ' + healed.join('、') + ' 的裂穴说和了' : ''));
   }
   /* 淤了：踢出园子，永不再用；人被放到街上，别家收他便宜些 */
   function fireMan(n, go) {
@@ -3781,17 +3802,30 @@
       + '<b class="' + (cls || '') + '">' + v + '</b></div>';
   }
 
-  /* ================= v47 后台对活 · 连连看 =================
-     一桌牌 = 班子（和卡池）里的真搭档码成的 5×5 牌堆：
-     · 一张牌是一个角儿；压在底下的牌，要先把它上面那张对走才翻得出来；
-     · 点两张牌，只有真搭过的一对（legal）才算一对；
-     · 两张牌之间的路要空着，最多拐两下（场子外头绕一圈也算）；
-     · 对上了：班子里的两人长「对活」（台上发挥 +DUI_BONUS/层，演过一夜消一层）；
-       寒了心的那位人心 +1（每人每夜一次）；听腻了的对子压回热身线（每对每夜一次）；
-     · 一桌全对完 = 满堂对活：下一场开锣整台各场发挥 +MT_BONUS。
-     牌的码法保证怎么连都连得完：一桌只从搭档图的几个互不相连的块里各取一组——
-     要么一整对（K2），要么一颗星（一个人配他几位彼此不搭的搭档，这位角儿在牌里出现几张）。 */
+  /* ================= v48 后台对活 · 叠牌连连看 =================
+     一桌牌 = 班子（和卡池）里的真搭档码成的四层金字塔（共 40 张 = 20 对）：
+       底 5×4（20 张）· 二层 4×3（12 张）· 三层 3×2（6 张）· 顶 2×1（2 张），
+       每层居中、错开半张牌摞上去——像羊了个羊那样一层压一层。
+     · 一张牌是一个角儿；只有不被上层压着的牌才露得出来、点得动；
+       上层不全对走，下层就翻不出来。
+     · 点两张露出来的、真搭过的一对（legal）；两张牌之间的路要空着，最多拐两下
+       （按半格细算，场子外头绕一圈也算）。
+     · 对上了不马上给奖：只有整桌 40 张全对完（清盘）才一次性结算——
+       桌上班子里的对子对活 +1 层（台上发挥 +DUI_BONUS/层，最多 DUI_MAX 层，演一夜消一层）；
+       桌上寒了心的班子人人心 +1（想走 / 撂挑子当场对开，每人每夜一次）；
+       听腻的对子压回热身线 FRESH_WARM 夜；满堂对活：下一场开锣整台各场发挥 +MT_BONUS；
+       清盘一桌还把班子里的裂穴全部说和。
+     · 散桌（中途收手 / 牌面走死）没有奖励：桌上的班子对子随机至多 LIE_MAX 对闹裂穴——
+       3 夜（LIE_N）内不能同上台，对活凉一层；添份子或清盘一桌能说和，熬过夜也自己消气。
+     · 牌的码法保证一定有解：每层按相邻两张配成对、从顶层到底层依次发牌，
+       按这个次序一定能全对完。 */
   var CC = null;
+  var CC_LAYERS = [
+    { l: 0, cols: 5, rows: 4, ox: 0, oy: 0 },
+    { l: 1, cols: 4, rows: 3, ox: 1, oy: 1 },
+    { l: 2, cols: 3, rows: 2, ox: 2, oy: 2 },
+    { l: 3, cols: 2, rows: 1, ox: 3, oy: 3 }
+  ];
   var CC_DIRS = [[0, -1], [0, 1], [-1, 0], [1, 0]];
 
   function ccInRoster(n) {
@@ -3853,37 +3887,8 @@
     return groups;
   }
 
-  function ccDeal(tiles, cap) {
-    var cells = [], i;
-    for (i = 0; i < cap.length; i++) cells.push([]);
-    var bag = tiles.slice();
-    for (i = bag.length - 1; i > 0; i--) {
-      var j = (Math.random() * (i + 1)) | 0, tmp = bag[i]; bag[i] = bag[j]; bag[j] = tmp;
-    }
-    bag.forEach(function (n) {
-      var cand = [];
-      for (var k = 0; k < cells.length; k++) if (cells[k].length < cap[k]) cand.push(k);
-      cells[cand[(Math.random() * cand.length) | 0]].push(n);
-    });
-    return cells;
-  }
-  function ccDealShuffle(cc) {
-    var heights = cc.cells.map(function (st) { return st.length; });
-    var tiles = [];
-    cc.cells.forEach(function (st) { st.forEach(function (n) { tiles.push(n); }); });
-    for (var i = tiles.length - 1; i > 0; i--) {
-      var j = (Math.random() * (i + 1)) | 0, tmp = tiles[i]; tiles[i] = tiles[j]; tiles[j] = tmp;
-    }
-    var at = 0;
-    cc.cells = heights.map(function (h) {
-      var st = [];
-      for (var k = 0; k < h; k++) st.push(tiles[at++]);
-      return st;
-    });
-    cc.sel = -1;
-  }
-
-  function ccBuild() {
+  /* 挑 20 对牌（班子里的先上）；返回 picks（按星分组）与 pairs（逐对 {a,b}） */
+  function ccPickPairs() {
     var groups = ccGroupsFrom(ccGraph());
     var scored = groups.map(function (g) {
       var cR = ccInRoster(g.c), rl = g.leaves.filter(ccInRoster);
@@ -3894,157 +3899,435 @@
     scored.sort(function (a, b) {
       return (b.own - a.own) || (b.leaves.length - a.leaves.length) || (b.rnd - a.rnd);
     });
-    var picks = [], tiles = [], pairs = 0;
+    var picks = [], pairs = [];
     scored.forEach(function (g) {
-      if (pairs >= CC_PAIRS) return;
-      var take = Math.min(g.leaves.length, CC_PAIRS - pairs);
+      if (pairs.length >= CC_PAIRS) return;
+      var take = Math.min(g.leaves.length, CC_PAIRS - pairs.length);
       if (take <= 0) return;
       var lv = g.leaves.slice(0, take), i;
       picks.push({ c: g.c, leaves: lv });
-      for (i = 0; i < lv.length; i++) tiles.push(g.c);
-      lv.forEach(function (x) { tiles.push(x); });
-      pairs += take;
+      for (i = 0; i < lv.length; i++) pairs.push({ a: g.c, b: lv[i] });
     });
-    var cc = {
-      W: CC_COLS, H: CC_ROWS, pairs: pairs, left: tiles.length,
-      cells: [], sel: -1, lock: false, done: false, links: 0, day: absDay(),
-      say: '', log: [], picks: picks, tries: 0
+    if (!pairs.length) pairs.push({ a: '侯宝林', b: '郭启儒' });
+    var base = pairs.slice();
+    while (pairs.length < CC_PAIRS) pairs.push(base[pairs.length % base.length]);
+    return { picks: picks, pairs: pairs };
+  }
+
+  function ccBuild() {
+    var gp = ccPickPairs(), picks = gp.picks;
+    var order = gp.pairs.slice();
+    for (var i = order.length - 1; i > 0; i--) {
+      var j = (Math.random() * (i + 1)) | 0, tmp = order[i]; order[i] = order[j]; order[j] = tmp;
+    }
+    var tiles = [], pid = 0, pi = 0;
+    var place = function (ox, oy, l, n) {
+      var t = { i: pid++, n: n, l: l, ox: ox, oy: oy, gone: false };
+      tiles.push(t);
+      return t;
     };
-    var n = CC_COLS * CC_ROWS, cap = [], order = [], i;
-    for (i = 0; i < n; i++) cap.push(1);
-    for (i = 0; i < n; i++) order.push(i);
-    for (i = n - 1; i > 0; i--) { var j = (Math.random() * (i + 1)) | 0, tmp = order[i]; order[i] = order[j]; order[j] = tmp; }
-    var extra = tiles.length - n;
-    for (i = 0; i < extra && i < n; i++) cap[order[i]]++;
-    cc.cells = ccDeal(tiles, cap);
-    var guard = 0;
-    while (!ccAnyMove(cc) && guard < 80) { ccDealShuffle(cc); guard++; }
-    cc.tries = guard;
+    var assign = function (p, q) {
+      var pr = order[pi++];
+      if (Math.random() < 0.5) { place(p.ox, p.oy, p.l, pr.a); place(q.ox, q.oy, q.l, pr.b); }
+      else { place(p.ox, p.oy, p.l, pr.b); place(q.ox, q.oy, q.l, pr.a); }
+    };
+    /* 顶层到底层：偶数格宽按横排配对，奇数格宽按竖列配对——每对都相邻（直连） */
+    for (var li = CC_LAYERS.length - 1; li >= 0; li--) {
+      var sp = CC_LAYERS[li], ci, cj;
+      var at = function (ci2, cj2) { return { ox: sp.ox + 2 * ci2, oy: sp.oy + 2 * cj2, l: sp.l }; };
+      if (sp.cols % 2 === 0) {
+        for (cj = 0; cj < sp.rows; cj++) {
+          for (ci = 0; ci < sp.cols; ci += 2) assign(at(ci, cj), at(ci + 1, cj));
+        }
+      } else {
+        for (ci = 0; ci < sp.cols; ci++) {
+          for (cj = 0; cj < sp.rows; cj += 2) assign(at(ci, cj), at(ci, cj + 1));
+        }
+      }
+    }
+    var cc = {
+      W: CC_W, H: CC_H, LW: CC_W * 2, LH: CC_H * 2,
+      pairs: order.length, left: tiles.length, tiles: tiles, order: order,
+      sel: -1, lock: false, phase: 'play', links: 0, day: absDay(),
+      say: '', log: [], picks: picks, tries: 0, award: null, lie: [], why: ''
+    };
     return cc;
   }
   function ccNew() { CC = ccBuild(); if (root) render(); return CC; }
 
-  function ccBusy(cc, x, y) {
-    if (x < 1 || x > cc.W || y < 1 || y > cc.H) return false;
-    return cc.cells[(y - 1) * cc.W + (x - 1)].length > 0;
+  /* 两张牌有没有叠上（同一层不会；只可能上层压下层） */
+  function ccOverlap(a, b) {
+    return a.ox <= b.ox + 1 && b.ox <= a.ox + 1 && a.oy <= b.oy + 1 && b.oy <= a.oy + 1;
   }
-  function ccLine(cc, x1, y1, x2, y2) {
-    var a, b, t;
-    if (x1 === x2) {
-      a = Math.min(y1, y2) + 1; b = Math.max(y1, y2) - 1;
-      for (t = a; t <= b; t++) if (ccBusy(cc, x1, t)) return false;
-      return true;
-    }
-    if (y1 === y2) {
-      a = Math.min(x1, x2) + 1; b = Math.max(x1, x2) - 1;
-      for (t = a; t <= b; t++) if (ccBusy(cc, t, y1)) return false;
-      return true;
+  /* 这张牌是不是被上层压着（压着就露不出来、点不动） */
+  function ccCovered(cc, t) {
+    if (!cc || !t || t.gone) return false;
+    for (var i = 0; i < cc.tiles.length; i++) {
+      var u = cc.tiles[i];
+      if (u.gone || u === t || u.l <= t.l) continue;
+      if (ccOverlap(t, u)) return true;
     }
     return false;
   }
-  /* 从 A 到 B 拐弯不超过一下（A / B 可以是牌格，也可以是空场） */
-  function ccTurn(cc, ax, ay, bx, by) {
-    if (ax === bx && ay === by) return [[ax, ay]];
-    if ((ax === bx || ay === by) && ccLine(cc, ax, ay, bx, by)) return [[ax, ay], [bx, by]];
-    var cs = [[ax, by], [bx, ay]], i;
-    for (i = 0; i < 2; i++) {
-      var cx = cs[i][0], cy = cs[i][1];
-      if (ccBusy(cc, cx, cy)) continue;
-      if (ccLine(cc, ax, ay, cx, cy) && ccLine(cc, cx, cy, bx, by)) {
-        return [[ax, ay], [cx, cy], [bx, by]];
-      }
-    }
-    return null;
-  }
-  /* 两张牌连得通吗：直连 / 拐一下 / 拐两下（可以绕场子外头一圈） */
-  function ccFind(cc, ax, ay, bx, by) {
-    if (ax === bx && ay === by) return null;
-    var p = ccTurn(cc, ax, ay, bx, by);
-    if (p) return p;
-    for (var d = 0; d < 4; d++) {
-      var dx = CC_DIRS[d][0], dy = CC_DIRS[d][1];
-      var x = ax + dx, y = ay + dy;
-      while (x >= 0 && x <= cc.W + 1 && y >= 0 && y <= cc.H + 1 && !ccBusy(cc, x, y)) {
-        var q = ccTurn(cc, x, y, bx, by);
-        if (q) return [[ax, ay]].concat(q);
-        x += dx; y += dy;
-      }
-    }
-    return null;
-  }
-  function ccAnyMove(cc) {
-    var free = [], i, j;
-    for (i = 0; i < cc.cells.length; i++) if (cc.cells[i].length) free.push(i);
-    for (i = 0; i < free.length; i++) {
-      var ia = free[i], ta = cc.cells[ia][cc.cells[ia].length - 1];
-      for (j = i + 1; j < free.length; j++) {
-        var ib = free[j], tb = cc.cells[ib][cc.cells[ib].length - 1];
-        if (!legal(ta, tb)) continue;
-        var ax = ia % cc.W + 1, ay = ((ia / cc.W) | 0) + 1;
-        var bx = ib % cc.W + 1, by = ((ib / cc.W) | 0) + 1;
-        if (ccFind(cc, ax, ay, bx, by)) return true;
-      }
+  function ccFree(cc, t) { return !!t && !t.gone && !ccCovered(cc, t); }
+  /* 细格（半格）占用：给路径用 */
+  function ccBusy(cc, fx, fy) {
+    if (!cc) return true;
+    if (fx < -1 || fx > cc.LW || fy < -1 || fy > cc.LH) return true;
+    for (var i = 0; i < cc.tiles.length; i++) {
+      var u = cc.tiles[i];
+      if (u.gone) continue;
+      if (fx >= u.ox && fx <= u.ox + 1 && fy >= u.oy && fy <= u.oy + 1) return true;
     }
     return false;
   }
 
-  /* 对上了：把回报落到班子的人心、听腻、对活上（不进洋，也不进杵） */
-  function ccAward(a, b) {
+  /* 路径：按半格细算，从 A 的牌格走到 B 的牌格，最多拐两下（外圈留一格可绕）；
+     别的牌（不管哪层）都挡路，A、B 自己的牌格放行。返回经过的细格坐标列表，或 null。 */
+  function ccFindCells(cc, ta, tb) {
+    if (!cc || !ta || !tb || ta === tb || ta.gone || tb.gone) return null;
+    var X0 = -1, Y0 = -1, X1 = cc.LW, Y1 = cc.LH;
+    var W = X1 - X0 + 1, H = Y1 - Y0 + 1;
+    var blk = new Uint8Array(W * H), i, dx, dy;
+    for (i = 0; i < cc.tiles.length; i++) {
+      var u = cc.tiles[i];
+      if (u.gone || u === ta || u === tb) continue;
+      for (dx = 0; dx <= 1; dx++) for (dy = 0; dy <= 1; dy++) {
+        var ux = u.ox + dx - X0, uy = u.oy + dy - Y0;
+        if (ux >= 0 && ux < W && uy >= 0 && uy < H) blk[uy * W + ux] = 1;
+      }
+    }
+    /* B 自己的牌格放行：底下垫着的低层牌不算挡 B 的道 */
+    for (dx = 0; dx <= 1; dx++) for (dy = 0; dy <= 1; dy++) {
+      var bx0 = tb.ox + dx - X0, by0 = tb.oy + dy - Y0;
+      if (bx0 >= 0 && bx0 < W && by0 >= 0 && by0 < H) blk[by0 * W + bx0] = 0;
+    }
+    var inA = function (x, y) { return (x === ta.ox || x === ta.ox + 1) && (y === ta.oy || y === ta.oy + 1); };
+    var isB = function (x, y) { return (x === tb.ox || x === tb.ox + 1) && (y === tb.oy || y === tb.oy + 1); };
+    var DX = [0, 0, -1, 1], DY = [-1, 1, 0, 0];
+    var dist = new Int8Array(W * H * 4); for (i = 0; i < dist.length; i++) dist[i] = 9;
+    var prev = new Int32Array(W * H * 4);
+    var q = [], qh = 0, s;
+    var ax, ay, d;
+    for (dx = 0; dx <= 1; dx++) for (dy = 0; dy <= 1; dy++) {
+      ax = ta.ox + dx; ay = ta.oy + dy;
+      for (d = 0; d < 4; d++) {
+        var nx = ax + DX[d], ny = ay + DY[d];
+        var ix = nx - X0, iy = ny - Y0;
+        if (ix < 0 || ix >= W || iy < 0 || iy >= H) continue;
+        if (blk[iy * W + ix] || inA(nx, ny)) continue;
+        var st = ((iy * W + ix) << 2) | d;
+        if (dist[st] > 0) { dist[st] = 0; prev[st] = -1; q.push(st); }
+      }
+    }
+    while (qh < q.length) {
+      s = q[qh++];
+      var cell = s >> 2, d0 = s & 3;
+      var cx = cell % W + X0, cy = ((cell / W) | 0) + Y0;
+      var t0 = dist[s];
+      for (d = 0; d < 4; d++) {
+        var nx2 = cx + DX[d], ny2 = cy + DY[d];
+        var ix2 = nx2 - X0, iy2 = ny2 - Y0;
+        if (ix2 < 0 || ix2 >= W || iy2 < 0 || iy2 >= H) continue;
+        if (blk[iy2 * W + ix2] || inA(nx2, ny2)) continue;
+        var nt = t0 + (d === d0 ? 0 : 1);
+        if (nt > 2) continue;
+        var ns = ((iy2 * W + ix2) << 2) | d;
+        if (nt < dist[ns]) {
+          dist[ns] = nt; prev[ns] = s;
+          if (d === d0) q.splice(qh, 0, ns); else q.push(ns);
+        }
+      }
+    }
+    var best = -1, bestT = 9;
+    for (dx = 0; dx <= 1; dx++) for (dy = 0; dy <= 1; dy++) {
+      var bx = tb.ox + dx - X0, by = tb.oy + dy - Y0;
+      if (bx < 0 || bx >= W || by < 0 || by >= H) continue;
+      for (d = 0; d < 4; d++) {
+        var ss = ((by * W + bx) << 2) | d;
+        if (dist[ss] < bestT) { bestT = dist[ss]; best = ss; }
+      }
+    }
+    if (best < 0 || bestT > 2) return null;
+    var cells = [];
+    s = best;
+    while (s >= 0) {
+      var c2 = s >> 2, d2 = s & 3;
+      var x2 = c2 % W + X0, y2 = ((c2 / W) | 0) + Y0;
+      cells.push([x2, y2]);
+      var p = prev[s];
+      if (p === -1) {
+        cells.push([x2 - DX[d2], y2 - DY[d2]]);
+        break;
+      }
+      s = p;
+    }
+    cells.reverse();
+    return cells;
+  }
+  /* 调试/校验：传两张牌的 id */
+  function ccFind(cc, ia, ib) {
+    if (!cc) return null;
+    return ccFindCells(cc, cc.tiles[+ia], cc.tiles[+ib]);
+  }
+
+  function ccMovePick(cc, needLegal) {
+    var fr = [], i, j;
+    for (i = 0; i < cc.tiles.length; i++) {
+      var t = cc.tiles[i];
+      if (!t.gone && !ccCovered(cc, t)) fr.push(t);
+    }
+    for (i = 0; i < fr.length; i++) {
+      for (j = i + 1; j < fr.length; j++) {
+        if (needLegal && !legal(fr[i].n, fr[j].n)) continue;
+        if (ccFindCells(cc, fr[i], fr[j])) return [fr[i], fr[j]];
+      }
+    }
+    return null;
+  }
+  function ccAnyMove(cc) { return !!ccMovePick(cc, true); }
+  function ccGeomMove(cc) { return !!ccMovePick(cc, false); }
+
+  /* 牌面走死时自动重洗：位置不动，只把名字重新发一遍——
+     只要还有两个露出来且连得上的位置，就保证能摆出一对真搭档在那儿。 */
+  function ccShuffleNames(cc) {
+    if (!cc) return false;
+    var live = [], fre = [], i, j;
+    for (i = 0; i < cc.tiles.length; i++) if (!cc.tiles[i].gone) live.push(cc.tiles[i]);
+    if (live.length < 2) return false;
+    for (i = 0; i < live.length; i++) if (!ccCovered(cc, live[i])) fre.push(live[i]);
+    var pa = null, pb = null;
+    for (i = 0; i < fre.length && !pa; i++) {
+      for (j = i + 1; j < fre.length; j++) {
+        if (ccFindCells(cc, fre[i], fre[j])) { pa = fre[i]; pb = fre[j]; break; }
+      }
+    }
+    if (!pa) return false;
+    var names = [], k;
+    for (i = 0; i < live.length; i++) names.push(live[i].n);
+    var ia = -1, ib = -1;
+    for (i = 0; i < names.length && ia < 0; i++) {
+      for (j = i + 1; j < names.length; j++) {
+        if (legal(names[i], names[j])) { ia = i; ib = j; break; }
+      }
+    }
+    if (ia < 0) return false;
+    var na = names[ia], nb = names[ib], rest = [];
+    for (k = 0; k < names.length; k++) if (k !== ia && k !== ib) rest.push(names[k]);
+    for (k = rest.length - 1; k > 0; k--) {
+      var r = (Math.random() * (k + 1)) | 0, tmp = rest[k]; rest[k] = rest[r]; rest[r] = tmp;
+    }
+    var others = [];
+    for (i = 0; i < live.length; i++) if (live[i] !== pa && live[i] !== pb) others.push(live[i]);
+    pa.n = na; pb.n = nb;
+    for (i = 0; i < others.length; i++) others[i].n = rest[i];
+    cc.sel = -1;
+    return true;
+  }
+  function ccDealShuffle(cc) { return ccShuffleNames(cc); }
+
+  /* 刚对完一对之后：还有得走就继续；牌面走死先自动洗牌；洗不出来（没两个能连的位置）就散桌 */
+  function ccNoMove(cc) {
+    if (!cc || cc.phase !== 'play') return 'ok';
+    if (ccAnyMove(cc)) return 'ok';
+    if (!ccShuffleNames(cc)) {
+      ccLose('牌面走死：露出来的牌没有可连的路了');
+      return 'lose';
+    }
+    cc.log.unshift({ t: 'shuffle', x: '牌面走死，自动洗牌（只换牌面，位置不动）' });
+    cc.say += '　牌面走死，自动洗牌';
+    return 'shuf';
+  }
+
+  /* ---------- 裂穴风险：散桌之后 ----------
+     散桌时桌上班子里的对子随机至多 LIE_MAX 对「闹裂穴」：LIE_N 夜内不能同上台，对活凉一层。
+     说和的路：清盘一桌（全班子）、给其中一人添份子、或熬过这几夜。 */
+  function lieActive(k) {
+    var v = S && S.lie && S.lie[k];
+    return v != null && (absDay() - v) < LIE_N;
+  }
+  function lieOn(a, b) {
+    if (!a || !b) return false;
+    return !!(S && S.lie && S.lie[pairKey(a, b)] != null && lieActive(pairKey(a, b)));
+  }
+  function lieLeft(a, b) {
+    if (!a || !b) return 0;
+    var k = pairKey(a, b), v = S && S.lie && S.lie[k];
+    if (v == null) return 0;
+    var l = LIE_N - (absDay() - v);
+    return l > 0 ? l : 0;
+  }
+  function activeLiePairs() {
     var out = [];
-    if (!S || !legal(a, b)) return out;
-    if (!ccInRoster(a) || !ccInRoster(b)) return out;
-    var day = absDay(), k = pairKey(a, b);
-    if (!S.dui) S.dui = {};
-    if (!S.duiDay) S.duiDay = {};
-    if (!S.duiWho) S.duiWho = {};
-    var lv = S.dui[k] || 0;
-    if ((S.duiDay[k] || 0) !== day && lv < DUI_MAX) {
-      S.dui[k] = lv + 1;
-      S.duiDay[k] = day;
-      out.push({ k: 'craft', x: '对活 +1 层（这一对台上发挥 +' + (DUI_BONUS * (lv + 1)) + '）' });
-    }
-    if (S.fresh && (S.fresh[k] || 0) > FRESH_WARM) {
-      S.fresh[k] = FRESH_WARM;
-      out.push({ k: 'fresh', x: '解腻：听腻压回 ' + FRESH_WARM + ' 夜，当夜不再掉发挥' });
-    }
-    [a, b].forEach(function (n) {
-      if (renOf(n) > -1) return;
-      if ((S.duiWho[n] || 0) === day) return;
-      var before = renOf(n), wasRef = isRefuse(n);
-      addRen(n, 1, 0, '');
-      S.duiWho[n] = day;
-      stat('duiCalm');
-      out.push({
-        k: 'calm',
-        x: (wasRef ? '把撂挑子的 ' : '把寒了心的 ') + n + ' 对回心了：'
-          + RENNAME[before + 2] + ' → ' + RENNAME[renOf(n) + 2]
-      });
+    if (!S || !S.lie) return out;
+    Object.keys(S.lie).forEach(function (k) {
+      if (!lieActive(k)) return;
+      var p = k.split('|');
+      if (p.length !== 2) return;
+      if (!ccInRoster(p[0]) || !ccInRoster(p[1]) || !legal(p[0], p[1])) return;
+      out.push({ a: p[0], b: p[1], k: k, left: lieLeft(p[0], p[1]) });
+    });
+    out.sort(function (x, y) { return y.left - x.left || (x.a < y.a ? -1 : 1); });
+    return out;
+  }
+  function liePartners(n) {
+    if (!n || !D[n]) return [];
+    return (D[n].p || []).filter(function (p) { return !!D[p] && lieOn(n, p); });
+  }
+  function healLieWith(n) {
+    if (!n || !S || !S.lie) return [];
+    var out = [];
+    Object.keys(S.lie).forEach(function (k) {
+      var p = k.split('|');
+      if (p[0] !== n && p[1] !== n) return;
+      if (lieActive(k)) out.push(p[0] === n ? p[1] : p[0]);
+      delete S.lie[k];
     });
     return out;
   }
-  function ccClear() {
-    var cc = CC;
-    if (!cc) return;
-    cc.done = true; cc.lock = true;
-    S.mt = absDay();
-    stat('duiClear');
-    cc.log.unshift({ t: 'clear', x: '清盘！满堂对活：下一场开锣整台各场发挥 +' + MT_BONUS });
-    cc.say = '清盘！满堂对活——下一场开锣，整台各场发挥 +' + MT_BONUS;
-    persist();
+
+  /* 桌上（这局牌里）的班子真搭档对，去重 */
+  function ccRosterPairsOnTable(cc) {
+    var out = [], seen = {};
+    ((cc && cc.order) || []).forEach(function (p) {
+      if (!p || !ccInRoster(p.a) || !ccInRoster(p.b) || !legal(p.a, p.b)) return;
+      var k = pairKey(p.a, p.b);
+      if (seen[k]) return;
+      seen[k] = 1;
+      out.push({ a: p.a, b: p.b, k: k });
+    });
+    return out;
   }
 
-  function ccPathPx(cc, path) {
-    var wrap = el('p2ccWrap'), board = el('p2ccBoard');
-    if (!wrap || !board || !path) return null;
-    var wr = wrap.getBoundingClientRect(), br = board.getBoundingClientRect();
-    var cw = br.width / cc.W, ch = br.height / cc.H;
-    var ox = br.left - wr.left, oy = br.top - wr.top;
-    return path.map(function (p) {
-      var gx = p[0], gy = p[1];
-      var px = gx < 1 ? ox - 4 : gx > cc.W ? ox + br.width + 4 : ox + (gx - 0.5) * cw;
-      var py = gy < 1 ? oy - 4 : gy > cc.H ? oy + br.height + 4 : oy + (gy - 0.5) * ch;
-      return [Math.round(px), Math.round(py)];
+  /* 清盘才结算：一次性把这一桌的奖励发下去（不落洋、不落杵） */
+  function ccWinAward(cc) {
+    var day = absDay(), tags = [];
+    var out = { tags: tags, dui: [], fresh: [], calm: [], healed: [], any: false, mt: 1 };
+    if (!S.dui) S.dui = {};
+    if (!S.duiDay) S.duiDay = {};
+    if (!S.duiWho) S.duiWho = {};
+    if (!S.lie) S.lie = {};
+    var ps = ccRosterPairsOnTable(cc), i, pairsUp = 0, capped = 0, freshN = 0;
+    ps.forEach(function (p) {
+      var k = p.k, before = S.dui[k] || 0;
+      if (before >= DUI_MAX) { capped++; }
+      else if ((S.duiDay[k] || 0) !== day) {
+        S.dui[k] = before + 1;
+        S.duiDay[k] = day;
+        pairsUp++;
+        out.dui.push(p.a + '·' + p.b);
+      }
+      if (S.fresh && (S.fresh[k] || 0) > FRESH_WARM) {
+        S.fresh[k] = FRESH_WARM;
+        freshN++;
+        out.fresh.push(p.a + '·' + p.b);
+      }
     });
+    var seenP = {};
+    (cc.tiles || []).forEach(function (t) {
+      if (!ccInRoster(t.n) || seenP[t.n]) return;
+      seenP[t.n] = 1;
+      if (renOf(t.n) > -1) return;
+      if ((S.duiWho[t.n] || 0) === day) return;
+      var before = renOf(t.n), wasRef = isRefuse(t.n);
+      addRen(t.n, 1, 0, '');
+      S.duiWho[t.n] = day;
+      stat('duiCalm');
+      out.calm.push({ n: t.n, before: before, after: renOf(t.n), wasRef: wasRef });
+    });
+    var wasLie = activeLiePairs();
+    if (wasLie.length) {
+      wasLie.forEach(function (x) { out.healed.push(x.a + '·' + x.b); });
+      S.lie = {};
+    }
+    S.mt = day;
+    if (pairsUp) tags.push({ k: 'craft', x: '对活 +1 层：' + pairsUp + ' 对（台上发挥每层 +' + DUI_BONUS + '，最多 ' + DUI_MAX + ' 层）' });
+    else if (capped) tags.push({ k: 'craft', x: '桌上的对子对活都已满 ' + DUI_MAX + ' 层' });
+    if (freshN) tags.push({ k: 'fresh', x: '解腻：' + freshN + ' 对压回 ' + FRESH_WARM + ' 夜' });
+    if (out.calm.length) {
+      tags.push({ k: 'calm', x: '拢心：' + out.calm.map(function (c) {
+        return c.n + ' ' + RENNAME[c.before + 2] + '→' + RENNAME[c.after + 2];
+      }).join('、') });
+    }
+    if (out.healed.length) tags.push({ k: 'lie', x: '说和裂穴：' + out.healed.join('、') });
+    tags.push({ k: 'mt', x: '满堂对活：下一场开锣整台五场发挥 +' + MT_BONUS });
+    out.any = !!(pairsUp || freshN || out.calm.length || out.healed.length);
+    return out;
+  }
+
+  function ccWin() {
+    var cc = CC;
+    if (!cc || cc.phase !== 'play') return;
+    cc.phase = 'win'; cc.left = 0;
+    var aw = ccWinAward(cc);
+    cc.award = aw;
+    stat('duiClear');
+    cc.say = '清盘！整桌 ' + cc.tiles.length + ' 张全对完了' + (aw.any ? '——奖励已入账' : '——今夜的份已领过');
+    cc.log.unshift({ t: 'clear', x: '清盘！整桌 ' + cc.tiles.length + ' 张全对完', aw: aw.tags });
+    persist();
+  }
+  function ccLose(why) {
+    var cc = CC;
+    if (!cc || cc.phase !== 'play') return;
+    cc.phase = 'lose'; cc.why = why || '没收完';
+    var day = absDay();
+    var pool = ccRosterPairsOnTable(cc).filter(function (p) { return !lieActive(p.k); });
+    for (var i = pool.length - 1; i > 0; i--) {
+      var j = (Math.random() * (i + 1)) | 0, tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+    }
+    var pick = pool.slice(0, LIE_MAX), rows = [];
+    if (!S.lie) S.lie = {};
+    pick.forEach(function (p) {
+      S.lie[p.k] = day;
+      var before = (S.dui && S.dui[p.k]) || 0;
+      if (before > 0) S.dui[p.k] = before - 1;
+      rows.push({ a: p.a, b: p.b, k: p.k, lost: before > 0 ? 1 : 0 });
+    });
+    cc.lie = rows;
+    var tags = [];
+    if (rows.length) {
+      tags.push({
+        k: 'lie',
+        x: '裂穴：' + rows.map(function (r) { return r.a + '·' + r.b; }).join('、')
+          + '（' + LIE_N + ' 夜内不能同上台' + (rows.some(function (r) { return r.lost; }) ? '，对活凉一层' : '') + '）'
+      });
+    } else {
+      tags.push({ k: 'lie', x: '桌上没有班子里的对子，没人闹裂穴' });
+    }
+    cc.say = '散桌了：' + (why || '没收完') + '——' + tags[0].x;
+    cc.log.unshift({ t: 'lose', x: '散桌：' + (why || '没收完'), aw: tags });
+    stat('duiFail');
+    purgeLineup();
+    persist();
+  }
+  function ccGiveUp() {
+    var cc = CC;
+    if (!cc || cc.phase !== 'play') return;
+    ccLose('收手认栽，没对完');
+    if (root) render();
+  }
+
+  /* ---------- 路径画在牌桌上 ---------- */
+  function ccPathPx(cc, cells, ta, tb) {
+    var wrap = el('p2ccWrap'), board = el('p2ccBoard');
+    if (!wrap || !board || !cells) return null;
+    var wr = wrap.getBoundingClientRect(), br = board.getBoundingClientRect();
+    var cw = br.width / cc.LW, ch = br.height / cc.LH;
+    var ox = br.left - wr.left, oy = br.top - wr.top;
+    var map = function (fx, fy) {
+      var x = ox + (fx + 0.5) * cw, y = oy + (fy + 0.5) * ch;
+      x = Math.max(ox - 6, Math.min(ox + br.width + 6, x));
+      y = Math.max(oy - 6, Math.min(oy + br.height + 6, y));
+      return [Math.round(x), Math.round(y)];
+    };
+    var pts = [[Math.round(ox + (ta.ox + 1) * cw), Math.round(oy + (ta.oy + 1) * ch)]];
+    cells.forEach(function (c) {
+      var q = map(c[0], c[1]);
+      var last = pts[pts.length - 1];
+      if (Math.abs(q[0] - last[0]) + Math.abs(q[1] - last[1]) > 0.5) pts.push(q);
+    });
+    pts.push([Math.round(ox + (tb.ox + 1) * cw), Math.round(oy + (tb.oy + 1) * ch)]);
+    return pts;
   }
   function ccShowPath(pts) {
     var wrap = el('p2ccWrap'), svg = el('p2ccPath');
@@ -4065,15 +4348,13 @@
 
   function ccTap(v) {
     var cc = CC;
-    if (!cc || cc.lock || cc.done) return;
-    var i = +v;
-    if (!(i >= 0) || i >= cc.cells.length) return;
-    var st = cc.cells[i];
-    if (!st || !st.length) return;
+    if (!cc || cc.lock || cc.phase !== 'play') return;
+    var i = +v, t = cc.tiles[i];
+    if (!t || t.gone || ccCovered(cc, t)) return;
     if (cc.sel === i) { cc.sel = -1; if (root) render(); return; }
-    if (cc.sel < 0 || !cc.cells[cc.sel] || !cc.cells[cc.sel].length) {
+    if (cc.sel < 0 || !cc.tiles[cc.sel] || cc.tiles[cc.sel].gone) {
       cc.sel = i;
-      cc.say = '选中「' + st[st.length - 1] + '」——再点他真搭过的那一位';
+      cc.say = '选中「' + t.n + '」——再点他真搭过的那一位';
       if (root) render();
       return;
     }
@@ -4081,59 +4362,61 @@
   }
   function ccLink(ci, cj) {
     var cc = CC;
-    if (!cc || cc.lock || cc.done) return;
-    var ia = +ci, ib = +cj;
-    if (ia === ib) return;
-    var sa = cc.cells[ia], sb = cc.cells[ib];
-    if (!sa || !sa.length || !sb || !sb.length) return;
-    var ta = sa[sa.length - 1], tb = sb[sb.length - 1];
-    if (!legal(ta, tb)) {
-      cc.sel = ib;
-      cc.say = '「' + ta + '」跟「' + tb + '」没搭过——换一张对';
+    if (!cc || cc.lock || cc.phase !== 'play') return false;
+    var ta = cc.tiles[+ci], tb = cc.tiles[+cj];
+    if (!ta || !tb || ta === tb || ta.gone || tb.gone) return false;
+    if (ccCovered(cc, ta) || ccCovered(cc, tb)) return false;
+    if (!legal(ta.n, tb.n)) {
+      cc.sel = tb.i;
+      cc.say = '「' + ta.n + '」跟「' + tb.n + '」没搭过——换一张对';
       if (root) render();
-      return;
+      return false;
     }
-    var ax = ia % cc.W + 1, ay = ((ia / cc.W) | 0) + 1;
-    var bx = ib % cc.W + 1, by = ((ib / cc.W) | 0) + 1;
-    var path = ccFind(cc, ax, ay, bx, by);
-    if (!path) {
-      cc.sel = ib;
+    var cells = ccFindCells(cc, ta, tb);
+    if (!cells) {
+      cc.sel = tb.i;
       cc.say = '路被挡住了：先把挡道的对走（场子外头那一圈也能绕）';
       if (root) render();
-      return;
+      return false;
     }
-    var pts = ccPathPx(cc, path);
+    var pts = ccPathPx(cc, cells, ta, tb);
     cc.sel = -1; cc.lock = true;
-    cc.say = '对上了：' + ta + ' · ' + tb;
-    ccMark(ia, ib);
+    cc.say = '对上了：' + ta.n + ' · ' + tb.n;
+    ccMark(ta.i, tb.i);
     ccShowPath(pts);
     setTimeout(function () {
       if (CC !== cc) return;
-      var a = cc.cells[ia].pop(), b = cc.cells[ib].pop();
+      ta.gone = true; tb.gone = true;
       cc.left -= 2; cc.links++;
-      var aw = ccAward(a, b);
       stat('dui');
-      if (aw.length) {
-        cc.log.unshift({ t: 'link', x: a + ' · ' + b, aw: aw });
-        cc.say = '对上了：' + a + ' · ' + b + '　' + aw.map(function (z) { return z.x; }).join('；');
-      } else {
-        cc.log.unshift({ t: 'link', x: a + ' · ' + b + '（外请 / 不在班子，只算对局）', aw: [] });
+      cc.log.unshift({ t: 'link', x: '对上了：' + ta.n + ' · ' + tb.n });
+      cc.say = '对上了：' + ta.n + ' · ' + tb.n + '　剩 ' + cc.left + '/' + cc.tiles.length + ' 张';
+      if (cc.left <= 0) {
+        ccWin();
+        cc.lock = false;
+        if (root) render();
+        return;
       }
-      persist();
-      if (cc.left <= 0) { ccClear(); cc.lock = false; if (root) render(); return; }
-      if (!ccAnyMove(cc)) {
-        var g = 0;
-        do { ccDealShuffle(cc); g++; } while (!ccAnyMove(cc) && g < 400);
-        cc.say += '　没路可走了，自动洗牌';
-        cc.log.unshift({ t: 'shuffle', x: '牌走到死角，重洗了一回' });
-      }
+      var nm = ccNoMove(cc);
       cc.lock = false;
       if (root) render();
     }, 260);
+    return true;
   }
+
   function ccClick(v) {
-    if (v === 'new') { CC = ccBuild(); if (root) render(); return; }
+    if (v === 'new') {
+      if (!CC || CC.phase !== 'play') { CC = ccBuild(); if (root) render(); }
+      return;
+    }
     if (v === 'bill') { G.tab = 'bill'; if (root) render(); return; }
+    if (v === 'giveup') {
+      if (CC && CC.phase === 'play') {
+        askYes('收手认栽？<br><br>这桌还没对完：散桌<b>没有奖励</b>，桌上的班子对子还有<b>裂穴风险</b>——'
+          + '至多 ' + LIE_MAX + ' 对闹裂穴，' + LIE_N + ' 夜内不能同上台。', '收 手', function () { ccGiveUp(); });
+      }
+      return;
+    }
     ccTap(v);
   }
 
@@ -4159,49 +4442,69 @@
         if (S.fresh && (S.fresh[k] || 0) > FRESH_WARM) stale++;
       }
     });
-    return { act: act, stale: stale, sulk: sulk };
+    return { act: act, stale: stale, sulk: sulk, lie: activeLiePairs() };
   }
 
   function vDui() {
     if (!S.dui) S.dui = {};
     if (!S.duiDay) S.duiDay = {};
     if (!S.duiWho) S.duiWho = {};
+    if (!S.lie) S.lie = {};
     if (!CC) CC = ccBuild();
     var cc = CC, st = ccStats(), i;
-    var h = '<div class="p2-cap"><h4>后 台 对 活</h4><span>连连看 · 第 ' + S.day + ' 夜 · 剩 ' + cc.left + ' 张</span></div>'
-      + '<div class="p2-notice p2-cc-hint">点两张<b>真搭过的人</b>：路要空着（最多拐两下，场子外头绕一圈也算），'
-      + '压在底下的先把<b>上面那张对走</b>；一个人有几个搭档，牌里就有他几张。对上了当场：'
-      + '<b>对活</b> +1 层（台上发挥 +' + DUI_BONUS + '/层，最多 ' + DUI_MAX + ' 层，演一夜消一层）· '
-      + '<b>拢心</b> 寒了心的那位人心 +1 · '
-      + '<b>解腻</b> 听腻压回 ' + FRESH_WARM + ' 夜 · '
-      + '一整桌对完<b>清盘</b>：下一场开锣整台 +' + MT_BONUS + '。每夜每人每对只算一次。</div>'
+    var phaseTxt = cc.phase === 'win' ? '已清盘' : cc.phase === 'lose' ? '已散桌' : ('第 ' + S.day + ' 夜');
+    var h = '<div class="p2-cap"><h4>后 台 对 活</h4><span>叠牌 · ' + phaseTxt + ' · 剩 ' + cc.left + '/' + cc.tiles.length + ' 张</span></div>'
+      + '<div class="p2-notice p2-cc-hint">四层叠牌 <b>' + cc.tiles.length + ' 张</b>：<b>上层不解，下层翻不出来</b>。'
+      + '点两张露出且<b>真搭过的人</b>，路空着（最多拐两下、可绕场外）。<b>整桌对完才结算</b>：'
+      + '对活 +1 层 · 拢心 · 解腻 · 满堂对活；中途收手或走死 = 散桌，桌上对子有<b>裂穴风险</b>。</div>'
       + '<div class="p2-cc-stats">'
       + '<span>对活中 <b>' + st.act.length + '</b> 对</span>'
-      + '<span>想走 / 撂挑子 <b>' + st.sulk.length + '</b> 人</span>'
+      + '<span>寒心 <b>' + st.sulk.length + '</b> 人</span>'
       + '<span>听腻 <b>' + st.stale + '</b> 对</span>'
-      + '<span>' + (mtOn() ? '<b>满堂对活</b> 生效中' : '满堂对活 <b>未</b>得') + '</span>'
+      + '<span>裂穴 <b>' + st.lie.length + '</b> 对</span>'
       + '</div>';
     if (!roster().length) {
       h += '<div class="p2-notice">班子还空着：牌桌上眼下只有外请的搭档；抽到卡、班子有人之后，'
-        + '自家的对子才会进这桌——对上了才长对活、拢人心。</div>';
+        + '自家的对子才会进这桌——清盘才长对活、拢人心。</div>';
     }
     h += '<div class="p2-cc-wrap" id="p2ccWrap"><div class="p2-cc-board" id="p2ccBoard">';
-    for (i = 0; i < cc.cells.length; i++) {
-      var stk = cc.cells[i], top = stk[stk.length - 1];
-      if (!top) { h += '<div class="cc-cell empty"></div>'; continue; }
-      h += '<button class="cc-cell' + (cc.sel === i ? ' sel' : '') + '" data-cc="' + i + '" aria-label="' + esc(top) + '">'
-        + '<span class="cc-tile' + ccTileCls(top) + '">' + esc(top) + '</span>'
-        + (stk.length > 1 ? '<i class="cc-st">' + stk.length + '</i>' : '')
-        + '</button>';
+    for (i = 0; i < cc.tiles.length; i++) {
+      var t = cc.tiles[i];
+      if (t.gone) continue;
+      var cov = ccCovered(cc, t), sel = cc.sel === t.i;
+      h += '<button type="button" class="cc-cell l' + t.l + (cov ? ' cov' : '') + (sel ? ' sel' : '') + '"'
+        + ' data-cc="' + t.i + '"' + (cov ? ' disabled' : '')
+        + ' aria-label="' + esc(t.n) + '"'
+        + ' style="left:' + (t.ox * 100 / cc.LW).toFixed(2) + '%;top:' + (t.oy * 100 / cc.LH).toFixed(2) + '%;'
+        + 'z-index:' + (10 + t.l * 10 + (sel ? 6 : 0)) + '">'
+        + '<span class="cc-tile' + ccTileCls(t.n) + '">' + esc(t.n) + '</span></button>';
     }
     h += '</div><svg class="p2-cc-path" id="p2ccPath" aria-hidden="true"></svg>';
-    if (cc.done) {
-      h += '<div class="p2-cc-done"><b>清 盘 ！</b><span>满堂对活 · 这一桌全对完了</span>'
-        + '<p>下一场开锣，整台五场各场发挥 +' + MT_BONUS + '<br>（只顶一场；再清一盘还能续上）</p>'
+    if (cc.phase === 'win') {
+      var aw = cc.award || { tags: [], any: false };
+      var lines = aw.tags && aw.tags.length ? aw.tags.map(function (z) { return z.x; }) : [];
+      if (!aw.any) lines.unshift('今夜的份已经领过——这一桌只算练手（满堂对活照留）');
+      h += '<div class="p2-cc-done"><b>清 盘 ！</b><span>一桌 ' + cc.tiles.length + ' 张全对完 · 奖励结算</span>'
+        + '<p>' + lines.map(esc).join('<br>') + '</p>'
+        + '<button class="p2-go" data-cc="new" style="height:38px;font-size:13px;letter-spacing:2px">再 码 一 桌</button></div>';
+    } else if (cc.phase === 'lose') {
+      var lieTxt = cc.lie && cc.lie.length
+        ? '裂穴风险：' + cc.lie.map(function (x) { return esc(x.a) + '·' + esc(x.b); }).join('、')
+          + '（' + LIE_N + ' 夜内不能同上台' + (cc.lie.some(function (x) { return x.lost; }) ? '，对活凉一层' : '') + '）'
+          + '<br>下一桌清盘能把全班子说和；给其中一人添份子也能说和。'
+        : '桌上没有班子里的对子，没人闹裂穴。';
+      h += '<div class="p2-cc-done lose"><b>散 桌</b><span>' + esc(cc.why || '没收完') + '</span>'
+        + '<p>' + lieTxt + '</p>'
         + '<button class="p2-go" data-cc="new" style="height:38px;font-size:13px;letter-spacing:2px">再 码 一 桌</button></div>';
     }
     h += '</div>';
-    h += '<div class="p2-cc-bar">' + esc(cc.say || (cc.done ? '这一桌对完了' : '点一张牌，再点他真搭过的另一半')) + '</div>';
+    h += '<div class="p2-cc-bar">' + esc(cc.say || (cc.phase === 'win' ? '这一桌对完了'
+      : cc.phase === 'lose' ? '这一桌散了' : '点一张露出来的牌，再点他真搭过的另一半')) + '</div>';
+    if (st.lie.length) {
+      h += '<div class="p2-notice p2-cc-rift"><b>闹裂穴的</b>：' + st.lie.map(function (x) {
+        return esc(x.a) + '·' + esc(x.b) + '（还 ' + x.left + ' 夜）';
+      }).join('、') + '——不能同上台。清盘一桌全班子说和，或给任一方添份子说和。</div>';
+    }
     if (st.act.length) {
       h += '<div class="p2-cc-sec"><b>对 活 中</b><span>台上发挥加成</span></div><div class="p2-cc-pairs">';
       st.act.slice(0, 12).forEach(function (x) {
@@ -4211,7 +4514,7 @@
     }
     if (st.sulk.length) {
       h += '<div class="p2-notice" style="margin-top:10px">寒了心的：<b>' + st.sulk.map(esc).join('、')
-        + '</b>——在牌桌上把跟他的那一对连上，就能把人拢回来（每人每夜一次）。</div>';
+        + '</b>——清盘一桌就能把人拢回来（每人每夜一次）。</div>';
     }
     if (cc.log.length) {
       h += '<div class="p2-cc-sec"><b>今 夜 对 活 账</b><span>' + cc.log.length + ' 笔</span></div><div class="p2-cc-log">';
@@ -4223,16 +4526,21 @@
       });
       h += '</div>';
     }
-    h += '<p class="p2-tip">对活是后台的功夫：台上那一对使过一夜，刚对好的热乎劲就用掉一层——'
-      + '所以开锣前再来对一遍最划算。点错了不扣什么；牌路堵了先把挡道的对走，实在没路会自动洗牌。</p>';
+    h += '<p class="p2-tip">一桌 40 张叠四层：上层压着的牌先对走，底下才翻得出来；牌面走死会自动洗牌（只换牌面不换位置）。'
+      + '半路对上的不算数——整桌清盘才发奖；散桌则桌上对子有裂穴风险。</p>';
     return h;
   }
   function footDui() {
-    var c = CC || { left: 0 };
+    var c = CC || { left: 0, tiles: null, phase: 'play' };
+    var total = c.tiles ? c.tiles.length : CC_PAIRS * 2;
+    var ended = c.phase && c.phase !== 'play';
     return '<div class="p2-forecast" style="margin-bottom:7px">'
-      + '<span>牌桌剩 <b>' + c.left + '</b> 张</span>'
-      + '<span>清盘 = 满堂对活 <b>+' + MT_BONUS + '</b></span></div>'
-      + '<div class="p2-cc-foot"><button class="p2-buy" data-cc="new">重 码</button>'
+      + '<span>剩 <b>' + c.left + '</b>/' + total + ' 张</span>'
+      + '<span>' + (mtOn() ? '<b>满堂对活</b> 生效中' : '满堂对活 <b>未得</b>') + '</span></div>'
+      + '<div class="p2-cc-foot">'
+      + (ended
+        ? '<button class="p2-buy" data-cc="new">再 码 一 桌</button>'
+        : '<button class="p2-buy" data-cc="giveup">收 手 认 栽</button>')
       + '<button class="p2-go" data-cc="bill">回 戏 单</button></div>';
   }
 
@@ -4367,6 +4675,12 @@
       outTip += '<div class="p2-notice">已经撂挑子不上台的：<b>' + quits.map(esc).join(' / ')
         + '</b>——掏钱添份子把人心抬回来，才排得进戏单。</div>';
     }
+    var liesNow = activeLiePairs();
+    if (liesNow.length) {
+      outTip += '<div class="p2-notice">闹裂穴的：<b>' + liesNow.map(function (x) {
+        return esc(x.a) + '·' + esc(x.b) + '（还 ' + x.left + ' 夜）';
+      }).join('、') + '</b>——暂时不能同上台；去后台对活清盘一桌全班子说和，或点开任一方添份子说和。</div>';
+    }
 
     var h = sheetHd;
     h += '<div class="p2-pm">'
@@ -4460,6 +4774,13 @@
     var ps2 = partnersInHand(G.first).filter(function (n) { return ok(n); });
     h += '<div class="p2-pi" data-reset="1"><div class="p2-ava">×</div>'
       + '<div><div class="p2-mn">重选</div><div class="p2-msub">换掉刚才那个人</div></div><span></span></div>';
+    var ownedNow = ownedSet();
+    var riftedNow = (D[G.first].p || []).filter(function (p) { return ownedNow[p] && lieOn(G.first, p); });
+    if (riftedNow.length) {
+      h += '<div class="p2-notice"><b>' + esc(G.first) + '</b> 跟 <b>' + riftedNow.map(esc).join('、')
+        + '</b> 正闹裂穴（还 ' + Math.max.apply(null, riftedNow.map(function (p) { return lieLeft(G.first, p); }))
+        + ' 夜）——暂时不能同上台。清盘一桌后台对活全班子说和，或给任一方添份子说和。</div>';
+    }
     if (!ps2.length) h += '<div class="p2-notice">没有他搭得上、你又拿得出的人。</div>';
     ps2.forEach(function (n) {
       h += piRow(n, '搭过', '默契 ' + moOf(G.first, n) + ' 起', true);
@@ -5314,9 +5635,14 @@
         + '</div>';
     }
     h += pxChart(n);
-    var rn0 = renOf(n), gc = giftCost(n);
+    var rn0 = renOf(n), gc = giftCost(n), liedNow = liePartners(n);
     h += '<div class="p2-sec-t"><b>人 心</b><span>' + RENNAME[rn0 + 2] + '</span></div>';
     if (moodWhy(n)) h += '<p class="p2-tip">他心里的结：' + esc(moodWhy(n)) + '</p>';
+    if (liedNow.length) {
+      h += '<div class="p2-ban bad"><b>裂穴中</b>：跟 <b>' + liedNow.map(esc).join('、') + '</b> 正闹裂穴（还 '
+        + Math.max.apply(null, liedNow.map(function (p) { return lieLeft(n, p); }))
+        + ' 夜）——这 ' + LIE_N + ' 夜里不能同上台。点<b>添份子</b>能把这层也说和；后台对活清盘一桌全班子说和；熬过这几夜也自己消气。</div>';
+    }
     if (rn0 <= -2) {
       if (isRefuse(n)) {
         h += '<div class="p2-ban bad"><b>想走 · 已经撂挑子不上台</b>：连着六夜没收心，他把挑子撂了。'
@@ -5328,12 +5654,16 @@
       }
     }
     h += '<button class="p2-buy" data-gift="' + esc(n) + '" style="width:100%;padding:10px"'
-      + (rn0 >= 2 || S.cash < gc ? ' disabled' : '') + '>'
-      + (rn0 >= 2 ? '人 心 到 顶 了' : '添 份 子 · ' + num(gc) + ' 洋 · 人心 +1') + '</button>'
-      + '<p class="p2-tip">' + (rn0 >= 2 ? '他已经死心塌地。'
+      + ((rn0 >= 2 && !liedNow.length) || S.cash < gc ? ' disabled' : '') + '>'
+      + (rn0 >= 2 && !liedNow.length ? '人 心 到 顶 了'
+        : liedNow.length
+          ? '添 份 子 · ' + num(gc) + ' 洋 · 说 和 裂 穴' + (rn0 < 2 ? ' + 人心' : '')
+          : '添 份 子 · ' + num(gc) + ' 洋 · 人心 +1') + '</button>'
+      + '<p class="p2-tip">' + (rn0 >= 2 && !liedNow.length ? '他已经死心塌地。'
         : isRefuse(n) ? '已经撂挑子不上台了：台上的活够不着他，只有添份子（或插曲）能把他请回来。'
           : rn0 <= -2 ? '心里想走，可还肯上台：台上使响、升场次（往后挪）、押中、添份子都能把他往回拉。'
-            : '台上演得好、押中、照实派出去、升场次都能拢人心；添份子是把人心往上抬最快的一条，越往上越贵。') + '</p>';
+            : '台上演得好、押中、照实派出去、升场次都能拢人心；添份子是把人心往上抬最快的一条，越往上越贵。')
+        + (liedNow.length ? ' 眼下带着裂穴：添份子顺带说和。' : '') + '</p>';
 
     /* 名气：捧出去的人更贵，名气跟着人走 */
     var fm = fameOf(n);
@@ -5390,7 +5720,8 @@
           + '<div class="p2-ava">' + esc(p.charAt(0)) + '</div>'
           + '<div><div class="p2-mn">' + esc(p) + '</div>'
           + '<div class="p2-msub">默契 ' + moOf(n, p)
-          + (duiLv(n, p) ? ' · <b style="color:#9e2b20">对活 ×' + duiLv(n, p) + '</b>' : '') + '</div></div>'
+          + (lieOn(n, p) ? ' · <b style="color:#b03a2e">裂穴中 · 还 ' + lieLeft(n, p) + ' 夜</b>'
+            : (duiLv(n, p) ? ' · <b style="color:#9e2b20">对活 ×' + duiLv(n, p) + '</b>' : '')) + '</div></div>'
           + '<span class="st' + (ok ? '' : ' dim') + '">' + (ok ? '在手' : '还没集到') + '</span></div>';
       });
       h += '</div>';
@@ -5559,16 +5890,21 @@
       + '而且<b>得等全服有人抽到整卡之后</b>，这二位才会在人市里刷得出来。</div>'
       + '<div class="p2-rule"><b>二十八、身价折线</b>点开任何一位演员，五维下面挂着他的<b>身价折线</b>：'
       + '近十四夜每夜记一笔，涨了红线、跌了绿线；人市行尾也有小折线。身价随名气走，捧得越高线越陡。</div>'
-      + '<div class="p2-rule"><b>二十九、后台对活（连连看）</b>园子页签最右边是<b>「对活」</b>：把班子里的真搭档码成一桌 5×5 的牌。'
-      + '<b>一张牌是一个角儿</b>，不是一对：点两张<b>真搭过的人</b>（跟台上认搭档一个理），两张牌之间的路要空着'
-      + '（拐弯最多两下，场子外头绕一圈也算）；<b>压在上头的牌先对走，底下的才翻得出来</b>。'
-      + '一个人有几个搭档，牌里就有他几张——马三立可以配张庆森、王凤山、赵佩茹，对上谁算谁。牌走到死角会自动洗牌。'
-      + '对上了，班子里的两个人<b>对活 +1 层</b>（一对最多 ' + DUI_MAX + ' 层），这一对台上使活每层<b>发挥 +' + DUI_BONUS + '</b>，'
-      + '演过一夜消一层；<b>寒了心</b>的那位（有怨气 / 想走 / 撂挑子）人心 <b>+1</b>，想走与撂挑子那口气当场对开（每人每夜一次）；'
-      + '<b>听腻了</b>的对子当场压回热身线 ' + FRESH_WARM + ' 夜（每对每夜一次）；'
-      + '一桌全对完就是<b>满堂对活</b>：下一场开锣整台五场各场发挥 <b>+' + MT_BONUS + '</b>。'
+      + '<div class="p2-rule"><b>二十九、后台对活（叠牌连连看）</b>园子页签最右边是<b>「对活」</b>：一桌 ' + (CC_PAIRS * 2)
+      + ' 张牌叠成四层（底 5×4、往上 4×3、3×2、2×1 逐层居中错开半张）。<b>上层压着的牌是暗的、点不了；'
+      + '把上层对走，底下的才翻得出来</b>。<b>一张牌是一个角儿</b>：点两张露出且<b>真搭过的人</b>（跟台上认搭档一个理），'
+      + '两张牌之间的路要空着（最多拐两下，场子外头绕一圈也算）。一个人有几个搭档，牌里就有他几张——'
+      + '马三立可以配张庆森、王凤山、赵佩茹，对上谁算谁。牌面走死会自动洗牌（只换牌面，位置不动）。'
+      + '<b>半路对上的不算数，整桌全对完（清盘）才结算</b>：桌上班子里的对子<b>对活 +1 层</b>（一对最多 ' + DUI_MAX
+      + ' 层，台上使活每层<b>发挥 +' + DUI_BONUS + '</b>，演过一夜消一层）；桌上<b>寒了心</b>的班子人（有怨气 / 想走 / 撂挑子）'
+      + '人心 <b>+1</b>，想走与撂挑子那口气当场对开；<b>听腻了</b>的对子压回热身线 ' + FRESH_WARM + ' 夜；'
+      + '还落下<b>满堂对活</b>：下一场开锣整台五场各场发挥 <b>+' + MT_BONUS + '</b>；并把这桌的对子身上的裂穴全部说和。'
       + '这些都不进洋也不进杵，全落在班子的人心、听腻、发挥上。</div>'
-      + '<div class="p2-rule"><b>三十、打赏提醒</b>累计净利每过一档会提一次打赏：'
+      + '<div class="p2-rule"><b>三十、裂穴风险</b>后台对活没对完就<b>收手认栽</b>，或牌面走死（露出来的牌没有可连的路）算<b>散桌</b>：'
+      + '没有奖励；桌上的班子对子随机至多 <b>' + LIE_MAX + ' 对</b>闹<b>裂穴</b>——对活凉一层，<b>' + LIE_N
+      + ' 夜内不能同上台</b>（排戏单与群口都会自动避开）。说和的路：清盘一桌后台对活（全班子当场说和）、'
+      + '给任一方<b>添份子</b>、或者熬过这 ' + LIE_N + ' 夜自己消气。班子页和点开人都会标「裂穴中」。</div>'
+      + '<div class="p2-rule"><b>三十一、打赏提醒</b>累计净利每过一档会提一次打赏：'
       + '10 万以内每 1 万提一次；过 10 万到 30 万每 5 万提一次；过 30 万每 10 万提一次。同一档只提一次，不想看就关掉。</div>'
       + '<div class="p2-rule" style="color:#6f6152">欠到 −2000 洋就关张，园子从摆地重来，收藏和杵一分不动。</div>'
       + '</div>');
@@ -5963,7 +6299,7 @@
       moneyRank: st.moneyRank || 0, landRank: st.landRank || 0,
       palBest: palBest,
       gift: st.gift || 0, walk: st.walk || 0, rehire: st.rehire || 0, fire: st.fire || 0,
-      dui: st.dui || 0, duiClear: st.duiClear || 0, duiCalm: st.duiCalm || 0,
+      dui: st.dui || 0, duiClear: st.duiClear || 0, duiCalm: st.duiCalm || 0, duiFail: st.duiFail || 0,
       chase: st.chase || 0, mis: st.mis || 0, leave: st.leave || 0,
       rep: Math.round(repOf()), evt: st.evt || 0,cheer: st.cheerN || 0, smash: st.smashN || 0,
       sign: Math.round(S.sign || 0), level: lv, seats: S.seats || 0,
@@ -6008,10 +6344,13 @@
     priceOf: priceOf, px: function (n) { return pxOf(n); },
     legendOwned: legendOwned, legendPair: isLegendPair, legendDrawn: legendDrawn,
     resetPx: function () { S.px = {}; },
-    /* v47：后台对活、打赏分档 —— 调试/校验用 */
-    cc: function () { return CC; }, ccNew: ccNew, ccTap: ccTap,
+    /* v47/v48：后台对活（叠牌连连看）、裂穴、打赏分档 —— 调试/校验用 */
+    cc: function () { return CC; }, ccNew: ccNew, ccTap: ccTap, ccLink: ccLink,
     rwDue: rwDue, dui: duiLv, duiOf: duiOf, mtOn: mtOn,
     legal: legal, ccFind: ccFind, ccAnyMove: ccAnyMove, ccBusy: ccBusy,
-    ccShuffle: ccDealShuffle, ccAward: ccAward
+    ccCovered: ccCovered, ccFree: ccFree, ccGeomMove: ccGeomMove, ccNoMove: ccNoMove,
+    ccTablePairs: ccRosterPairsOnTable,
+    ccShuffle: ccDealShuffle, ccAward: ccWinAward, ccWin: ccWin, ccLose: ccLose, ccGiveUp: ccGiveUp,
+    lieOn: lieOn, lieLeft: lieLeft, liePartners: liePartners, activeLiePairs: activeLiePairs
   };
 })();
