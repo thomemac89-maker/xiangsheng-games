@@ -9,7 +9,8 @@
   var u;
   try { u = new URL(location.href); } catch (e) { return; }
   if (!u.searchParams.has('code') && !u.searchParams.has('error')) return;
-  if (u.searchParams.get('provider') !== 'workbuddy') return;
+  var prov = u.searchParams.get('provider');
+  if (prov !== 'workbuddy' && prov !== 'wechat') return;
 
   var CFG = window.DANG_CLOUD_CFG || {};
   var rv = u.searchParams.get('rv');
@@ -48,7 +49,10 @@
         oauthRelayBaseUrl: CFG.oauthRelayBaseUrl,
         publishableKey: CFG.publishableKey
       });
-      cloud.auth.handleWorkBuddyCallback().then(function (r) {
+      var step = (prov === 'wechat' && typeof cloud.auth.handleWechatWebCallback === 'function')
+        ? cloud.auth.handleWechatWebCallback()
+        : cloud.auth.handleWorkBuddyCallback();
+      step.then(function (r) {
         if (r && r.data) { done(u); return; }
         var m = (r && r.error && (r.error.message || r.error.code)) || '';
         fallback('这次登录没走完。' + (m ? '（' + m + '）' : ''));

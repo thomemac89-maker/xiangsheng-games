@@ -274,7 +274,11 @@
       st: { op: 0, of: 0, sw: 0, hb: 0, how: 0, gd: 0, sd: 0 }, ach: {}, bp: BP_MARK
     };
   }
-  function save() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) { } }
+  function save() {
+    try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) { }
+    /* v52：每次落盘都叫醒自动云同步（几秒后统一推一次） */
+    if (window.DANG_AUTOSYNC) { try { window.DANG_AUTOSYNC.mark(); } catch (e) { } }
+  }
   /* 补发只提示一次，标记立刻从存档里去掉，别带进下一次保存 */
   var JUST_BF = S._bf || 0;
   delete S._bf;
@@ -2453,7 +2457,17 @@
     return o;
   }
   function saveData() {
-    return { fulls: S.fulls, halfs: S.halfs, ms: S.ms, cu: S.cu, pk: S.pk, dt: S.dt, park: parkLite(S.park) };
+    var d = { fulls: S.fulls, halfs: S.halfs, ms: S.ms, cu: S.cu, pk: S.pk, dt: S.dt, park: parkLite(S.park) };
+    /* v52：成就、累计统计、签到等小字段一并上云，换机不用重刷成就 */
+    if (S.st) d.st = S.st;
+    if (S.ach) d.ach = S.ach;
+    if (typeof S.gd === 'number') d.gd = S.gd;
+    if (typeof S.nf === 'number') d.nf = S.nf;
+    if (typeof S.day === 'string') d.day = S.day;
+    if (S.rr) d.rr = S.rr;
+    if (S.log) d.log = S.log.slice(0, 12);
+    if (S.dry) d.dry = S.dry;
+    return d;
   }
 
   /* v45：把一份云存档接进本机（存档备份「从云端取回」与联网自动接回共用）。
@@ -2467,6 +2481,15 @@
     if (d.pk) S.pk = d.pk;
     if (d.dt) S.dt = d.dt;
     if (d.park) S.park = d.park;
+    if (d.st) S.st = d.st;
+    if (d.ach) S.ach = d.ach;
+    if (typeof d.gd === 'number') S.gd = d.gd;
+    if (typeof d.nf === 'number') S.nf = d.nf;
+    if (typeof d.day === 'string') S.day = d.day;
+    if (d.rr) S.rr = d.rr;
+    if (Array.isArray(d.log)) S.log = d.log;
+    if (d.dry) S.dry = d.dry;
+    if (window.DANG_AUTOSYNC) { try { window.DANG_AUTOSYNC.noteRestore(); } catch (e) { } }
     S.sv = 1; save(); if (!quiet) closeSheet(); render(); syncCloud();
     return true;
   }
@@ -2474,30 +2497,61 @@
   function showSave() {
     var dump = JSON.stringify(S);
     var kb = Math.max(1, Math.round(dump.length / 1024));
+    var shortCode = DANG_CLOUD.code || '';
     sheet('<h3>存档备份</h3>'
-      + '<div class="sub">本机 ' + kb + 'KB · 云存档 ' + (S.sv ? '已上传' : '还没上传') + '</div>'
+      + '<div class="sub" id="syncLine">本机 ' + kb + 'KB · ' + esc(window.DANG_AUTOSYNC ? window.DANG_AUTOSYNC.status() : '云存档 ' + (S.sv ? '已上传' : '未上传')) + '</div>'
       + '<textarea id="saveTxt" style="min-height:96px">' + esc(dump) + '</textarea>'
       + '<button class="btn" id="upBtn">上传云存档（可抽限量传奇那张）</button>'
       + '<div class="row" style="margin-top:8px"><button class="btn ghost" id="expBtn">复制</button>'
-      + '<button class="btn ghost" id="downBtn">从云端取回</button></div>'
-      + '<textarea id="codeIn" placeholder="云存档码（换手机 / 换链接时，填旧设备上的码）" style="min-height:40px;height:40px;margin-top:9px"></textarea>'
-      + '<button class="btn ghost" id="codeBtn">用云存档码取回</button>'
+      + '<button class="btn ghost" id="downBtn">从云端取回</button>'
+      + '<button class="btn ghost" id="histBtn">历史版本</button></div>'
+      + '<div id="histBox" style="display:none;margin-top:8px"></div>'
+      + '<textarea id="codeIn" placeholder="云存档码 / 8 位转移码（换手机、换链接时填）" style="min-height:40px;height:40px;margin-top:9px"></textarea>'
+      + '<div class="row"><button class="btn ghost" id="codeBtn">用码取回</button>'
+      + '<button class="btn ghost" id="linkBtn">复制转移链接</button></div>'
       + '<button class="btn ghost" id="impBtn" style="margin-top:8px">贴入恢复</button>'
-      + '<div class="sub" style="margin-top:10px">我的云存档码：<b id="myCode" style="color:#ffd76a;user-select:all">' + esc(DANG_CLOUD.uid) + '</b> '
+      + '<div class="sub" style="margin-top:10px">我的转移码：<b id="myCode" style="color:#ffd76a;user-select:all">' + esc(shortCode || '生成中…') + '</b> '
       + '<button class="btn ghost" id="codeCp" style="margin-top:4px;display:inline-block;width:auto;padding:4px 10px">复制码</button></div>'
-      + '<p style="font-size:11px">云存档含收集进度与园子，不含照片。同一台设备点「从云端取回」；换了手机或换了链接，把旧设备的<b>云存档码</b>填在上面点「用云存档码取回」——取回后这台设备就用旧档的号，榜单上不会多出另一个你。</p>');
+      + '<div class="sub" style="font-size:10px;word-break:break-all">旧长码：' + esc(DANG_CLOUD.uid) + '</div>'
+      + '<div style="margin-top:12px;border-top:1px solid #2a3a48;padding-top:10px">'
+      + '<div class="sub" style="margin-bottom:6px">绑定账号（换手机不丢）：新设备登录同一个账号，自动取回这份存档</div>'
+      + '<div class="row"><button class="btn ghost" id="wbBtn">使用 WorkBuddy 登录</button>'
+      + '<button class="btn ghost" id="wxBtn">微信登录</button></div>'
+      + '<div class="sub" id="bindStat" style="margin-top:6px">' + esc(window.DANG_ACCOUNT ? window.DANG_ACCOUNT.statusText() : '未绑定') + '</div></div>'
+      + '<p style="font-size:11px">每几秒自动备份到云端，不用再手点上传。云端留最近 8 个历史版本，误覆盖可以回滚。换设备先别点「上传云存档」，用转移码 / 转移链接、或绑定账号取回。</p>');
 
     function applyCloud(d) { return applyCloudData(d, false); }
+    function refreshLine() {
+      var e = $('#syncLine'); if (!e) return;
+      e.textContent = '本机 ' + kb + 'KB · ' + (window.DANG_AUTOSYNC ? window.DANG_AUTOSYNC.status() : '云存档 ' + (S.sv ? '已上传' : '未上传'));
+    }
+    function paintCode() {
+      var e = $('#myCode'); if (e) e.textContent = DANG_CLOUD.code || '生成中…';
+    }
+    function shareLink() {
+      var sc = '';
+      try { sc = new URL(location.href).searchParams.get('sharecode') || ''; } catch (e) { }
+      return location.origin + '/' + (sc ? '?sharecode=' + encodeURIComponent(sc) + '&' : '?') + 'take=' + encodeURIComponent(DANG_CLOUD.code || DANG_CLOUD.uid);
+    }
     $('#expBtn').addEventListener('click', function () {
       copyText(dump).then(function () { toast('复制好了'); }).catch(function () { toast('复制不了，长按存档手抄一份'); });
     });
     $('#codeCp').addEventListener('click', function () {
-      copyText(DANG_CLOUD.uid).then(function () { toast('云存档码复制好了'); }).catch(function () { toast('复制不了，长按上面的码手抄一份'); });
+      var cp = function () { copyText(DANG_CLOUD.code || DANG_CLOUD.uid).then(function () { toast('转移码复制好了'); }).catch(function () { toast('复制不了，长按上面的码手抄一份'); }); };
+      if (!DANG_CLOUD.code && DANG_CLOUD.isOn()) DANG_CLOUD.codeGet().then(function (r) { if (r && r.ok) paintCode(); cp(); }); else cp();
+    });
+    $('#linkBtn').addEventListener('click', function () {
+      var doCopy = function () {
+        copyText(shareLink()).then(function () { toast('转移链接复制好了，发给新手机点开就行'); }).catch(function () { toast('复制不了，用转移码吧'); });
+      };
+      if (!DANG_CLOUD.code && DANG_CLOUD.isOn()) DANG_CLOUD.codeGet().then(function (r) { if (r && r.ok) paintCode(); doCopy(); }); else doCopy();
     });
     $('#upBtn').addEventListener('click', function () {
       if (!DANG_CLOUD.isOn()) { toast('云端没连上，先用复制带走'); return; }
-      DANG_CLOUD.saveCloud(saveData()).then(function (r) {
+      DANG_CLOUD.saveCloud(saveData(), { reason: 'manual' }).then(function (r) {
         if (r && r.ok) { S.sv = 1; save(); closeSheet(); render(); toast('云存档上传好了'); }
+        else if (r && (r.code === 'stale' || r.code === 'stale_park')) toast('云端已有更高进度，本机这份没有覆盖云端');
+        else if (r && r.code === 'conflict') toast('云端版本更新过，先点「从云端取回」或稍后自动同步');
         else toast('上传失败：' + ((r && r.code) || '网络'));
       });
     });
@@ -2505,20 +2559,20 @@
       if (!DANG_CLOUD.isOn()) { toast('云端没连上'); return; }
       DANG_CLOUD.loadCloud().then(function (r) {
         if (!r || !r.ok || !r.row) { toast('云端没有这个设备的存档'); return; }
-        if (applyCloud(r.row.data || {})) toast('从云端接上了');
+        var cloudRev = r.row.rev;
+        if (applyCloud(r.row.data || {})) { if (typeof cloudRev === 'number' && DANG_CLOUD.adoptUid) DANG_CLOUD.adoptUid(r.row.uid || DANG_CLOUD.uid, r.row.nick, cloudRev); toast('从云端接上了'); }
       });
     });
     $('#codeBtn').addEventListener('click', function () {
       var code = ($('#codeIn').value || '').trim();
-      if (!code) { toast('先填云存档码'); return; }
+      if (!code) { toast('先填云存档码 / 转移码'); return; }
       if (!DANG_CLOUD.isOn()) { toast('云端没连上，稍后再试'); return; }
       DANG_CLOUD.loadCloudBy(code).then(function (r) {
-        if (!r || !r.ok || !r.row) { toast(r && r.code === 'bad' ? '云存档码不对' : '没找到这个云存档码'); return; }
-        /* v43：认回旧档的号（uid+昵称）——以后榜单/换卡台/园子都记在同一个号上，不再多出一个同名旧号 */
-        if (DANG_CLOUD.adoptUid) DANG_CLOUD.adoptUid(r.row.uid || code, r.row.nick);
+        if (!r || !r.ok || !r.row) { toast(r && r.code === 'bad' ? '码不对（8 位转移码或旧长码）' : '没找到这个存档码'); return; }
+        /* 认回旧档的号（uid+昵称+版本），以后榜单/换卡台/园子都记在同一个号上 */
+        if (DANG_CLOUD.adoptUid) DANG_CLOUD.adoptUid(r.row.uid || code, r.row.nick, typeof r.row.rev === 'number' ? r.row.rev : undefined);
         if (!applyCloud(r.row.data || {})) return;
-        /* 接回来顺手存一份到刚认的号下，以后本机「从云端取回」也能用 */
-        DANG_CLOUD.saveCloud(saveData()).then(function () { });
+        DANG_CLOUD.saveCloud(saveData(), { reason: 'restore', rev: typeof r.row.rev === 'number' ? r.row.rev : undefined }).then(function () { });
         toast('接上了' + (r.row.nick ? ' · ' + r.row.nick : ''));
       });
     });
@@ -2531,6 +2585,41 @@
         S = d; save(); closeSheet(); render(); syncCloud(); toast('恢复好了');
       } catch (e) { toast('解析失败'); }
     });
+    $('#histBtn').addEventListener('click', function () {
+      var box = $('#histBox'); if (!box) return;
+      if (!DANG_CLOUD.isOn()) { toast('云端没连上'); return; }
+      if (box.style.display !== 'none') { box.style.display = 'none'; return; }
+      box.style.display = ''; box.innerHTML = '<div class="sub">正在读历史版本…</div>';
+      DANG_CLOUD.histList().then(function (r) {
+        var list = (r && r.ok && r.list) || [];
+        if (!list.length) { box.innerHTML = '<div class="sub">还没有历史版本（首次覆盖前会自动留一份）</div>'; return; }
+        function when(t) { var d = new Date(t); var p = function (n) { return (n < 10 ? '0' : '') + n; }; return (d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+        box.innerHTML = list.map(function (h) {
+          var nm = h.name ? ' · ' + h.name : '';
+          return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #1f2b36">'
+            + '<span style="font-size:11px;color:#b8c6d2">' + when(h.ts) + nm + ' · ' + (h.nfull || 0) + ' 卡 · 夜' + (h.nights || 0) + ' · ' + Math.round(h.cu || 0) + ' 杵</span>'
+            + '<button class="btn ghost" style="width:auto;margin:0;padding:4px 8px;font-size:11px" data-hid="' + h.id + '">回到这版</button></div>';
+        }).join('');
+        box.querySelectorAll('[data-hid]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var id = +b.dataset.hid;
+            if (!window.confirm('把存档回到这一版？\n当前进度会先自动存一份历史，随时能再滚回来。')) return;
+            DANG_CLOUD.histRestore(id).then(function (r2) {
+              if (!r2 || !r2.ok) { toast('回滚没成功：' + ((r2 && r2.code) || '稍后再试')); return; }
+              if (window.DANG_AUTOSYNC) window.DANG_AUTOSYNC.noteRestore();
+              applyCloudData(r2.data || {}, false);
+              toast('回到这一版了');
+            });
+          });
+        });
+      });
+    });
+    $('#wbBtn').addEventListener('click', function () { if (window.DANG_ACCOUNT) window.DANG_ACCOUNT.login('workbuddy'); });
+    $('#wxBtn').addEventListener('click', function () { if (window.DANG_ACCOUNT) window.DANG_ACCOUNT.login('wechat'); });
+    /* 打开面板顺手拉一下短码，让玩家直接能复制 */
+    if (!shortCode && DANG_CLOUD.isOn()) {
+      DANG_CLOUD.codeGet().then(function (r) { if (r && r.ok) { paintCode(); refreshLine(); } }).catch(function () { });
+    }
   }
 
   function showAbout() {
@@ -2931,13 +3020,13 @@
           var myNick = DANG_CLOUD.nick || '';
           var defNick = '游侠' + String(DANG_CLOUD.uid || '').slice(-4).toUpperCase();
           if (myNick === defNick && row.nick !== myNick) {
-            DANG_CLOUD.adoptUid(row.uid || DANG_CLOUD.uid, row.nick);
+            DANG_CLOUD.adoptUid(row.uid || DANG_CLOUD.uid, row.nick, typeof row.rev === 'number' ? row.rev : undefined);
           }
         }
         if (d && d.fulls) {
           var cn = Object.keys(d.fulls).length, ln = Object.keys(S.fulls || {}).length;
           if (cn >= 200 && ln < 60) {
-            if (DANG_CLOUD.adoptUid) DANG_CLOUD.adoptUid(row.uid || DANG_CLOUD.uid, row.nick);
+            if (DANG_CLOUD.adoptUid) DANG_CLOUD.adoptUid(row.uid || DANG_CLOUD.uid, row.nick, typeof row.rev === 'number' ? row.rev : undefined);
             if (applyCloudData(d, true)) toast('云存档接回来了 · ' + (row.nick || '') + ' 共 ' + cn + ' 张');
           }
         }
@@ -2955,6 +3044,8 @@
       syncCloud();
       syncDone();
       syncBlock();
+      if (window.DANG_AUTOSYNC) { try { window.DANG_AUTOSYNC.start(); } catch (e) { } }
+      if (window.DANG_ACCOUNT) { try { window.DANG_ACCOUNT.autoBind(); } catch (e) { } }
       DANG_CLOUD.legendGet().then(function (r) {
         if (r && r.ok) {
           LEGEND = {
@@ -2967,6 +3058,275 @@
       });
     });
   }
+
+  /* ---------- v52：自动云同步 + 历史版本 + 账号绑定（换手机不丢档） ---------- */
+  var AS = { t: 0, dirty: false, busy: false, lastOk: 0, lastErr: '', restReason: '', started: false, conflictToast: 0 };
+  function hhmm(t) { var d = new Date(t); var p = function (n) { return (n < 10 ? '0' : '') + n; }; return p(d.getHours()) + ':' + p(d.getMinutes()); }
+  function localScore() {
+    var nf = Object.keys(S.fulls || {}).length, nh = Object.keys(S.halfs || {}).length;
+    var p = S.park || {};
+    return nf * 10 + nh * 3 + (+p.nights || 0) * 2 + Math.min((+p.total || 0) / 100000, 1000);
+  }
+  function cloudScore(d) {
+    d = d || {};
+    var nf = 0, nh = 0, k;
+    if (d.fulls && typeof d.fulls === 'object') for (k in d.fulls) if (Object.prototype.hasOwnProperty.call(d.fulls, k)) nf++;
+    if (d.halfs && typeof d.halfs === 'object') for (k in d.halfs) if (Object.prototype.hasOwnProperty.call(d.halfs, k)) nh++;
+    var p = d.park || {};
+    return nf * 10 + nh * 3 + (+p.nights || 0) * 2 + Math.min((+p.total || 0) / 100000, 1000);
+  }
+  function hasProgress() {
+    return Object.keys(S.fulls || {}).length > 0 || Object.keys(S.halfs || {}).length > 0
+      || !!(S.park && S.park.nights) || (S.cu || 0) > CU_START || !!S.sv;
+  }
+  function paintSyncLine() {
+    var e = $('#syncLine'); if (!e) return;
+    e.textContent = '云同步：' + (window.DANG_AUTOSYNC ? window.DANG_AUTOSYNC.status() : '');
+  }
+  function scheduleSync(delay) {
+    if (!DANG_CLOUD.isOn()) return;
+    if (AS.t) return;
+    var d = typeof delay === 'number' ? delay : 3500;
+    /* 连续玩的时候别每 3 秒都推几百 KB：两次自动备份至少隔 12 秒（切后台仍会立刻补推） */
+    if (AS.lastOk) {
+      var gap = 12000 - (Date.now() - AS.lastOk);
+      if (gap > d) d = gap;
+    }
+    AS.t = setTimeout(function () { AS.t = 0; syncNow({}); }, d);
+  }
+  function syncNow(opt) {
+    opt = opt || {};
+    if (!DANG_CLOUD.isOn() || AS.busy) { AS.dirty = true; return Promise.resolve(null); }
+    if (!opt.manual && !hasProgress() && !S.sv) return Promise.resolve(null);
+    AS.busy = true; AS.dirty = false;
+    var reason = AS.restReason || opt.reason || 'auto'; AS.restReason = '';
+    paintSyncLine();
+    return DANG_CLOUD.saveCloud(saveData(), { reason: reason, keepalive: !!opt.keepalive }).then(function (r) {
+      AS.busy = false;
+      if (r && r.ok) {
+        AS.lastOk = Date.now(); AS.lastErr = '';
+      } else if (r && r.code === 'conflict') {
+        return DANG_CLOUD.loadCloud().then(function (lr) {
+          if (lr && lr.code === 'none') {
+            return DANG_CLOUD.saveCloud(saveData(), { reason: 'auto', noRev: true }).then(function (r2) {
+              if (r2 && r2.ok) { AS.lastOk = Date.now(); AS.lastErr = ''; } else AS.lastErr = '稍后自动重试';
+              paintSyncLine();
+            });
+          }
+          if (!lr || !lr.ok || !lr.row) { AS.lastErr = '稍后自动重试'; paintSyncLine(); return; }
+          var cs = cloudScore(lr.row.data || {});
+          if (localScore() >= cs - 0.01) {
+            /* 本机进度不落后：拿云端最新版本号再推一次 */
+            return DANG_CLOUD.saveCloud(saveData(), { reason: 'auto' }).then(function (r2) {
+              if (r2 && r2.ok) { AS.lastOk = Date.now(); AS.lastErr = ''; }
+              else if (r2 && (r2.code === 'stale' || r2.code === 'stale_park')) AS.lastErr = '云端已有更高进度，未覆盖';
+              else AS.lastErr = '稍后自动重试';
+              paintSyncLine();
+            });
+          }
+          AS.lastErr = '云端有更新的进度，去「存档备份 → 从云端取回」';
+          if (Date.now() - AS.conflictToast > 60000) { AS.conflictToast = Date.now(); toast('云端有更新的存档，可在「更多 → 存档备份」接回来'); }
+        }).then(function () { if (AS.dirty) scheduleSync(1500); });
+      } else if (r && (r.code === 'stale' || r.code === 'stale_park')) {
+        AS.lastErr = '云端已有更高进度，本次没有覆盖';
+      } else if (r && r.code === 'off') {
+        AS.lastErr = '云·断，连上后自动补传';
+      } else {
+        AS.lastErr = '稍后自动重试';
+      }
+      paintSyncLine();
+      if (AS.dirty) scheduleSync(1200);
+      return r;
+    }).catch(function () {
+      AS.busy = false; AS.lastErr = '稍后自动重试'; paintSyncLine();
+      if (AS.dirty) scheduleSync(1500);
+    });
+  }
+  function flushSync(keepalive) {
+    if (!AS.dirty && !AS.t) return;
+    if (AS.t) { clearTimeout(AS.t); AS.t = 0; }
+    syncNow({ keepalive: !!keepalive });
+  }
+  function takeFromUrl() {
+    var u; try { u = new URL(location.href); } catch (e) { return; }
+    var code = u.searchParams.get('take'); if (!code) return;
+    if (!DANG_CLOUD.isOn()) return;
+    if (Object.keys(S.fulls || {}).length >= 30 || S.sv) {
+      toast('本机已有存档；要换用转移码，去「更多 → 存档备份」填这张码');
+      return;
+    }
+    DANG_CLOUD.loadCloudBy(code).then(function (r) {
+      if (!r || !r.ok || !r.row) { toast('转移链接里的存档没找到'); return; }
+      DANG_CLOUD.adoptUid(r.row.uid || code, r.row.nick, typeof r.row.rev === 'number' ? r.row.rev : undefined);
+      AS.restReason = 'restore';
+      if (applyCloudData(r.row.data || {}, true)) {
+        try { var u2 = new URL(location.href); u2.searchParams.delete('take'); history.replaceState(null, '', u2.pathname + u2.search + u2.hash); } catch (e) { }
+        toast('转移接上了 · ' + (r.row.nick || '') + '（本机旧档已留历史备份）');
+      }
+    });
+  }
+  function startAutoSync() {
+    AS.started = true;
+    paintSyncLine();
+    setTimeout(takeFromUrl, 500);
+    if (DANG_CLOUD.isOn() && hasProgress()) scheduleSync(2200);
+  }
+  window.DANG_AUTOSYNC = {
+    mark: function () { AS.dirty = true; scheduleSync(); },
+    start: startAutoSync,
+    flush: flushSync,
+    noteRestore: function () { AS.restReason = 'restore'; },
+    status: function () {
+      if (!DANG_CLOUD.isOn()) return '云·断（离线改动先存本机，连上自动补传）';
+      if (AS.busy) return '正在自动备份…';
+      if (AS.lastErr) return AS.lastErr;
+      if (AS.lastOk) return '已自动备份 · ' + hhmm(AS.lastOk);
+      return '自动备份已开启';
+    }
+  };
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { try { flushSync(false); } catch (e) { } }
+  });
+  window.addEventListener('pagehide', function () { try { flushSync(true); } catch (e) { } });
+
+  /* ---------- v52：账号绑定（WorkBuddy / 微信登录） ---------- */
+  var AC = { sdk: null, session: null, sdkErr: false };
+  function authReason(e) {
+    var m = (e && (e.message || e.code || e.error_description)) || '未知原因';
+    if (/未打开|not enabled|disabled/i.test(m)) return '这个登录方式还没开通（' + m + '）';
+    return m;
+  }
+  function getSdkCloud() {
+    if (AC.sdk) return AC.sdk;
+    var CFG = window.DANG_CLOUD_CFG || {};
+    if (!window.WorkBuddyCloud || !window.WorkBuddyCloud.createWorkBuddyCloud) throw new Error('登录组件没加载出来');
+    AC.sdk = window.WorkBuddyCloud.createWorkBuddyCloud({
+      endpoint: CFG.endpoint, oauthRelayBaseUrl: CFG.oauthRelayBaseUrl, publishableKey: CFG.publishableKey
+    });
+    return AC.sdk;
+  }
+  function withSdk(cb) {
+    if (AC.sdk || (window.WorkBuddyCloud && window.WorkBuddyCloud.createWorkBuddyCloud)) {
+      try { cb(null, getSdkCloud()); } catch (e) { cb(e); }
+      return;
+    }
+    if (AC.sdkErr) { cb(new Error('登录组件没加载出来，检查网络后刷新再试')); return; }
+    var CFG = window.DANG_CLOUD_CFG || {};
+    var sc = document.createElement('script');
+    sc.src = CFG.sdkUrl || 'https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js';
+    sc.onload = function () { try { cb(null, getSdkCloud()); } catch (e) { cb(e); } };
+    sc.onerror = function () { AC.sdkErr = true; cb(new Error('登录组件没加载出来，检查网络后刷新再试')); };
+    document.head.appendChild(sc);
+  }
+  function paintBindStat() {
+    var e = $('#bindStat'); if (e) e.textContent = window.DANG_ACCOUNT.statusText();
+  }
+  function finishBind(sess) {
+    var nm = (sess && sess.user && (sess.user.name || sess.user.nickname)) || '';
+    try { localStorage.setItem('DANG_BOUND_V1', JSON.stringify({ at: Date.now(), name: nm })); } catch (e) { }
+    AC.session = sess || null;
+    toast('已绑定账号' + (nm ? ' · ' + nm : '') + '，换设备登录就能取回');
+    paintBindStat();
+  }
+  function switchToBound(saveUid) {
+    DANG_CLOUD.loadCloudBy(saveUid).then(function (r) {
+      if (!r || !r.ok || !r.row) { toast('账号里的存档没找到'); return; }
+      DANG_CLOUD.adoptUid(r.row.uid || saveUid, r.row.nick, typeof r.row.rev === 'number' ? r.row.rev : undefined);
+      AS.restReason = 'restore';
+      if (applyCloudData(r.row.data || {}, false)) toast('接上了 · ' + (r.row.nick || '账号存档'));
+      paintBindStat();
+    });
+  }
+  function doBind(sess) {
+    if (!DANG_CLOUD.isOn()) { toast('云端没连上，稍后再试'); return; }
+    withSdk(function (err, cloud) {
+      if (err) { toast(err.message || '登录组件没加载出来'); return; }
+      function rpcBind(force) {
+        return cloud.database.rpc('xs_dp_bind_v1', {
+          p_uid: DANG_CLOUD.uid, p_nick: DANG_CLOUD.nick || '', p_force: !!force
+        }).then(function (r) {
+          var d = r && r.data;
+          if (r && r.error) { toast('绑定失败：' + authReason(r.error)); return null; }
+          if (d && d.ok) { finishBind(sess); return d; }
+          if (d && d.code === 'nologin') { toast('登录没生效，再点一次登录'); return null; }
+          if (d && d.code === 'taken') { toast('这份存档已经绑在别的账号上'); return null; }
+          if (d && d.code === 'bound') {
+            if (window.confirm('这个账号已经绑着一份存档' + (d.nick ? '（' + d.nick + '）' : '') + '。\n\n点「确定」= 取回账号里那份存档\n点「取消」= 把本机当前存档绑到这个账号')) {
+              switchToBound(d.uid);
+            } else {
+              return rpcBind(true);
+            }
+            return null;
+          }
+          if (d && d.code === 'nosave') {
+            /* 本机这个新号还没建云档：先落一份再绑 */
+            return DANG_CLOUD.saveCloud(saveData(), { reason: 'manual' }).then(function (r2) {
+              if (!r2 || !r2.ok) { toast('绑定前先存一份失败：' + ((r2 && r2.code) || '稍后再试')); return null; }
+              return rpcBind(force);
+            });
+          }
+          toast('绑定没成功：' + ((d && d.code) || '稍后再试'));
+          return null;
+        }).catch(function (e) { toast('绑定失败：' + authReason(e)); return null; });
+      }
+      /* 先看这个账号有没有绑过存档：绑过 → 问要不要取回；没绑 → 绑本机 */
+      cloud.database.rpc('xs_dp_bind_info_v1').then(function (ri) {
+        var info = ri && ri.data;
+        if (ri && ri.error) { toast('账号没查明：' + authReason(ri.error)); return; }
+        if (info && info.ok && info.bound) {
+          if (info.uid === DANG_CLOUD.uid) { finishBind(sess); return; }
+          if (window.confirm('这个账号已经绑着一份存档' + (info.nick ? '（' + info.nick + '）' : '') + '。\n\n点「确定」= 取回账号里那份存档\n点「取消」= 把本机当前存档绑到这个账号')) {
+            switchToBound(info.uid);
+          } else {
+            rpcBind(true);
+          }
+          return;
+        }
+        rpcBind(false);
+      }).catch(function (e) { toast('账号没查明：' + authReason(e)); });
+    });
+  }
+  window.DANG_ACCOUNT = {
+    login: function (provider) {
+      if (!DANG_CLOUD.isOn()) { toast('云端没连上，稍后再试'); return; }
+      withSdk(function (err, cloud) {
+        if (err) { toast(err.message || '登录组件没加载出来'); return; }
+        cloud.auth.getSession().then(function (res) {
+          var sess = res && res.data;
+          if (sess && sess.user) { doBind(sess); return; }
+          var back = new URL(location.href);
+          back.pathname = '/';
+          ['code', 'state', 'provider', 'rv', 'error', 'bind', 'take'].forEach(function (k) { back.searchParams.delete(k); });
+          back.searchParams.set('bind', '1');
+          cloud.auth.signInWithOAuth({ provider: provider, redirectTo: back.toString() }).then(function (r) {
+            if (r && r.error) { toast('登录开不起来：' + authReason(r.error)); return; }
+            if (!r || !r.data || !r.data.url) { toast('登录地址没拿到，再点一次'); return; }
+            location.assign(r.data.url);
+          });
+        }).catch(function (e) { toast('登录组件没响应：' + authReason(e)); });
+      });
+    },
+    autoBind: function () {
+      var u; try { u = new URL(location.href); } catch (e) { return; }
+      if (u.searchParams.get('bind') !== '1') return;
+      withSdk(function (err, cloud) {
+        if (err) return;
+        cloud.auth.getSession().then(function (res) {
+          var sess = res && res.data;
+          if (!sess || !sess.user) return;
+          try { var u2 = new URL(location.href); u2.searchParams.delete('bind'); history.replaceState(null, '', u2.pathname + u2.search + u2.hash); } catch (e) { }
+          doBind(sess);
+        }).catch(function () { });
+      });
+    },
+    statusText: function () {
+      try {
+        var m = JSON.parse(localStorage.getItem('DANG_BOUND_V1') || 'null');
+        if (m && m.at) return '已绑定账号' + (m.name ? ' · ' + m.name : '') + '（换设备用同一个账号登录就能取回）';
+      } catch (e) { }
+      return '未绑定。绑定后换设备登录同一账号，自动接回这份存档';
+    }
+  };
 
   /* ---------- 启动 ---------- */
   window.__qa = {

@@ -26,6 +26,18 @@ var DANG_CLOUD = (function () {
   try { nick = localStorage.getItem(LS_NICK) || ''; } catch (e) { }
   if (!nick) { nick = '游侠' + uid.slice(-4).toUpperCase(); }
 
+  /* v52：云存档版本号 + 短码。rev 用来做乐观锁，防旧档/两台设备互相覆盖；code 是可抄写的 8 位转移码 */
+  var LS_REV = 'DANG_REV_V1', LS_CODE = 'DANG_CODE_V1';
+  var rev = null, code = '';
+  try {
+    var _rv = JSON.parse(localStorage.getItem(LS_REV) || 'null');
+    if (_rv && _rv.u === uid && typeof _rv.r === 'number') rev = _rv.r;
+    var _cd = JSON.parse(localStorage.getItem(LS_CODE) || 'null');
+    if (_cd && _cd.u === uid && _cd.c) code = String(_cd.c);
+  } catch (e) { }
+  function saveRev() { try { localStorage.setItem(LS_REV, JSON.stringify({ u: uid, r: rev })); } catch (e) { } }
+  function saveCode() { try { localStorage.setItem(LS_CODE, JSON.stringify({ u: uid, c: code })); } catch (e) { } }
+
   /* 本地 file:// 打开时不可能连通云端（跨源被浏览器拦），直接判离线，避免刷一堆报错 */
   var FILE_LOCAL = (typeof location !== 'undefined' && location.protocol === 'file:');
   var mode = (CONF.key && !FILE_LOCAL) ? 'probing' : 'off';
@@ -45,7 +57,8 @@ var DANG_CLOUD = (function () {
       headers: headers,
       body: opt.body ? JSON.stringify(opt.body) : undefined,
       signal: ctrl ? ctrl.signal : undefined,
-      cache: 'no-store'
+      cache: 'no-store',
+      keepalive: !!opt.keepalive
     }).then(function (r) {
       clearTimeout(t);
       return r.text().then(function (txt) {
@@ -61,7 +74,7 @@ var DANG_CLOUD = (function () {
     }, function (e) { clearTimeout(t); throw e; });
   }
 
-  function rpc(fn, body) { return req('/rpc/' + fn, { method: 'POST', body: body }); }
+  function rpc(fn, body, opt) { return req('/rpc/' + fn, { method: 'POST', body: body, keepalive: !!(opt && opt.keepalive) }); }
 
   /* ---------- 可用性 ---------- */
   var probed = null, pingTry = 0, upT = 0, upFns = [];
@@ -135,51 +148,93 @@ var DANG_CLOUD = (function () {
       });
   }
 
-  /* ---------- 云存档：上传了才算「有存档」，才有资格抽限量传奇那张 ---------- */
-  function saveCloud(data) {
+  /* ---------- 云存档（v52）：自动同步 + 版本锁 + 覆盖保护 ----------
+     saveCloud(data, {rev?, reason?, keepalive?})：不传 rev 时自动带本机记录的最后版本号。
+     服务端在旧档/空档覆盖新档时返回 stale / stale_park，版本落后返回 conflict 并带回云端 rev。 */
+  function saveCloud(data, opts) {
     if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
-    return rpc('xs_dp_save_v1', { p_uid: uid, p_nick: nick, p_data: data || {} })
-      .then(function (d) { return d || { ok: false, code: 'fail' }; })
-      .catch(function (e) {
-        if (e && e.status === 402) mode = 'off';
-        return { ok: false, code: 'off' };
-      });
+    opts = opts || {};
+    var body = { p_uid: uid, p_nick: nick, p_data: data || {}, p_reason: opts.reason || 'auto' };
+    if (typeof opts.rev === 'number') body.p_rev = opts.rev;
+    else if (typeof opts.noRev !== 'boolean' && typeof rev === 'number') body.p_rev = rev;
+    return rpc('xs_dp_save_v2', body, opts).then(function (d) {
+      if (d && d.ok) {
+        if (typeof d.rev === 'number') { rev = d.rev; saveRev(); }
+        if (d.code && d.code !== code) { code = String(d.code); saveCode(); }
+      }
+      return d || { ok: false, code: 'fail' };
+    }).catch(function (e) {
+      if (e && e.status === 402) mode = 'off';
+      return { ok: false, code: 'off' };
+    });
   }
   function loadCloud() {
     if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
-    return req('/xs_dp_saves?select=uid,nick,data,ts&uid=eq.' + encodeURIComponent(uid) + '&limit=1')
+    return req('/xs_dp_saves?select=uid,nick,data,ts,rev,code&uid=eq.' + encodeURIComponent(uid) + '&limit=1')
       .then(function (d) {
         var row = Array.isArray(d) && d[0];
-        return row ? { ok: true, row: row } : { ok: false, code: 'none' };
+        if (!row) return { ok: false, code: 'none' };
+        if (typeof row.rev === 'number') { rev = row.rev; saveRev(); }
+        if (row.code) { code = String(row.code); saveCode(); }
+        return { ok: true, row: row };
       })
       .catch(function (e) {
         if (e && e.status === 402) mode = 'off';
         return { ok: false, code: 'off' };
       });
   }
-  /* 换设备/换链接时用「云存档码」（=旧设备的 uid）取回；码贴错或没存档就 none */
-  function loadCloudBy(code) {
+  /* 换设备/换链接：传云存档码，兼容旧的长 uid 和新的 8 位短码 */
+  function loadCloudBy(c) {
     if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
-    code = String(code || '').trim();
-    if (!/^[A-Za-z0-9_-]{6,40}$/.test(code)) return Promise.resolve({ ok: false, code: 'bad' });
-    return req('/xs_dp_saves?select=uid,nick,data,ts&uid=eq.' + encodeURIComponent(code) + '&limit=1')
+    c = String(c || '').trim();
+    if (!/^[A-Za-z0-9_-]{6,40}$/.test(c)) return Promise.resolve({ ok: false, code: 'bad' });
+    var up = c.toUpperCase();
+    var or = '(uid.eq.' + c + ',uid.eq.' + up + ',code.eq.' + up + ')';
+    return req('/xs_dp_saves?select=uid,nick,data,ts,rev,code&or=' + encodeURIComponent(or) + '&limit=1')
       .then(function (d) {
         var row = Array.isArray(d) && d[0];
-        return row ? { ok: true, row: row } : { ok: false, code: 'none' };
+        if (!row) return { ok: false, code: 'none' };
+        return { ok: true, row: row };
       })
       .catch(function (e) {
         if (e && e.status === 402) mode = 'off';
         return { ok: false, code: 'off' };
       });
+  }
+  /* 取本机的短转移码（没有就让服务端生成一个并记住） */
+  function codeGet() {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_code_v1', { p_uid: uid }).then(function (d) {
+      if (d && d.ok && d.code) { code = String(d.code); saveCode(); }
+      return d || { ok: false, code: 'fail' };
+    }).catch(function (e) {
+      if (e && e.status === 402) mode = 'off';
+      return { ok: false, code: 'off' };
+    });
+  }
+  function histList() {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off', list: [] });
+    return rpc('xs_dp_hist_list_v1', { p_uid: uid }).then(function (d) { return d || { ok: false, list: [] }; })
+      .catch(function () { return { ok: false, code: 'off', list: [] }; });
+  }
+  function histRestore(id) {
+    if (!isOn()) return Promise.resolve({ ok: false, code: 'off' });
+    return rpc('xs_dp_restore_v1', { p_uid: uid, p_id: Number(id) }).then(function (d) {
+      if (d && d.ok) { if (typeof d.rev === 'number') { rev = d.rev; saveRev(); } if (d.code) { code = String(d.code); saveCode(); } }
+      return d || { ok: false, code: 'fail' };
+    }).catch(function () { return { ok: false, code: 'off' }; });
   }
 
   /* v43：云存档码取回后，这台设备直接认旧档的号（uid + 昵称）：
      之后换卡、上搭档榜、园子榜都记在同一个号上，不会再在榜上多出第二个同名的人 */
-  function adoptUid(newUid, newNick) {
+  function adoptUid(newUid, newNick, newRev) {
     newUid = String(newUid || '').trim();
     if (!/^[A-Za-z0-9_-]{6,40}$/.test(newUid)) return false;
+    var changed = newUid !== uid;
     uid = newUid;
     try { localStorage.setItem(LS_UID, uid); } catch (e) { }
+    if (typeof newRev === 'number') { rev = newRev; saveRev(); }
+    else if (changed) { rev = null; saveRev(); code = ''; saveCode(); }
     newNick = String(newNick || '').trim().slice(0, 12);
     if (newNick) {
       nick = newNick;
@@ -512,6 +567,8 @@ var DANG_CLOUD = (function () {
     conf: CONF,
     get uid() { return uid; },
     get nick() { return nick; },
+    get rev() { return rev; },
+    get code() { return code; },
     setNick: setNick,
     get mode() { return mode; },
     setKey: function (k) { CONF.key = k || ''; mode = k ? 'probing' : 'off'; probed = null; },
@@ -520,6 +577,7 @@ var DANG_CLOUD = (function () {
     draw: draw, offer: offer, cancel: cancel, mine: mine, board: board,
     take: take, rank: rank,
     sync: sync, saveCloud: saveCloud, loadCloud: loadCloud, loadCloudBy: loadCloudBy, adoptUid: adoptUid,
+    codeGet: codeGet, histList: histList, histRestore: histRestore,
     legend: legend, legendGet: legendGet,
     apply: apply, applyMine: applyMine, pairs: pairs,
     parkPut: parkPut, parkStreet: parkStreet, parkBoard: parkBoard, parkBoard2: parkBoard2,
