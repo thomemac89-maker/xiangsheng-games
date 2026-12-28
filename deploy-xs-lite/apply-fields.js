@@ -18,7 +18,7 @@
       '<input class="apx-person" list="'+prefix+'People" placeholder="搜索并选择卡池人物" style="min-width:0;padding:7px;border:1px solid #cdbb9c;border-radius:7px;background:#fffdf6;font:12px var(--kai)">'+
       '<button type="button" class="apx-del" style="border:0;background:none;color:#b33;font-size:17px">×</button>';
       if(data){row.querySelector('.apx-rel').value=data.rel;row.querySelector('.apx-person').value=data.name||''}
-      row.querySelector('.apx-del').onclick=()=>row.remove();box.appendChild(row);people();
+      row.querySelector('.apx-del').onclick=()=>row.remove();box.appendChild(row);row.querySelector('.apx-person').addEventListener('focus',people,{once:true});
     }
     document.getElementById(prefix+'RelAdd').onclick=()=>addRow();
     addRow();

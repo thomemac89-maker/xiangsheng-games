@@ -1,142 +1,92 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#1c1510">
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<title>笑林集卡 · 三站入口</title>
-<link rel="icon" href="data:,">
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f9edd5"><title>笑林集卡 · 曲艺集卡馆</title>
+<link rel="icon" href="data:,"><link rel="preload" as="font" type="font/woff2" href="brush.woff2" crossorigin>
 <style>
-:root{
-  --kai:"STKaiti","KaiTi","Kaiti SC","楷体",serif;
-  --song:"STSong","Songti SC","SimSun","宋体",serif;
-  --paper:#f4ead2; --paper2:#e7d7b7; --ink:#2c2318; --muted:#8a7a62;
-  --gold:#d8ae5c; --gold2:#a8752a; --red:#a22b20; --red2:#5e120d;
-  --green:#2f5a46;
+@font-face{font-family:brush;src:url(brush.woff2);font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;color:#352419;background:#fff1d8;font:15px/1.6 "Songti SC","SimSun",serif;min-height:100svh}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(#fffcf42b,#fffcf42b),url(paper.webp) center center/cover}
+button,a{color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{background:none;font:inherit;border:0;padding:0}
+a{text-decoration:none}
+:focus-visible{outline:3px solid #b44327;outline-offset:4px}
+svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;width:20px;height:20px;flex:none}
+header,header div,header button,.home,.gift,.go,.sub,footer{display:flex;align-items:center}
+header{justify-content:space-between;height:76px;margin:0 auto;width:min(90%,1360px);border-bottom:1px solid #92612644}
+.home{gap:10px;font:bold 19px 'STKaiti',KaiTi,serif;letter-spacing:3px}
+.home svg{color:#a33620;width:36px;height:36px;stroke-width:1.3}
+header div{gap:26px}
+header button{font-size:15px;letter-spacing:1px;gap:7px;height:44px;font-weight:600}
+header button:hover,.gift:hover{color:#a23722}
+main{width:min(86%,1090px,124vh);margin:auto;padding-bottom:26px}
+h1{text-align:center;font:normal clamp(60px,8.4vh,92px)/1.12 brush,KaiTi,serif;color:#291d16;margin:clamp(22px,3.8vh,60px) 0 8px;letter-spacing:.065em}
+h1 span{position:relative}
+h1 i{font:normal .225em/1 brush,KaiTi,serif;letter-spacing:1px;color:#fff4dd;background:#ae311e;border:1px solid #952510;box-shadow:inset 0 0 0 2px #ab321e,inset 0 0 0 3px #ffdaa9;border-radius:5px;padding:6px 5px 4px;writing-mode:vertical-rl;position:absolute;right:-1.7em;bottom:.65em;transform:rotate(5deg)}
+.sub{justify-content:center;gap:18px;font:16px/1.8 "STKaiti",KaiTi,serif;letter-spacing:4px;color:#704723;margin-bottom:clamp(18px,3.4vh,42px)}
+.sub:before,.sub:after{content:'';height:7px;width:82px;background:linear-gradient(90deg,transparent,#aa7734) center/100% 1px no-repeat,linear-gradient(45deg,transparent 25%,#aa7734 25% 75%,transparent 75%) right center/7px 7px no-repeat}
+.sub:after{transform:rotate(180deg)}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(16px,2vw,30px)}
+.play{--c:#4b0908;--img:url(xs.webp);--y:34%;border-radius:18px;background:var(--c);position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:end;align-items:center;aspect-ratio:.679;color:#fff2cc;box-shadow:0 2px 2px #562a19a6,0 13px 23px -10px #491f0e7d;transition:transform .26s;overflow:hidden;border:2px solid #754420}
+.play:nth-child(2){--c:#052c29;--img:url(gq.webp);--y:42%}
+.play:nth-child(3){--c:#0a1a33;--img:url(dang.webp);--y:17%}
+.play:before,.play:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 40%,var(--c) 76%,transparent 140%),var(--img) center var(--y)/cover}
+.play:after{inset:7px;border:1px solid #ffde90b3;border-radius:11px;background:none;box-shadow:0 0 0 3px #24100b40,inset 0 0 18px #21080038}
+.index{position:absolute;top:0;left:7%;border:1px solid #e5bf71;border-top:none;display:flex;flex-direction:column;align-items:center;padding:10px 6px 11px;gap:7px;background:var(--c);box-shadow:0 3px 9px #0004;border-radius:0 0 18px 18px;font:17px brush,KaiTi,serif;color:#ffdf9b}
+.index:after{content:'';width:4px;height:4px;background:#dfb05e;transform:rotate(45deg)}
+h2{margin:0;font:normal clamp(36px,min(4vw,5.6vh),56px)/1.3 brush,KaiTi,serif;letter-spacing:3px;text-shadow:0 2px 5px #130500c9}
+.play p{margin:3px 0 0;font:15px/1.6 'STKaiti',KaiTi,serif;letter-spacing:1px;color:#f7dfbc}
+.go{gap:14px;justify-content:center;background:linear-gradient(180deg,#ffebbc,#e9ba6d);border:1px solid #fff2cf;box-shadow:inset 0 0 0 3px #f4d699,inset 0 0 0 4px #ad783f70,0 3px 8px #0003;color:#4d2a12;font:700 17px/1 KaiTi,serif;padding:13px 8px;width:60%;border-radius:7px;letter-spacing:2px;margin:6% 0 9%}
+.go svg{width:23px;height:17px}
+.gift{margin:clamp(24px,3.6vh,46px) auto 0;justify-content:center;gap:12px;min-height:46px;letter-spacing:.6px;font-weight:bold}
+.gift svg:first-child,.gift b{color:#9d301d}
+.gift span{color:#8b5a2e;font-size:14px;padding-left:16px;border-left:1px solid #af8458}
+.gift svg:last-child{width:15px;margin-left:-9px}
+footer{justify-content:center;gap:16px;font-size:13px;color:#765a3d;letter-spacing:2px;margin-top:16px}
+footer:before,footer:after{content:"";height:1px;background:#ae8e5c87;width:48px}
+dialog{color:#392113;width:min(88%,440px);background:#fff7e5;border:1px solid #b48543;outline:1px solid #c29753;outline-offset:-7px;border-radius:14px;padding:30px;box-shadow:0 12px 60px #25120755}
+dialog::backdrop{background:#201609aa}
+dialog h3{font:700 23px KaiTi,serif;margin:0 0 16px;color:#942c1d}
+dialog p{line-height:1.85;font:15px/1.85 system-ui,sans-serif}
+dialog button,dialog a{padding:11px 16px;background:#8e301e;color:white;border-radius:6px;display:block;text-align:center;width:100%;font-weight:bold}
+dialog a+button{color:#633019;background:transparent;margin-top:5px}
+@media(hover:hover){.play:hover{transform:translateY(-6px)}.play:hover .go{background:#ffebba}}
+.play:active{transform:scale(.985)}
+@media(max-width:940px) and (min-width:741px){main{width:94%}.play p{font-size:13px}.go{font-size:15px;width:67%}}
+@media(max-width:740px),(max-height:570px){
+body:before{background-size:auto,cover;background-position:center,18% center}
+header{height:56px;width:92%}.home{font-size:15px;gap:5px;letter-spacing:1px}.home svg{width:28px}header div{gap:14px}header button{gap:4px;font-size:13px;letter-spacing:0}header svg{width:16px}
+main{width:min(92%,510px)}h1{font-size:clamp(44px,12vw,58px);margin:18px 0 3px}.sub{font-size:13px;gap:8px;letter-spacing:2px;margin-bottom:16px}.sub:before,.sub:after{width:48px}
+nav{grid-template-columns:1fr;gap:13px}
+.play{aspect-ratio:auto;height:clamp(142px,19.6svh,185px);padding-left:47%;align-items:start;justify-content:center;border-radius:14px}
+.play:before{background:linear-gradient(90deg,transparent 24%,var(--c) 51%,transparent 180%),var(--img) left var(--y)/53% auto no-repeat}
+.play:after{inset:5px}.play:nth-child(3){--y:11%}
+.index{left:12px;font-size:14px;gap:3px;padding:6px 4px 7px}
+h2{font-size:clamp(26px,8.1vw,36px);letter-spacing:2px}
+.play p{font:12px/1.5 system-ui,sans-serif;letter-spacing:0;color:#ffe7bd}
+.go{margin:12px 0 0;padding:9px 6px;width:126px;font-size:15px;gap:9px}
+.gift{margin:16px auto 0;gap:4px;letter-spacing:0;font-size:13px}.gift span{display:none}.gift svg:last-child{margin:0}
+footer{font-size:11px;letter-spacing:1px;margin-top:4px;gap:8px}
 }
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;min-height:100%}
-body{
-  font-family:var(--song);color:#f1e3c4;
-  background:
-    radial-gradient(circle at 50% -10%,#5a3b1e66 0%,transparent 46%),
-    radial-gradient(circle at 12% 22%,#8a2a1a33 0%,transparent 40%),
-    linear-gradient(180deg,#211912 0%,#16110c 58%,#0f0c09 100%);
-  -webkit-font-smoothing:antialiased;
-}
-body:before{
-  content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
-  background:
-    repeating-linear-gradient(0deg,transparent 0 4px,rgba(255,233,190,.018) 4px 5px),
-    repeating-linear-gradient(90deg,transparent 0 4px,rgba(255,233,190,.012) 4px 5px);
-}
-.wrap{max-width:520px;margin:0 auto;padding:28px 16px calc(34px + env(safe-area-inset-bottom));position:relative}
-.hero{text-align:center;padding:4px 6px 16px}
-.seal{
-  width:54px;height:54px;margin:0 auto 12px;border-radius:10px;display:grid;place-items:center;
-  font:800 27px/1 var(--kai);color:#ffe5a8;background:linear-gradient(145deg,#a92e22,#5b110c);
-  border:1.5px solid #f3d48a;box-shadow:0 5px 18px #0007,inset 0 0 0 3px #742018;
-}
-.hero h1{margin:0;font:800 26px/1.25 var(--kai);letter-spacing:4px;color:#f7e8c4;text-shadow:0 2px 10px #0009}
-.hero .sub{margin-top:8px;font:13px/1.8 var(--kai);color:#c9b58f;letter-spacing:1px}
-.rule{height:1px;margin:16px auto 0;max-width:360px;background:linear-gradient(90deg,transparent,#b78c48aa,transparent)}
-.letter{
-  margin:16px 0 18px;padding:15px 15px 14px;border-radius:15px;position:relative;
-  background:linear-gradient(180deg,#fbf4e3,#eee0c2);color:#3a2f21;
-  border:1px solid #d8c39b;box-shadow:0 12px 30px -14px #000b,inset 0 0 0 1px #fff8;
-}
-.letter .lt{display:flex;align-items:center;gap:8px;font:800 14px/1 var(--kai);color:#7a2419;letter-spacing:2px;margin-bottom:9px}
-.letter .lt i{width:22px;height:22px;flex:none;border-radius:5px;display:grid;place-items:center;font-style:normal;font:800 12px/1 var(--kai);color:#ffe4a6;background:#9b2a1f}
-.letter p{margin:0 0 7px;font:12.5px/1.85 var(--kai);color:#4b3c29}
-.letter p:last-child{margin-bottom:0}
-.letter b{color:#8d241a}
-.letter .gift{margin-top:10px;padding:9px 10px;border-radius:10px;background:#fff8e5;border:1px dashed #cbab72;
-  font:800 12.5px/1.65 var(--kai);color:#7a4a12;text-align:center}
-.letter .gift em{font-style:normal;color:#a22b20}
-.cards{display:flex;flex-direction:column;gap:12px}
-.site{
-  display:flex;align-items:center;gap:12px;padding:15px 14px;border-radius:16px;text-decoration:none;position:relative;overflow:hidden;
-  background:linear-gradient(160deg,#2a2119,#17110c);border:1px solid #725a38aa;
-  box-shadow:0 10px 26px -16px #000e,inset 0 1px 0 #ffffff0d;
-}
-.site:after{content:"";position:absolute;right:-46px;top:-46px;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,var(--glow,#d8ae5c33),transparent 68%);pointer-events:none}
-.site:active{transform:scale(.988)}
-.site .ic{
-  width:48px;height:56px;flex:none;border-radius:8px;display:grid;place-items:center;position:relative;
-  font:800 23px/1 var(--kai);color:#ffe7ae;border:1px solid #e6c47c88;
-  background:linear-gradient(160deg,var(--c1,#7a2a1f),var(--c2,#3a110c));
-  box-shadow:0 4px 12px #0008,inset 0 0 0 2px #ffffff12;
-}
-.site .tx{flex:1;min-width:0;position:relative}
-.site .tx .nm{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font:800 16px/1.3 var(--kai);color:#f6e7c5;letter-spacing:1px}
-.site .tx .nm .tag{font:700 9px/1 var(--kai);padding:3px 7px;border-radius:9px;color:#3a2500;background:linear-gradient(180deg,#f4d68d,#c99742);letter-spacing:1px}
-.site .tx .ds{margin-top:5px;font:11.5px/1.7 var(--kai);color:#b9a888}
-.site .tx .mt{margin-top:3px;font:10.5px/1.6 var(--kai);color:#d2a86c}
-.site .go{flex:none;font:800 12px/1 var(--kai);color:#3a2500;padding:9px 11px;border-radius:10px;
-  background:linear-gradient(180deg,#f1d287,#c99742);box-shadow:0 3px 10px -4px #000a;position:relative}
-.site.main{border-color:#d1a558aa;background:linear-gradient(160deg,#33261a,#1b130c)}
-.site.main .ic{background:linear-gradient(160deg,#a33426,#55110c)}
-.site.gq .ic{background:linear-gradient(160deg,#2f5a46,#122a20)}
-.site.gq{--glow:#3f8a6a33}
-.site.dang{--glow:#3d6f9a33}
-.site.dang .ic{background:linear-gradient(160deg,#2d4d70,#122338)}
-.site.dang .go{background:linear-gradient(180deg,#d9e2d0,#a6b795);color:#22301d}
-.foot{margin-top:20px;text-align:center;font:10.5px/1.9 var(--kai);color:#8f7c5c;letter-spacing:.5px}
-.foot b{color:#c9a86a}
-@media (min-width:480px){
-  .hero h1{font-size:28px}
-}
-</style>
-</head>
+@media(max-width:370px){header div{gap:9px}.home{letter-spacing:0}header svg{display:none}.home svg{display:block}.play p{font-size:11px}.gift{font-size:12px;line-height:1.65;text-wrap:balance}.gift strong{max-width:215px}.play{padding-left:45%}}
+@media(prefers-reduced-motion:reduce){.play{transition:none}}
+</style></head>
 <body>
-<div class="wrap">
-  <header class="hero">
-    <div class="seal">笑</div>
-    <h1>笑林集卡</h1>
-    <div class="sub">抽卡三站 · 从这里进</div>
-    <div class="rule"></div>
-  </header>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><symbol id="arrow" viewBox="0 0 24 16"><path d="M1 8h21l-7-6m7 6-7 6"/></symbol></svg>
+<header><span class="home"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M2 14Q18-6 34 14L18 29ZM7 19Q18 6 29 19M8 9l10 20 10-20M15 5l3 24 3-24M14 33l8-8m0 8-8-8"/></svg>曲艺集卡馆</span>
+<div><button onclick="document.querySelector('#save').showModal()"><svg viewBox="0 0 24 24"><path d="M6 18a5 5 0 0 1-.6-10A7 7 0 0 1 19 10a4 4 0 0 1 0 8M12 21V11m-4 4 4-4 4 4"/></svg>存档指南</button>
+<button onclick="document.querySelector('#notice').showModal()"><svg viewBox="0 0 24 24"><path d="M4 17h16l-2-4V9a6 6 0 0 0-12 0v4ZM10 20q2 3 4 0M12 1v2"/></svg>公告</button></div></header>
+<main><h1><span>笑林集卡<i>三册</i></span></h1>
+<div class="sub">一方戏台 · 三册珍藏</div>
+<nav aria-label="选择游戏">
+<a class="play" href="https://xiaolin-cards.app.workbuddy.host/?sharecode=6DRUXKP7GH"><span class="index">壹</span><h2>笑林集卡</h2><p>相声人物志 · 寻师承</p><div class="go">进入游戏<svg><use href="#arrow"/></svg></div></a>
+<a class="play" href="https://guyun-cards.app.workbuddy.host/?sharecode=2F6KT6XEQY"><span class="index">贰</span><h2>鼓韵集卡</h2><p>十二曲种 · 集名帖</p><div class="go">进入游戏<svg><use href="#arrow"/></svg></div></a>
+<a class="play" href="https://dangjianghu.app.workbuddy.host/?sharecode=FT5CDK2BB6"><span class="index">叁</span><h2>搭档江湖</h2><p>园子穴头模拟器 · 换卡合璧</p><div class="go">进入游戏<svg><use href="#arrow"/></svg></div></a>
+</nav>
+<button class="gift" onclick="document.querySelector('#notice').showModal()"><svg viewBox="0 0 24 24"><path d="M2 8h20v4H2zM4 12v9h16v-9M12 8v13M12 8Q4 9 5 5t7 3Q18 1 19 5t-7 3"/></svg><strong>笑林回归礼　<b>8888 蔓</b> ＋ 满堂彩十连包&nbsp;×20</strong><span>查看详情</span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+<footer>感谢每一位捧场的朋友</footer></main>
+<dialog id="save" aria-labelledby="saveTitle"><h3 id="saveTitle">笑林存档指南</h3><p>以前开过云存档的朋友，请进入笑林集卡，在「更多 → 玩法说明」下方输入原来的存档码，先确认卡册和余额，再继续抽卡。</p><p>没有开过云存档的旧记录无法从云端找回。请保留原设备的浏览器数据，妥善保存自己的存档码，别发到群里。</p><a href="https://xiaolin-cards.app.workbuddy.host/?sharecode=6DRUXKP7GH">进入笑林集卡</a><button onclick="this.closest('dialog').close()">返回</button></dialog>
+<dialog id="notice" aria-labelledby="noticeTitle"><h3 id="noticeTitle">笑林新站 · 回归礼</h3><p>原站的云服务资源耗尽，给大家添麻烦了。新站已迁回能恢复的云存档，老玩家请先用原存档码找回进度。</p><p>新老玩家均可在笑林集卡内打开「停服致歉 · 回归补偿」，领取 <b>8888 蔓和 20 个满堂彩十连包</b>。领取状态以游戏内为准。</p><a href="https://xiaolin-cards.app.workbuddy.host/?sharecode=6DRUXKP7GH">去笑林查看</a><button onclick="this.closest('dialog').close()">返回</button></dialog>
+</body></html>
 
-  <section class="letter">
-    <div class="lt"><i>歉</i>致每一位来看笑林的朋友</div>
-    <p>原站点的云服务因资源点数耗尽而停摆，我们已经重建了新的抽卡站，把还能迁回的存档、卡池、换卡、师承等数据重新搭好了。<b>以前开过云存档的朋友</b>，到新站输入原来的存档码就能找回，存档码不变；<b>以前没有存过云存档的朋友</b>，云端没有留下记录，只能重新开始了，<b>特别特别抱歉</b>。</p>
-    <div class="gift">新站人人可领 <em>8888 蔓</em> ＋ <em>满堂彩·十连包 ×20</em></div>
-  </section>
-
-  <nav class="cards">
-    <a class="site main" href="https://xiaolin-cards.app.workbuddy.host/?sharecode=6DRUXKP7GH">
-      <div class="ic">林</div>
-      <div class="tx">
-        <div class="nm">笑林集卡<span class="tag">新抽卡站</span></div>
-        <div class="ds">相声人物志重启 · 抽卡 / 图鉴 / 换卡 / 水穴 / 谱系</div>
-        <div class="mt">老玩家带原存档码找回 · 回归补偿 8888 蔓 + 十连包 ×20</div>
-      </div>
-      <div class="go">进入 ›</div>
-    </a>
-
-    <a class="site gq" href="https://guyun-cards.app.workbuddy.host/?sharecode=2F6KT6XEQY">
-      <div class="ic">曲</div>
-      <div class="tx">
-        <div class="nm">鼓韵集卡<span class="tag" style="background:linear-gradient(180deg,#b8d8c2,#6fa585)">鼓曲抽卡站</span></div>
-        <div class="ds">鼓曲曲艺集卡 · 大鼓、坠子、快板另起一册</div>
-        <div class="mt">点进去，听一段不一样的江湖</div>
-      </div>
-      <div class="go">进入 ›</div>
-    </a>
-
-    <a class="site dang" href="https://dangjianghu.app.workbuddy.host/?sharecode=FT5CDK2BB6">
-      <div class="ic">搭</div>
-      <div class="tx">
-        <div class="nm">搭档江湖<span class="tag" style="background:linear-gradient(180deg,#c7d6e6,#7e9cb8)">抽搭档</span></div>
-        <div class="ds">一包 25 张 · 抽半边 · 换卡台合璧成整卡</div>
-        <div class="mt">抽搭档 · 凑合璧 · 换个热闹法</div>
-      </div>
-      <div class="go">进入 ›</div>
-    </a>
-  </nav>
-
-  <div class="foot">笑林集卡 · 鼓韵集卡 · 搭档江湖<br><br>谢谢这段路的陪伴，也谢谢你还愿意继续支持。</div>
-</div>
-</body>
-</html>

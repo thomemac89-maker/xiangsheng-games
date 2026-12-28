@@ -763,9 +763,9 @@
   }
 
   /* ---------- 视图 ---------- */
-  var view = { tab: 'pack', q: '' };
+  var pairQuery='';var view = { tab: 'pack', q: '' };
 
-  function render() {
+  function render() {if(main.packObserver)main.packObserver.disconnect();
     $('#cuNum').textContent = S.cu;
     var tabs = document.querySelectorAll('#tabs button');
     for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('on', tabs[i].dataset.t === view.tab);
@@ -779,7 +779,7 @@
     else renderMore();
     /* 换页时主内容轻轻落一下，别硬切 */
     var mn = $('#main');
-    if (mn) { mn.classList.remove('pin'); void mn.offsetWidth; mn.classList.add('pin'); }
+    if(mn)mn.classList.add('pin');
   }
 
   /* ---------- 卡包页 ---------- */
@@ -826,7 +826,7 @@
 
     h += '<div class="sec"><h2>卡包</h2><span>搭档整卡 ' + gotFullN + '/' + railN
       + '　半边 ' + held + '</span></div>';
-    h += '<div class="packRail">';
+    const oldY=main.scrollTop;const entries=[];h+='<div class="pairFinder"><input type="search" id="pairSearch" placeholder="搜索搭档姓名" aria-label="搜索搭档姓名"><span id="pairMatches"></span></div><div class="packRail">';
 
     PAIRS.forEach(function (c) {
       if (isSpecial(c)) return;
@@ -843,7 +843,7 @@
         sub = '你已经拿到这一边，另一边只能找人换';
       }
       if (!disabled) btn = '开包 ' + PACK_COST + ' 杵';
-      h += '<div class="packCard" data-pk="' + c.i + '">'
+      const markup = '<div class="packCard" data-pk="' + c.i + '">'
         + '<div class="pv" style="--c1:' + t[0] + ';--c2:' + t[1] + '">'
         + '<div class="pv-top"></div><div class="pv-seal">' + esc(c.a.n.slice(0, 1)) + '</div>'
         + '<div class="pv-foil"></div></div>'
@@ -859,20 +859,52 @@
         + '<div class="pbtnWrap"><button class="pbtn open" data-open="' + c.i + '"'
         + (disabled ? ' disabled style="filter:grayscale(.7);opacity:.62"' : '') + '>' + btn + '</button></div>'
         + '</div>';
+      entries.push({html:markup,label:(c.a.n+'·'+c.b.n).toLowerCase()});
     });
     h += '</div>';
-    main.innerHTML = h;
+    if(main.packObserver)main.packObserver.disconnect();main.innerHTML=h;
+    const rail=main.querySelector('.packRail');
+    const search=main.querySelector('#pairSearch');
+    const countEl=main.querySelector('#pairMatches');
+    const previous=oldY;
+    let observer;
+    function displayPairs(restore){
+      if(observer)observer.disconnect();
+      const q=search.value.toLowerCase().trim();
+      const list=q?entries.filter(e=>e.label.includes(q)):entries;
+      countEl.textContent=q?list.length+' 对':'';
+      rail.replaceChildren();
+      if(!list.length){
+        rail.innerHTML='<div class="noPairs">没有找到搭档，换个名字试试</div>';return
+      }
+      let pos=0;
+      const more=document.createElement('button');
+      more.className='nextCards';
+      rail.appendChild(more);
+      function showMore(n){
+        if(!more.isConnected)return;
+        const batch=list.slice(pos,pos+n);
+        pos+=batch.length;
+        more.insertAdjacentHTML('beforebegin',batch.map(e=>e.html).join(''));
+        if(pos>=list.length){more.remove();if(observer)observer.disconnect()}
+        else more.textContent='再看一批 · 还有 '+(list.length-pos)+' 对'
+      }
+      more.onclick=()=>showMore(16);
+      showMore(restore?Math.max(12,Math.ceil(previous/100)+14):12);
+      if(more.isConnected && 'IntersectionObserver' in window){
+        observer=new IntersectionObserver(events=>{
+          if(events.some(e=>e.isIntersecting))showMore(16)
+        },{root:main,rootMargin:'480px 0px'});
+        observer.observe(more);
+        main.packObserver=observer;
+      }
+      if(restore)main.scrollTop=previous;
+    }
+    search.value=pairQuery;
+    search.oninput=()=>{pairQuery=search.value;displayPairs(false)};
+    displayPairs(true);
 
-    main.querySelectorAll('[data-open]').forEach(function (b) {
-      b.addEventListener('click', function (e) {
-        e.stopPropagation();
-        if (b.disabled) return;
-        openFlow(b.dataset.open);
-      });
-    });
-    main.querySelectorAll('[data-pk]').forEach(function (el) {
-      el.addEventListener('click', function () { peekPair(el.dataset.pk); });
-    });
+    main.querySelector('.packRail').onclick=function(e){const b=e.target.closest('[data-open]');if(b){if(!b.disabled)openFlow(b.dataset.open);return}const el=e.target.closest('[data-pk]');if(el)peekPair(el.dataset.pk)};
     var lgb = $('#legendBar');
     if (lgb) lgb.addEventListener('click', function () { showCard(LEGEND_ID); });
     var gt = $('#guideTip');
@@ -1062,7 +1094,7 @@
     if (pairState(cid) === 'half') { toast('你已经有一边，另一边只能找人换'); return; }
     if (S.cu < PACK_COST) { toast('念杵啦，去「更多」看看任务和成就'); return; }
 
-    var mask = $('#openMask');
+    guideDrop();var mask = $('#openMask');
     mask.innerHTML = stageHtml(c);
     mask.classList.add('on');
     opening = true;
@@ -1071,13 +1103,13 @@
     setPackSkin(pk, toneOf(cid));
 
     if (tearCtl && tearCtl.close) tearCtl.close();
-    tearCtl = makeTear(pk, function (how) {
+    let revealTimer;tearCtl = makeTear(pk, function (how) {
       if (how === 'tap') {
         pk.style.animation = 'packout .5s cubic-bezier(.5,0,.9,.4) both';
-        setTimeout(function () { doReveal(cid, mask); }, 460);
+        revealTimer=setTimeout(function () { if(pk.isConnected)doReveal(cid, mask); }, 460);
       } else {
         pk.style.animation = 'packout .34s ease-out both';
-        setTimeout(function () { doReveal(cid, mask); }, 300);
+        revealTimer=setTimeout(function () { if(pk.isConnected)doReveal(cid, mask); }, 300);
       }
     });
 
@@ -1085,7 +1117,7 @@
       if (tearCtl) tearCtl.tap();
     });
 
-    $('#opClose').addEventListener('click', function () {
+    $('#opClose').addEventListener('click', function () {clearTimeout(revealTimer);
       tearCtl && tearCtl.close();
       mask.classList.remove('on'); mask.innerHTML = ''; opening = false;
       render();
@@ -2192,7 +2224,7 @@
   /* 有人正开着面板就别把指引压上去——成就 / 图鉴 / 公告弹层的上面再来一层，
      玩家看到的就是「点不动、关不上」 */
   function guideBusy() {
-    return !!($('#mask.on') || $('#ach.on') || $('#codex.on'));
+    return !!($('#openMask.on') || $('#guide.on') || $('#mask.on') || $('#ach.on') || $('#codex.on'));
   }
   function guideDrop() {
     clearTimeout(GUIDE_T);
@@ -2815,7 +2847,7 @@
     $('#codexStat').innerHTML = '已收集 <b>' + totalGot + '</b> / ' + CARDS.length
       + '　搭档整卡 <b>' + pGot + '</b> / ' + PAIRS.length;
 
-    var h = '';
+    var h = '';const pages=[];let count=0;
     if (q) {
       var allHit = 0;
       groups.forEach(function (g) {
@@ -2836,7 +2868,7 @@
       var got = arr.filter(function (c) { return S.fulls[c.i] || halfSideOf(c.i); }).length;
       h += '<div class="grpTitle">' + g[1] + ' · ' + got + '/' + arr.length + '</div><div class="grid">';
       arr.forEach(function (c) {
-        var st = pairState(c.i);
+        if(count && !(count%48)){pages.push(h+'</div>');h='<div class="grid">'}count++;var st = pairState(c.i);
         var hs = (st === 'half') ? halfSideOf(c.i) : null;
         /* 半卡在图鉴里也该露「那一半」的脸：右半就取捧哏的照片 */
         var who = (hs === 'b' && c.b) ? c.b : c.a;
@@ -2845,8 +2877,7 @@
         var owned = (c.g === 'pair') ? (st === 'full') : hasFull(c.i);
         var cls = owned ? 'cell got set-' + c.t
           : (st === 'half' ? 'cell half half-' + hs + ' set-' + c.t : 'cell locked');
-        var thumb = PHOTOS[key]
-          ? '<img src="' + PHOTOS[key] + '" alt="">'
+        var thumb = PHOTOS[key] ? '<img loading="lazy" decoding="async" src="' + PHOTOS[key] + '" alt="">'
           : (owned || st === 'half') ? '<div class="tplate"><span class="seal">' + esc(who.n.slice(0, 1)) + '</span></div>' : '';
         h += '<div class="' + cls + '" data-cid="' + c.i + '">'
           + '<div class="thumb">' + thumb + '</div>'
@@ -2858,10 +2889,33 @@
       });
       h += '</div>';
     });
-    body.innerHTML = h || '<div class="empty">没找到</div>';
-    body.querySelectorAll('[data-cid]').forEach(function (el) {
-      el.addEventListener('click', function () { cardDetail(el.dataset.cid, null); });
-    });
+    if(body.pagesObserver)body.pagesObserver.disconnect();
+    body.replaceChildren();
+    body.scrollTop=0;
+    pages.push(h || '<div class="empty">没找到</div>');
+    const more=document.createElement('button');
+    more.className='nextCards';
+    more.textContent='查看更多';
+    body.appendChild(more);
+    function next(){
+      if(!pages.length||!more.isConnected)return;
+      more.insertAdjacentHTML('beforebegin',pages.shift());
+      if(!pages.length){
+        more.remove();
+        if(body.pagesObserver)body.pagesObserver.disconnect()
+      }
+    }
+    more.onclick=next;
+    next();
+    if(pages.length && 'IntersectionObserver' in window){
+      const watcher=new IntersectionObserver(entries=>{
+        if(entries.some(e=>e.isIntersecting))next()
+      },{root:body,rootMargin:'250px 0px'});
+      watcher.observe(more);
+      body.pagesObserver=watcher;
+    }
+
+    body.onclick=function(e){const el=e.target.closest('[data-cid]');if(el)cardDetail(el.dataset.cid,null)};
   }
 
   var TIER_NOTE = {
@@ -3397,7 +3451,7 @@
   /* 点成就面板的空白处也能关，省得只认那一个小按钮 */
   bind('#ach', 'click', function (e) { if (e.target && e.target.id === 'ach') closeAch(); });
   bind('#codexClose', 'click', closeCodex);
-  bind('#codexSearch', 'input', function (e) { view.q = e.target.value; renderCodex(); });
+  let searchWait;bind('#codexSearch','input',function(e){view.q=e.target.value;clearTimeout(searchWait);searchWait=setTimeout(renderCodex,120)});
 
   /* 启动每一步都单独兜住：任何一处 DOM/接口对不上，也不能把后面全带停 */
   function safe(fn) { try { fn(); } catch (e) { if (window.console) console.warn('[boot]', e && e.message); } }
