@@ -449,8 +449,12 @@ body.sideHidden .sideToggle .tgIco{transform:rotate(180deg)}
 .dcard3d{transform:perspective(1100px) rotateY(var(--ry,0deg)) rotateX(var(--rx,0deg))!important;transform-origin:50% 50%}
 .card3d{transform:perspective(1100px) rotateY(var(--ry,180deg)) rotateX(var(--rx,0deg))!important;transform-origin:50% 50%}
 </style>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="lineage.css">
+<script defer src="icons.js"></script>
+<script defer src="lineage.js"></script>
 </head>
-<body>
+<body class="atlasMode" data-act="xs">
 
 <div id="viewport">
   <div id="world">
@@ -700,15 +704,14 @@ function albumImgs(c){
 function cardImg(c){
   if(!c)return null;
   /* v9.32 无照片模式：与主游戏共用开关（xs_cards_v4.noPhoto），只留老先生黑白影像 */
-  let noPhoto=false;
-  try{noPhoto=!!(JSON.parse(localStorage.getItem('xs_cards_v4')||'{}').noPhoto)}catch(e){}
-  if(noPhoto&&!/清|民国/.test(String((c.data&&c.data[1])||'')))return null;
+  if(window._linNoPhoto===undefined)try{window._linNoPhoto=!!(JSON.parse(localStorage.getItem('xs_cards_v4')||'{}').noPhoto)}catch(e){}
+  if(window._linNoPhoto&&!/清|民国/.test(String((c.data&&c.data[1])||'')))return null;
   const all=albumImgs(c);
   if(!all.length)return null;
   const ci=OVR_COVER[c.key]||0;
   return all[Math.min(ci,all.length-1)];
 }
-async function loadOvr(){
+async function loadOvr(){if(location.protocol==='file:')return;
   if(!cloud)return;
   try{
     /* v12.16 瘦身：core(结构~300KB) 替代全量 pub(~19MB)，弱设备不再超时。
@@ -1124,12 +1127,10 @@ function traceUp(k){
 
 /* ---------- 视口变换 ---------- */
 let scale=1,tx=0,ty=0;
-function applyTransform(){
+let linFrame=0;function applyTransform(){if(!linFrame)linFrame=requestAnimationFrame(paintTransform)}function paintTransform(){linFrame=0;
   // 节点与连线同在 #world 内，单一变换源，缩放/平移永远同步
   $('world').style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;
   const vp=$('viewport');
-  vp.style.backgroundSize=`${26*scale}px ${26*scale}px,100% 100%,100% 100%`;
-  vp.style.backgroundPosition=`${tx}px ${ty}px,0 0,0 0`;
   $('scaleTag').textContent=Math.round(scale*100)+'%';
 }
 function s2w(cx,cy){return {x:(cx-tx)/scale,y:(cy-ty)/scale}}
@@ -1137,12 +1138,12 @@ function zoomAt(f,cx,cy){
   const old=scale;scale=Math.max(.08,Math.min(2.8,scale*f));
   tx=cx-(cx-tx)*(scale/old);ty=cy-(cy-ty)*(scale/old);applyTransform();
 }
-function fit(){
+function fit(){if(document.body.classList.contains("atlasMode"))return;
   const keys=visibleKeys();if(!keys.length){scale=1;tx=60;ty=90;applyTransform();return}
   let minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9;
   keys.forEach(k=>{const p=posOf(k);minX=Math.min(minX,p.x);minY=Math.min(minY,p.y);maxX=Math.max(maxX,p.x+NW);maxY=Math.max(maxY,p.y+NH)});
   const mob=innerWidth<=600;
-  const padL=mob?14:228,padR=mob?14:24,padT=mob?70:76,padB=mob?64:70;
+  const padL=mob?14:228,padR=mob?14:24,padT=mob?133:99,padB=mob?64:70;
   const vw=innerWidth-padL-padR,vh=innerHeight-padT-padB,bw=maxX-minX,bh=maxY-minY;
   scale=Math.min(vw/bw,vh/bh,1.25);
   scale=Math.max((typeof VIEW_MODE!=='undefined'&&VIEW_MODE==='tree')?.08:.12,scale);
@@ -1233,7 +1234,7 @@ function visibleEdges(){
     return e.status!=='rejected'&&(SHOW_PENDING||e.status==='confirmed')&&!HIDDEN.has(e.id);
   });
 }
-function render(){
+function render(){if(document.body.classList.contains("atlasMode")){window.opAtlasRefresh?.();return}
   if(VIEW_MODE==='text'){renderText();return}
   if(VIEW_MODE==='hq'){renderHQ();return}
   const keys=visibleKeys();
@@ -1320,7 +1321,7 @@ function redrawPaths(){
     x.hit.dataset.child=k;
   });
 }
-function renderNodes(keys){
+function renderNodes(keys){const dl=new Map();for(const e of EDGES){if(e.rel==='daila'&&!HIDDEN.has(e.id)){const k=e.child_key;if(!dl.has(k))dl.set(k,[]);dl.get(k).push(e)}}
   const box=$('nodes');box.innerHTML='';
   const apexSet={};APEX_KEY.forEach(k=>apexSet[k]=1);
   keys.forEach(key=>{
@@ -1328,7 +1329,7 @@ function renderNodes(keys){
     const isApex=!!apexSet[key];
     const gen=TREE.gen[key]||1;
     const men=isApex?(APEX_OF[key]||{}).men:(menOf(key)||'');
-    const daila=EDGES.filter(e=>e.child_key===key&&e.rel==='daila'&&!HIDDEN.has(e.id));
+    const daila=dl.get(key)||[];
     const hasPend=TREE.pend.has(key);
     const el=document.createElement('div');
     el.className='node'+(isApex?' root':'')+(hasPend?' pendnode':'');
@@ -1337,7 +1338,7 @@ function renderNodes(keys){
     else{el.style.setProperty('--ec',rcColor(rare))}
     el.dataset.key=key;el.dataset.gen=gen;
     el.innerHTML=`<div class="genTag">第${gen}代${men?' · '+men:''}${DEMOTE_INFO[key]?' · <span class="djTag">⤵自降一辈</span>':''}</div>
-      <div class="card">${img?`<img src="${img}" alt="" draggable="false">`:`<div class="ph">${name[0]||'？'}</div>`}
+      <div class="card">${img?`<img decoding="async" loading="lazy" src="${img}" alt="" draggable="false">`:`<div class="ph">${name[0]||'？'}</div>`}
       <div class="shade"></div><span class="badge" style="background:${rcColor(rare)}">${rcLabel(rare)}</span>
       ${kidsOf(key).length?`<span class="expTag${EXPAND.has(key)?' open':''}">${EXPAND.has(key)?'−':'＋'+descCount(key)}</span>`:''}
       ${(()=>{const pe=TREE.par[key];if(!pe||pe.parent_key!==GD_KEY)return '';const z=zikeOf(key);return z==='其他'?'':`<span class="zikeTag">${z}</span>`})()}
@@ -1390,7 +1391,7 @@ function applyViewChrome(m){
     if($('svg'))$('svg').classList.toggle('simple',m==='simple');
   }
 }
-function setViewMode(m){
+function setViewMode(m){document.body.classList.remove('atlasMode');window.opNative?.(m);
   VIEW_MODE=m;try{localStorage.setItem('lin_view_v3',m)}catch(e){}
   applyViewChrome(m);
   /* v11.6：切到画布类视图必须先按新模式重排 POS——canvas 与 tree 布局完全不同，
@@ -1442,7 +1443,29 @@ function tvRowHtml(k){
   return `<div class="tvRow" data-key="${esc(k)}"><span class="tvGnum">${gen}</span><span class="tvNm">${esc(nmOf(k))}${DEMOTE_INFO[k]?' <span class="trDj">⤵</span>':''}</span><span class="tvBadge" style="background:${rcColor(rare)}">${rcLabel(rare)}</span><span class="tvRel">${relTextOf(k)}</span></div>`;
 }
 /* 文字模式：竖排家谱 —— 按支系缩进、世代引导线，一条一人，手机上最好读 */
-function renderText(){
+
+const linesPending=new Map()
+let groupId=0
+function firstLines(list,format){
+ const id=++groupId,part=36
+ function batch(i){
+  const html=list.slice(i,i+part).map(format).join('')
+  if(i+part>=list.length){linesPending.delete(id);return html}
+  linesPending.set(id,()=>batch(i+part))
+  return html+'<button class="linNext" data-next="'+id+'">再看 '+Math.min(part,list.length-i-part)+' 位 · 余 '+(list.length-i-part)+' 位</button>'
+ }
+ return batch(0)
+}
+$('textView').addEventListener('click',ev=>{
+ const a=ev.target.closest('[data-next],.treeRow,.hqMain,.hqBtn,[data-tv]')
+ if(!a)return
+ const d=a.dataset
+ if(d.next){const more=linesPending.get(+d.next);if(more)a.outerHTML=more()}
+ else if(d.tv)vote(+d.tv,d.ag==='1')
+ else if(d.add)openAddFor(d.add)
+ else if(d.key)openDetail(d.key)
+})
+function renderText(){linesPending.clear();
   const tv=$('textView');
   const q=(window._tvQ||'').trim();
   let html=`<input class="tvSearch" id="tvSearch" placeholder="搜人名 / 师承…（例：马三立、德云社）" value="${esc(window._tvQ||'')}">`;
@@ -1471,13 +1494,13 @@ function renderText(){
     shown+=rows.length;
     html+=`<div class="tvMen" id="men-${a.men}"><span class="sw" style="background:${a.color}"></span>
       <b>${a.men}</b><small>塔尖 ${esc(nmOf(a.key))} · ${a.sub} · 入谱 ${keys.length} 人</small></div>
-      <div class="treeBox">${rows.join('')}</div>`;
+      <div class="treeBox">${firstLines(rows,r=>r)}</div>`;
   });
   if(!shown)html+=`<div class="tvEmpty">没有匹配的人</div>`;
   html+=`<div class="tvFoot">总谱已收 ${Object.keys(TREE.gen).filter(k=>TREE.reach[k]).length} 人${TREE.hq.length?` · 另有 <b>${TREE.hq.length}</b> 位师承未接通`:''}</div>`;
   tv.innerHTML=html;
-  tv.querySelectorAll('.treeRow').forEach(r=>r.onclick=()=>openDetail(r.dataset.key));
-  tv.querySelectorAll('[data-tv]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();vote(+b.dataset.tv,b.dataset.ag==='1')});
+
+
   tv.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{
     const v=b.dataset.jump;
     if(v==='hq'){setViewMode('hq');return}
@@ -1486,7 +1509,7 @@ function renderText(){
   bindTvSearch();
 }
 /* 海青 · 待考：单独一页，永不混进金字塔 */
-function renderHQ(){
+function renderHQ(){linesPending.clear();
   const tv=$('textView');
   const q=(window._tvQ||'').trim();
   const hq=TREE.hq.slice().sort((a,b)=>String(nmOf(a)).localeCompare(String(nmOf(b)),'zh'));
@@ -1517,15 +1540,15 @@ function renderHQ(){
   const bM=rootless.filter(k=>missingTag(k)&&(!q||nmOf(k).includes(q)));
   const b1=rootless.filter(k=>!bkTag(k)&&!missingTag(k)&&(!q||nmOf(k).includes(q)));
   const b2=broken.filter(k=>!q||nmOf(k).includes(q));
-  if(b0.length)html+=`<div class="tvGen"><div class="tvGenT">师承不可考<small>${b0.length} 人 · 史料无载，如实存疑</small></div>${b0.map(row).join('')}</div>`;
-  if(bM.length)html+=`<div class="tvGen"><div class="tvGenT">卡池已收录 · 总谱未录<small>${bM.length} 人 · 人已在卡池，只差一条师承</small></div>${bM.map(row).join('')}</div>`;
-  html+=`<div class="tvGen"><div class="tvGenT">完全没有上代线索<small>${b1.length} 人</small></div>${b1.map(row).join('')||'<div class="tvEmpty">无</div>'}</div>`;
-  html+=`<div class="tvGen"><div class="tvGenT">有上代但上溯未接通<small>${b2.length} 人</small></div>${b2.map(row).join('')||'<div class="tvEmpty">无</div>'}</div>`;
+  if(b0.length)html+=`<div class="tvGen"><div class="tvGenT">师承不可考<small>${b0.length} 人 · 史料无载，如实存疑</small></div>${firstLines(b0,row)}</div>`;
+  if(bM.length)html+=`<div class="tvGen"><div class="tvGenT">卡池已收录 · 总谱未录<small>${bM.length} 人 · 人已在卡池，只差一条师承</small></div>${firstLines(bM,row)}</div>`;
+  html+=`<div class="tvGen"><div class="tvGenT">完全没有上代线索<small>${b1.length} 人</small></div>${firstLines(b1,row)||'<div class="tvEmpty">无</div>'}</div>`;
+  html+=`<div class="tvGen"><div class="tvGenT">有上代但上溯未接通<small>${b2.length} 人</small></div>${firstLines(b2,row)||'<div class="tvEmpty">无</div>'}</div>`;
   html+=`<div class="tvFoot">总谱已收 ${Object.keys(TREE.gen).filter(k=>TREE.reach[k]).length} 人 · 卡池另有 ${bM.length} 人未录 · <button class="tvJump" id="tvToTotal">← 回三门总谱</button></div>`;
   tv.innerHTML=html;
-  tv.querySelectorAll('.hqMain').forEach(r=>r.onclick=()=>openDetail(r.dataset.key));
-  tv.querySelectorAll('.hqBtn').forEach(b=>b.onclick=ev=>{ev.stopPropagation();openAddFor(b.dataset.add)});
-  tv.querySelectorAll('[data-tv]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();vote(+b.dataset.tv,b.dataset.ag==='1')});
+
+
+
   const jb=$('tvToTotal');if(jb)jb.onclick=()=>setViewMode('canvas');
   bindTvSearch();
 }
@@ -1703,7 +1726,7 @@ function showTrace(k){
     const rel=isTop?('塔尖 · '+(MEN_OF[x]||'')):((TREE.par[x]&&TREE.par[x].rel==='fuzi')?'父子':'师承');
     return `${i?'<div class="tarrow">↓</div>':''}<div class="traceRow${isTop?' top':''}">
       <span class="tg">第${gen}代</span>
-      ${img?`<img src="${img}" alt="">`:`<span class="tph">${esc(nmOf(x))[0]||'？'}</span>`}
+      ${img?`<img decoding="async" loading="lazy" src="${img}" alt="">`:`<span class="tph">${esc(nmOf(x))[0]||'？'}</span>`}
       <span class="tn">${esc(nmOf(x))}</span><span class="tr">${rel}</span></div>`;
   }).join('');
   $('traceBody').innerHTML=`<h2>⛓ 师承溯源</h2>
@@ -1727,10 +1750,10 @@ function openDetail(key){
   /* v12.11 自降一辈说明条 */
   if(DEMOTE_INFO[key])html+=`<div class="djNote">⤵ <b>自降一辈</b> · ${esc(DEMOTE_INFO[key])}</div>`;
   if(c)html+=`<div class="flipWrap"><div class="flipCard" id="linFlip"><div class="flipInner">
-      <div class="face front" style="--fc:${rcColor(c.rare)}">${img?`<img src="${img}" alt="" draggable="false">`:`<div style="width:100%;height:100%;display:grid;place-items:center;font:700 64px var(--kai);color:${rcColor(c.rare)}">${name[0]||'？'}</div>`}
+      <div class="face front" style="--fc:${rcColor(c.rare)}">${img?`<img decoding="async" loading="lazy" src="${img}" alt="" draggable="false">`:`<div style="width:100%;height:100%;display:grid;place-items:center;font:700 64px var(--kai);color:${rcColor(c.rare)}">${name[0]||'？'}</div>`}
         <div class="sheen"></div><div class="fshade"></div>
         <span class="fbadge" style="background:${rcColor(c.rare)}">${rcLabel(c.rare)}</span><div class="fnm">${esc(name)}</div></div>
-      <div class="face back"><img src="${CBACK}" alt="卡背"><div class="bsheen"></div><div class="btag">相声江湖 · 点卡翻转</div></div>
+      <div class="face back"><img decoding="async" loading="lazy" src="${CBACK}" alt="卡背"><div class="bsheen"></div><div class="btag">相声江湖 · 点卡翻转</div></div>
     </div></div><div class="flipHint">点卡片翻转看卡背 · 再点翻回</div></div>`;
   else html+=`<div class="cardMini"><div style="width:76px;height:100px;border-radius:8px;background:#e7dbc0;display:grid;place-items:center;font:700 34px var(--kai);color:#b98e4c">${name[0]||'？'}</div><div class="info"><b>${name}</b><br>该人物暂未在卡池，等大家抽到后接入</div></div>`;
   html+=`<div style="font:600 13px var(--kai);color:#7a2b20;margin-top:10px">谱系关系</div>`;
@@ -1953,7 +1976,7 @@ function renderPick(q){
   list.slice(0,300).forEach(o=>{
     const key=o.key||o.c.key,c=o.c,img=cardImg(c),nm=c?c.name:(key.split(':')[1]||key);
     const d=document.createElement('div');d.className='pick';
-    d.innerHTML=`${img?`<img src="${img}">`:`<div style="width:100%;height:100%;display:grid;place-items:center;font:700 30px var(--kai);color:#b98e4c">${nm[0]}</div>`}<div class="nm">${nm}</div>`;
+    d.innerHTML=`${img?`<img decoding="async" loading="lazy" src="${img}">`:`<div style="width:100%;height:100%;display:grid;place-items:center;font:700 30px var(--kai);color:#b98e4c">${nm[0]}</div>`}<div class="nm">${nm}</div>`;
     d.onclick=()=>{
       if(pickMode==='parent')$('addParent').value=nm;else $('addChild').value=nm;
       $('pickMask').classList.remove('on');
@@ -2106,7 +2129,7 @@ function syncSideToggle(){
 }
 $('sideToggle').onclick=()=>{$('side').classList.toggle('collapsed');syncSideToggle()};
 if(innerWidth<=600){$('side').classList.add('collapsed');syncSideToggle()}
-async function loadEdges(){
+async function loadEdges(){if(location.protocol==='file:')return SEED_EDGES.slice();
   if(!cloud)return [];
   /* v12.35 根治新师承不进总谱：xs_lineage 已 1100+ 条，PostgREST 直接 select 会被截断到 1000 行，
      最新关系（如 连笑昆→马三立 id1857）因此永远读不到。改走 JSONB 全量 RPC；失败再按页兜底。 */
@@ -2156,8 +2179,7 @@ if(!_AUTH_SITE&&!_author){try{sessionStorage.removeItem(AUTH_KEY)}catch(e){}
   const ab0=document.getElementById('authBtn');if(ab0)ab0.style.display='none'}
 function bootLin(){
   (async function init(){
-    await loadOvr();
-    if(!EDGES.length)EDGES=normEdges(SEED_EDGES.slice());
+    if(!EDGES.length){EDGES=normEdges(SEED_EDGES.slice());buildTree();render()}await loadOvr();
     await refresh(true);
   })();
 }

@@ -1,0 +1,94 @@
+body[data-act]{--cap:calc(83px + var(--safe));--rim:#bd9351;--gold2:#ffdc98;--panel:#101f2d;--kai:var(--serif);--song:var(--read);background:#081626!important}
+body[data-act] .topbar{background:linear-gradient(#102437,#091726);height:var(--cap);border-bottom:1px solid var(--line);padding:var(--safe) max(16px,calc(50vw - 670px)) 0;gap:10px;backdrop-filter:none;overflow:visible}
+body[data-act] .topbar .brand{display:flex;gap:12px}
+body[data-act] .topbar .tt{display:block!important;font:26px/1.3 var(--script);color:var(--light)}
+body[data-act] #addBtn{font-size:14px!important;width:auto!important}
+.linNext{display:block;margin:10px auto 15px;background:#132939;border:1px solid var(--line);border-radius:5px;color:#ffe6ac;font:14px var(--read);min-height:44px;padding:0 20px}
+#textView .tvMen{scroll-margin-top:calc(10px + var(--cap))}
+.linSeal{padding:3px 5px;background:#a3392e;border:1px solid #e9a76c;color:#ffe0ac;font:15px var(--serif);border-radius:3px}
+body[data-act] .topbar .tb,#viewSeg button,#atlas button,#linFinder button{border:0;margin:0;color:#e9d5b0;background:none;box-shadow:none;min-height:44px;font:600 14px var(--read);letter-spacing:.04em;cursor:pointer;padding:0 12px;white-space:nowrap}
+body[data-act] #backBtn,body[data-act] #openTools{width:42px;padding:0}
+body[data-act] .topbar .tb:after{display:none}
+body[data-act] #addBtn{color:#442306;background:var(--brass);border-radius:5px}
+#addBtn .opIcon,#findActor .opIcon{margin-right:4px}
+body[data-act] .topbar .linTools{position:absolute;right:14px;top:calc(100% + 4px);background:#102337;padding:8px 16px;border:1px solid var(--line);border-radius:9px;box-shadow:0 12px 50px #0007}
+.linTools button{display:block;width:100%}
+#viewSeg{border-radius:6px;border-color:var(--line);background:#091623}
+#viewSeg button.on{background:#efd29a;color:#48220b;box-shadow:inset 0 0 0 2px #59431a44}
+body.atlasMode :is(#side,#sideToggle,#viewport,#textView,.zoom,.dock,#tipbar),body:not(.atlasMode) #atlas,body.linText :is(.dock,.zoom,#side,#sideToggle){display:none!important}
+#atlas,#viewport,#textView{background-color:#0a1a2b!important;background-image:radial-gradient(#f2d49816 1px,transparent 1px),radial-gradient(ellipse at 50% 34%,#204751,#10283a 41%,#071524 86%)!important;background-size:22px 22px,100% 100%!important}
+#atlas{position:fixed;inset:var(--cap) 0 0;overflow:auto;overscroll-behavior:contain;text-align:center;padding:16px max(14px,calc(50% - 496px)) calc(36px + var(--inset));color:var(--light);scrollbar-width:thin}
+.paths{display:flex;overflow:auto;position:relative;width:100%;justify-content:safe center;gap:9px;scrollbar-width:none;flex:none}
+#atlas .house{flex:none;padding:0 21px;border-bottom:2px solid transparent;color:#b7cccb;font:18px var(--script);border-radius:3px}
+#atlas .house.on{color:#ffdd94;border-color:#edb156;background:linear-gradient(transparent,#ffd0841a)}
+.kin{position:relative;text-align:center;isolation:isolate;padding:20px 0 0}
+.upKin{display:flex;position:relative;height:46px;justify-content:center;align-items:center;margin-bottom:25px}
+.upKin:after,.kin:after{content:'';position:absolute;left:50%;top:100%;width:1px;height:34px;background:#debf7c;z-index:-1}
+#atlas .previous{display:flex;align-items:center;gap:2px;position:absolute;left:0;font:13px var(--read);color:#b3cacd;padding:0}
+#atlas .elder,.headKin{color:#fae2b5;background:#102333;border:1px solid #ad915d;padding:10px 19px;min-height:38px;border-radius:4px;font:17px var(--serif)}
+.headKin{background:transparent;border:none;letter-spacing:.2em;color:#dcc28d}
+#atlas .kinFace{display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative;margin:0 auto;gap:8px;isolation:isolate;border-radius:50%;width:clamp(150px,23dvh,221px);height:auto;aspect-ratio:1;color:var(--light);border:2px solid #dfbf83;outline:1px solid #83572e;outline-offset:-8px;background:radial-gradient(circle at 48% 35%,#973c2a,#661e1a 60%,#401825);box-shadow:inset 0 0 0 4px #551d19,inset 0 0 0 5px #f5c481,0 14px 40px #0109129c}
+body[data-act=gq] #atlas .kinFace{background:radial-gradient(circle at 48% 35%,#297370,#0d4345 60%,#0a2030)}
+.kinFace:before,.kinFace:after{content:'';position:absolute;border-radius:50%;pointer-events:none;z-index:-1}
+.kinFace:before{inset:-19%;background:repeating-conic-gradient(#e6c388ae 0 .46deg,transparent .54deg 4deg);mask-image:radial-gradient(circle,transparent 53%,black 54%,black 56%,transparent 59%,#0005 67%,transparent 68%)}
+.kinFace:after{inset:-9%;border:1px solid #ffdb9255;box-shadow:0 0 0 4px #15324055,0 0 0 5px #c799533d}
+.kinFace strong{font:clamp(32px,5.1dvh,46px)/1.36 var(--script);text-shadow:0 4px 12px #290718;letter-spacing:.06em}
+.kinFace strong.long{font-size:22px;white-space:normal}
+.kinHint,.kinGen{color:#ffdc99;font:14px var(--read);letter-spacing:.19em}
+.kinLinks{display:flex;justify-content:center;gap:10px;margin-top:28px}
+#atlas .kinLinks button,#atlas .suggest,#linFinder .suggest{background:#102234;color:#ffdfaa;border:1px solid #cfa86a9e;border-radius:5px;padding:0 22px}
+#atlas .kinLinks .bio{background:var(--brass);color:#49200e}
+.kinTitle{display:flex;align-items:center;justify-content:center;gap:12px;color:var(--light);margin:34px auto 22px;font:19px/1.55 var(--script);letter-spacing:.14em}
+.kinTitle:before,.kinTitle:after{content:'';height:1px;flex:1;background:linear-gradient(90deg,transparent,#d7ae69)}
+.kinTitle:after{transform:rotate(180deg)}
+.kinRow{display:grid;grid-template-columns:repeat(min(var(--kinCount),6),minmax(0,144px));justify-content:center;gap:15px;margin:auto}
+#atlas .kinChild{cursor:pointer;position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;white-space:normal;padding:16px 4px;color:#ffebc4;background:linear-gradient(165deg,#234251,#102639);box-shadow:inset 0 0 0 3px #0d1f30,inset 0 0 0 4px #d8ae624f,0 7px 22px #020e1b7a;border:1px solid #ccaa6b8f;border-radius:6px;content-visibility:auto;contain-intrinsic-size:auto 138px}
+.kinChild strong{font:21px/1.45 var(--script)}
+.kinChild i{display:grid;place-items:center;color:#ffd68a;background:#112534;border-radius:50%;height:42px;width:42px;border:1px solid #eac07f88;font:24px var(--serif)}
+.kinChild span{font:12px var(--read);color:#a8c8ca}
+#atlas .suggest{margin-top:16px}
+#linFinder{max-width:470px;width:92%;padding:0 16px 16px;background:#122637;border:1px solid #ab915f;border-radius:10px;color:var(--light)}
+#linFinder::backdrop{background:#020c1be6}
+#linFinder header{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+#linQuery{width:100%;min-width:0;border:none;background:none;font:16px var(--read);color:var(--light);outline:none}
+#linQuery::placeholder{color:#abc0c3}
+#matches{overflow:auto;overscroll-behavior:contain;max-height:56dvh}
+#linFinder .person{display:flex;justify-content:space-between;align-items:center;width:100%;padding:0 3px;border-bottom:1px solid #b68f5226;color:#fff1d5;font:18px var(--script)}
+.person small{font:12px var(--read);color:#a1c6ce}
+#side,#sideToggle{top:calc(var(--cap) + 9px)}
+#side{max-height:calc(100dvh - var(--cap) - 32px);overflow-y:auto;background:#0c2132;backdrop-filter:none}
+#textView{padding:calc(var(--cap) + 21px) max(15px,calc(50% - 445px)) 80px}
+#textView .tvRow{background:#0a1f32a6;border-bottom:1px solid #d9b5782e;border-radius:0;min-height:49px}
+#textView .tvNm{font:18px var(--script)}
+#textView .tvRel{color:#c1d3d9;font:13px/1.7 var(--read)}
+#nodes .node .card{border-radius:5px;box-shadow:0 2px 9px #00101a77;animation:none}
+#nodes .node .ph{font:38px var(--script)}
+#nodes .node .nm{font:17px var(--script)}
+body[data-act] .mask{backdrop-filter:none}
+body[data-act] .dock button{height:47px;width:51px;border-radius:6px;background:#112b3e;color:#ffda8c}
+@media(hover:hover){#atlas button:hover,#linFinder .person:hover,body[data-act] .topbar .tb:hover{color:#ffdf91;background:#274653;border-color:#edc893}}
+@media(max-width:953px){
+ body[data-act]{--cap:calc(112px + var(--safe))}
+ body[data-act] .topbar{padding:var(--safe) 8px 50px;gap:5px;flex-wrap:nowrap}
+ body[data-act] #viewSeg{position:absolute;bottom:5px;left:8px;right:8px}
+ #viewSeg button{flex:1;padding:0 1px;min-height:41px;font-size:14px}
+ .kinRow{grid-template-columns:repeat(min(var(--kinCount),4),minmax(0,135px))}
+}
+@media(max-width:580px){
+ body[data-act] .topbar .tt{font-size:21px;letter-spacing:.02em}
+ body[data-act] .topbar .brand{gap:7px}
+ body[data-act] #findActor span{display:none}
+ body[data-act] #findActor .opIcon{margin:0}
+ body[data-act] .topbar .tb{padding:0 8px}
+ .linSeal{font-size:12px}
+ #atlas{padding:8px 13px calc(27px + var(--inset))}
+ #atlas .house{padding:0 14px;font-size:16px}
+ .kin{padding-top:8px}
+ .kinRow{gap:10px;grid-template-columns:repeat(min(var(--kinCount),3),minmax(0,142px))}
+ .kinChild strong{font-size:18px}
+ .kinChild i{height:34px;width:34px;font-size:21px}
+ #atlas .kinChild{padding:12px 3px;gap:4px;contain-intrinsic-size:auto 110px}
+ .kinTitle{margin:24px 0 14px}.kin:after{height:22px}
+}
+@media(max-width:359px){.linSeal{display:none}body[data-act] #backBtn,body[data-act] #openTools{width:34px}}
+@media(prefers-reduced-motion:reduce){body[data-act] *{animation:none!important;transition:none!important}}

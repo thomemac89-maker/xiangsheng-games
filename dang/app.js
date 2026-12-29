@@ -392,7 +392,7 @@
   function closeSheet() {
     var m = $('#mask'); m.classList.remove('on'); m.innerHTML = '';
     /* 公告、弹层关掉之后，还没走过指引的补一次（别让它跟别的面板抢同一时刻） */
-    if (!S.gd && !guideBusy()) {
+    if (!S.gd && !guideBusy() && !document.body.dataset.act) {
       clearTimeout(GUIDE_T);
       GUIDE_T = setTimeout(function () {
         if (!S.gd && !guideBusy()) startGuide();
@@ -765,7 +765,7 @@
   /* ---------- 视图 ---------- */
   var pairQuery='';var view = { tab: 'pack', q: '' };
 
-  function render() {if(main.packObserver)main.packObserver.disconnect();
+  function render() {document.body.dataset.tab=view.tab;if(main.packObserver)main.packObserver.disconnect();
     $('#cuNum').textContent = S.cu;
     var tabs = document.querySelectorAll('#tabs button');
     for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('on', tabs[i].dataset.t === view.tab);
@@ -783,7 +783,7 @@
   }
 
   /* ---------- 卡包页 ---------- */
-  function renderPacks() {
+  function renderPacks() {document.body.dataset.tab='pack';
     var full = 0, held = 0;
     PAIRS.forEach(function (c) {
       if (isSpecial(c)) return;
@@ -872,7 +872,7 @@
       if(observer)observer.disconnect();
       const q=search.value.toLowerCase().trim();
       const list=q?entries.filter(e=>e.label.includes(q)):entries;
-      countEl.textContent=q?list.length+' 对':'';
+      main.dataset.pairTotal=String(list.length);countEl.textContent=q?list.length+' 对':'';
       rail.replaceChildren();
       if(!list.length){
         rail.innerHTML='<div class="noPairs">没有找到搭档，换个名字试试</div>';return
@@ -1105,10 +1105,10 @@
     if (tearCtl && tearCtl.close) tearCtl.close();
     let revealTimer;tearCtl = makeTear(pk, function (how) {
       if (how === 'tap') {
-        pk.style.animation = 'packout .5s cubic-bezier(.5,0,.9,.4) both';
+        pk.style.animation = 'breakSeal .44s ease-in both';
         revealTimer=setTimeout(function () { if(pk.isConnected)doReveal(cid, mask); }, 460);
       } else {
-        pk.style.animation = 'packout .34s ease-out both';
+        pk.style.animation = 'breakSeal .44s ease-in both';
         revealTimer=setTimeout(function () { if(pk.isConnected)doReveal(cid, mask); }, 300);
       }
     });
@@ -3471,10 +3471,10 @@
     DANG_CLOUD.ping().then(function () { safe(paintCloud); })
       .catch(function () { safe(paintCloud); });
   }
-  if (S.ann !== ANN_KEY) setTimeout(function () { safe(function () { showAnn(false); }); }, 400);
+  window.opShowNews=()=>showAnn(false);window.opGuide=()=>startGuide(true);window.opList=k=>k==="mAch"?openAch():openCodex();
   /* 第一次来：公告关掉之后再上指引，别两层压一起；公告一直不关就干脆不弹，
      免得上线当天两头夹击，人只看到一坨东西点不动 */
-  (function guideAuto(n) {
+  (function guideAuto(n) {if(document.body.dataset.act)return;
     if (S.gd) return;
     GUIDE_T = setTimeout(function () {
       if (guideBusy()) {

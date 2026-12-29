@@ -2415,8 +2415,15 @@ body.adminMode #__cloudOff{display:none!important}
 
 </style>
 
-<link rel="stylesheet" href="game.css?v=1"></head>
-<body data-stage="xs">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="game.css">
+<link rel="stylesheet" href="panels.css">
+<link rel="stylesheet" href="reveal.css">
+<script defer src="icons.js"></script>
+<script defer src="scene.js"></script>
+<script defer src="game.js"></script>
+</head>
+<body data-act="xs" data-stage="xs">
 <canvas id="sky"></canvas>
 <div class="bgpaper"></div>
 <div class="flash" id="flash"></div>
@@ -2598,15 +2605,15 @@ body.adminMode #__cloudOff{display:none!important}
     <div class="tgQueueTip" id="tgQueueTip"></div>
   </div></div>
   <div class="sheet" id="codexSheet"><div class="sheetBody">
-    <div class="sheetHead"><h2>人物图鉴 <span class="codexCount" id="codexCount"></span></h2><div class="synthEntry" id="synthEntry">⚒ 重铸</div><div class="closeBtn" data-close>×</div></div>
+    <div class="sheetHead"><h2>人物图鉴 <span class="codexCount" id="codexCount"></span></h2><div class="synthEntry" id="synthEntry">重铸</div><div class="closeBtn" data-close>×</div></div>
     <div class="rareStat" id="rareStat"></div>
     <div class="filterRow" id="filterRow"></div>
     <div class="filterRow" id="rareRow"></div>
-    <div class="codexTools"><input id="codexSearch" placeholder="🔍 搜名字 / 团体"><div class="fchip" id="ownChip">全部</div><div class="fchip" id="sortChip">按稀有度</div><div class="fchip" id="blChip">🚫 0/5</div></div>
+    <div class="codexTools"><input id="codexSearch" placeholder="搜名字或团体"><div class="fchip" id="ownChip">全部</div><div class="fchip" id="sortChip">按稀有度</div><div class="fchip" id="blChip">🚫 0/5</div></div>
     <div class="grid" id="grid"></div>
   </div></div>
   <div class="sheet" id="synthSheet"><div class="sheetBody">
-    <div class="sheetHead"><h2>⚒ 重铸 · 万象合一</h2><div class="closeBtn" data-close>×</div></div>
+    <div class="sheetHead"><h2>重铸 · 万象合一</h2><div class="closeBtn" data-close>×</div></div>
     <div class="synthProg" id="synthProg"></div>
     <div class="synthWarn">融铸配方：11 张隐藏变体各 1 张 ＋ 1 张 UR 宗师（郭德纲 或 朱绍文），融成后这些材料各消耗 1 张。产物为最高稀有度「神」卡，随机得「东方朔」或「穷不怕」，不入常规图鉴。入口藏在 UR 郭德纲 / 朱绍文的卡背，需翻到背面才可见。</div>
     <div id="synthList"></div>
@@ -5355,7 +5362,7 @@ function refundOpen(){
 $('opClose').onclick=$('opClose2').onclick=$('opClose3').onclick=()=>{
   if(stagedMode){finishStaged();return}
   if(!revealing){
-    refundOpen();
+    PackTear.reset();refundOpen();
     $('openMask').classList.remove('on');if(curPack&&curPack.cave){renderCave();$('caveApp').classList.add('on')}
   }
 };
@@ -5442,7 +5449,7 @@ function reveal(instant){
     setTimeout(()=>{pk.classList.remove('quickfx');doReveal(tok)},480);
     return;
   }
-  $('pack3d').style.animation='packout .5s cubic-bezier(.5,0,.9,.4) both';
+  $('pack3d').style.animation='breakSeal .48s ease-in both';
   const tok=OP_TOK;
   setTimeout(()=>doReveal(tok),520);
 }
@@ -8338,7 +8345,7 @@ function dismissDisclaimer(){
       const a=$('annMask');
       if(a&&location.hash!=='#admin'){
         let read=false;try{read=localStorage.getItem(ANN_KEY)==='1'}catch(e){}
-        if(!read)a.style.display='flex';
+        if(!read)document.body.dataset.news="new";
       }
     }catch(e){}
   },650);
@@ -8720,7 +8727,7 @@ ensureShop();renderLevel();renderPacks();renderQuick();renderSynth();renderCloud
 /* 空存档提示找回：换微信/换设备后进度全空时提醒一次 */
 if(location.hash!=='#admin'&&!(Object.keys(save.got||{}).length)&&!save.draws&&!localStorage.getItem('xs_restoreHint')){
   localStorage.setItem('xs_restoreHint','1');
-  setTimeout(()=>toast('丢了存档？点底部 ⋯更多 → 玩法说明 → 云端存档，输原存档码找回'),1800);
+  setTimeout(()=>{if(!document.querySelector('.on:is(.sheet,.openMask),.expanded')&&!save.draws)toast('丢了存档？点底部 ⋯更多 → 玩法说明 → 云端存档，输原存档码找回')},1800);
 }
 /* 抽过卡但没开云备份的玩家：提醒开启，防丢档 */
 if(location.hash!=='#admin'&&save.draws>=10&&!(save.cloud&&save.cloud.on)&&!localStorage.getItem('xs_cloudHint')){
@@ -11200,7 +11207,7 @@ function claimComp(){
 (function initApology(){
   if(location.hash==='#admin'){try{const b=$('apologyBar');if(b)b.style.display='none'}catch(e){}}
   let seen=false;try{seen=localStorage.getItem(ANN_KEY)==='1'}catch(e){}
-  if(location.hash!=='#admin'&&!seen&&save.seen)openApology();
+  if(!seen)document.body.dataset.news='new';
   if($('annOk'))$('annOk').onclick=()=>{closeApology();toast('欢迎回来，慢慢抽')};
   if($('apClaim'))$('apClaim').onclick=claimComp;
   if($('apologyOpen'))$('apologyOpen').onclick=openApology;

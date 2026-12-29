@@ -1,0 +1,89 @@
+/* The two pieces of the seal share the cover plate and the original gesture progress. */
+body[data-act] #openMask{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 42%,#2c536197,#06101df7 74%),linear-gradient(#081725dc,#081725bb);overflow:hidden;animation:none}
+#openMask>.orbit,#openMask>.halo,#openMask>.packShadow,#pack3d>:not(.facePlate,.sealFlap,.tearLight),#pack3d:before,#pack3d:after,#openMask .rays{display:none!important}
+#openMask .p-wrap{position:relative;perspective:1000px;animation:none;z-index:3}
+#openMask .p-wrap:before,#openMask .card-stage:before{content:'';position:absolute;pointer-events:none;inset:-17% auto auto -44%;width:188%;aspect-ratio:1;border-radius:50%;border:1px solid #d6b56d9c;box-shadow:0 0 0 8px #e6b86819,0 0 0 9px #ffdc8366,0 0 0 22px #ddbc5b08;opacity:.8;background:repeating-conic-gradient(#f5dd9c 0deg .18deg,transparent .25deg 3.75deg);mask-image:radial-gradient(circle,transparent 49%,#0004 54%,transparent 64%,#000 68%);animation:ringIn .72s ease-out both}
+#openMask .p-wrap:after{content:'开 封';position:absolute;bottom:115%;left:0;width:100%;font:26px var(--script);color:var(--light);letter-spacing:.3em;text-align:center;text-shadow:0 3px 9px #00162f}
+#openMask #pack3d{--tear:0;position:relative;display:block;touch-action:none;width:min(62vw,35dvh,284px)!important;height:auto!important;aspect-ratio:360/506;background:none!important;box-shadow:none!important;border:0;overflow:visible;transform:perspective(1200px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg));cursor:grab}
+#pack3d .facePlate{clip-path:inset(15% -14% -14%);transform:translateY(calc(4% * var(--tear)))}
+#pack3d .sealFlap{position:absolute;inset:0;pointer-events:none;background:var(--pack) center/100% 100%;clip-path:inset(-5% -5% 85%);border-radius:8px;box-shadow:0 0 0 2px #ffd28d;transform-origin:94% 15%;transform:translateY(calc(-18% * var(--tear))) rotate(calc(12deg * var(--tear)))}
+#pack3d .tearLight{position:absolute;top:15%;left:-1%;width:102%;height:2px;pointer-events:none;background:linear-gradient(90deg,#d8a345,#fff7bc 47%,#fff,#dfac42);box-shadow:0 0 7px #ffce70,0 0 14px #ffbb53;transform:translateY(calc(7px * var(--tear))) scaleX(calc(1 + var(--tear) * .34))}
+#pack3d .tearLight:before{content:'';position:absolute;left:var(--mx,50%);top:-15px;width:33px;height:33px;background:#fffdde;clip-path:polygon(50% 0,56% 42%,100% 50%,56% 57%,50% 100%,44% 57%,0 50%,44% 43%);transform:translateX(-50%) scale(calc(1 + 2 * var(--tear)))}
+#pack3d:is(.quickfx,[style*="breakSeal"]) .sealFlap{animation:sealFly .4s ease-in both}
+#pack3d:is(.quickfx,[style*="breakSeal"]) .tearLight{animation:sealRay .39s ease-out both}
+#openMask #pack3d.quickfx{animation:breakSeal .45s ease-in both}
+@keyframes ringIn{from{opacity:0;transform:rotate(-22deg) scale(.74)}}
+@keyframes sealFly{to{transform:translate(12%,-55%) rotate(39deg);opacity:0}}
+@keyframes sealRay{75%,100%{transform:scale(3,7);opacity:0}}
+@keyframes breakSeal{0%{opacity:1}44%{transform:scale(1.06) rotate(-2deg);opacity:1}100%{transform:translateY(28%) scale(.77) rotate(9deg);opacity:0}}
+#openMask #opHint{padding:13px 24px;color:#ffdf9b;font:600 16px var(--read);letter-spacing:2px;border:1px solid #f4d69978;background:#071727cc;border-radius:5px;animation:none;margin-top:clamp(40px,8dvh,85px)}
+#openMask .opClose{position:absolute;right:max(14px,env(safe-area-inset-right));top:calc(14px + var(--safe));width:44px;height:44px;line-height:1;display:grid;place-items:center;padding:0;background:#102232;border:1px solid var(--line);color:var(--light);border-radius:50%;font-size:27px}
+#openMask .opResult{padding:calc(63px + var(--safe)) 16px calc(22px + var(--inset));justify-content:safe center;background:radial-gradient(ellipse at 50% 40%,#254957,#0c2130 50%,#06101e);overscroll-behavior:contain;isolation:isolate}
+#openMask .opResultTitle,#openMask .opHead{position:relative;color:var(--light);font:22px/1.55 var(--script);letter-spacing:1px;margin:0 auto 24px;max-width:min(84vw,600px);flex:none}
+#openMask .opHead .opResultTitle,#openMask .opHead{margin-bottom:7px}
+#openMask .opResultTitle:after{content:'';display:block;width:150px;height:1px;margin:10px auto 0;background:linear-gradient(90deg,transparent,#ffd283,transparent)}
+#openMask .card-stage{position:relative;flex:none;margin:0;overflow:visible}
+#openMask .card-stage:has(#bigCardWrap[style*="none"]){display:none}
+#openMask .card-stage .bigCardWrap{width:min(67vw,37dvh,310px);height:auto;aspect-ratio:236/336;contain:none;animation:takeStage .55s cubic-bezier(.13,.71,.2,1.05)}
+#openMask .card-stage:before{background:repeating-conic-gradient(#ffd984 0 .68deg,transparent .7deg 5deg);mask-image:radial-gradient(circle,#0004 10%,transparent 66%,#0006 68%)}
+#openMask .card-stage .card3d:not([style*="--ry"]){transition:transform .62s cubic-bezier(.15,.65,.19,1)}
+#openMask .card-stage{isolation:isolate}
+#openMask .card-stage:before{inset:-10% auto auto -32%;width:164%;opacity:.58}
+#openMask .card-stage .card-face .card-art{height:55%}
+#openMask .card-stage .card-face .card-info{height:45%;background:linear-gradient(140deg,#fff7df,#ead7b3);padding:12px 16px;color:#361f15}
+#openMask .card-stage .card-face .cname{font:21px/1.2 var(--script);color:#442117;text-shadow:none}
+#openMask .card-stage .card-face .cdesc{font:12px/1.5 var(--read);color:#4c382b;margin-top:6px}
+#openMask .card-stage .card-face .chip{font:11px/1.35 var(--read);color:#60341d;background:#b98c4740;padding:2px 6px;border-radius:3px}
+#openMask .card-stage .card-face .watermark{font:9px/1.22 var(--read);opacity:.7;color:#715333;letter-spacing:.01em}
+#openMask .card-stage .card-face .art-none.tWrap,#openMask .tenCell .art-none.tWrap{background:radial-gradient(ellipse at 50% 31%,#851b0d24,#0d122398 78%),var(--pack) center 26%/cover}
+#openMask .card-stage .art-none.tWrap .none-tip{display:none}
+#openMask .card-stage .art-none.tWrap .tCard{height:80%}
+#openMask .card-stage .art-none .tSheet{border-radius:4px}
+#openMask .card-stage .art-none .tName,#openMask .tenCell .tName{font-family:var(--script);font-size:.82em!important;line-height:1.05!important}
+#openMask .card-stage .card-face .art-none.tWrap,#openMask .tenCell .art-none.tWrap{background:radial-gradient(ellipse at 50% 31%,#08112024,#061221b0 78%),var(--pack) center 27%/cover!important}
+#openMask .card-stage .card-face .tSheet .tName,#openMask .tenCell .tSheet .tName{max-height:100%;overflow:hidden}
+#openMask .card-stage .card-face .tSheet .tSide{font-size:.83em}
+#openMask :is(.card-art,.tpic) .tWrap .tCard{container-type:size;width:100%;max-width:100%;display:flex;justify-content:center;align-items:center}
+#openMask .tpic .tWrap .tCard{height:76%}
+#openMask :is(.card-art,.tpic) .tWrap .tSheet{height:100%;padding:.24em;min-height:0;box-sizing:border-box;overflow:hidden}
+#openMask :is(.card-art,.tpic) .tWrap .tSheet.n2{font-size:32cqh!important}
+#openMask :is(.card-art,.tpic) .tWrap .tSheet.n3{font-size:24cqh!important}
+#openMask :is(.card-art,.tpic) .tWrap .tSheet.n4{font-size:19cqh!important}
+#openMask :is(.card-art,.tpic) .tWrap .tSheet.n5{font-size:16cqh!important}
+#openMask :is(.card-art,.tpic) .tWrap .tSheet.n6{font-size:14cqh!important}
+#openMask .card-stage .card-face .cmeta{overflow:hidden;flex-wrap:nowrap;height:20px}
+#openMask .card-stage .card-face .cmeta .chip{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#openMask .card-stage .card-face .watermark{bottom:7px;padding:0 6px}
+#openMask .opResultTitle{word-break:keep-all;text-wrap:balance;overflow-wrap:anywhere}
+#openMask .opResult:has(.tenGrid:not(:empty)) .opResultTitle{font-size:19px}
+#openMask .tenGrid .tenCell{min-width:0}
+#openMask .tenGrid:has(>:nth-child(4):last-child){grid-template-columns:repeat(2,1fr);max-width:min(76vw,40dvh,370px)}
+#openMask .tenGrid:has(>:nth-child(3):last-child){grid-template-columns:repeat(3,1fr);max-width:min(90vw,74dvh,510px)}
+#openMask .tenGrid:has(>:nth-child(2):last-child){grid-template-columns:repeat(2,1fr);max-width:min(87vw,64dvh,420px)}
+#openMask .tenGrid:has(>:nth-child(11)){max-height:56dvh}
+body[data-act=dang] #openMask .tenGrid:has(>:nth-child(25):last-child){width:min(100%,40dvh);max-height:63dvh}
+#openMask .tenGrid .tenCell .tfoil{opacity:.27}
+#openMask .card-stage .rareChip,#openMask .card-stage .newTag{border-radius:3px;font:600 13px/1.5 var(--read)}
+#openMask .card-stage .foilSkin{opacity:.15}
+#openMask .card-stage .card-back>img{content:var(--pack);width:100%;height:100%;object-fit:cover}
+#openMask .opActions button.btnGold{font-weight:700!important;background:var(--brass)!important;color:#43210b!important}
+@media(max-height:727px){#openMask .card-stage .card-face .cdesc{-webkit-line-clamp:2;font-size:10px}#openMask .card-stage .card-face .cname{font-size:16px}#openMask .card-stage .card-face .chip{font-size:9px}#openMask .card-stage .card-face .card-info{padding:9px 12px}}
+@keyframes takeStage{from{opacity:0;transform:translateY(18%) scale(.76) rotate(-9deg)}}
+#openMask .tenGrid{width:100%;max-width:min(82dvh,720px);gap:clamp(5px,1.1vw,12px);flex:none;margin:0 auto;perspective:1200px;align-content:start}
+#openMask .tenGrid:has(>:nth-child(5):last-child){grid-template-columns:repeat(6,1fr);max-width:min(57dvh,500px)}
+#openMask .tenGrid:has(>:nth-child(5):last-child)>*{grid-column:span 2}
+#openMask .tenGrid:has(>:nth-child(5):last-child)>:nth-child(4){grid-column:2/span 2}
+#openMask .tenCell,#openMask .stagedCell{animation:handOut .32s cubic-bezier(.14,.68,.27,1.04) backwards;outline:1px solid var(--edge,#cbab6f);outline-offset:-1px;border-radius:6px}
+#openMask .tenCell:nth-child(n+13){animation:none!important}
+#openMask .tenCell .tname2{font:600 clamp(10px,2.8vw,14px)/1.45 var(--read);padding:4px 0}
+#openMask .tenCell .trare{font-size:10px}
+#openMask .tenGrid:has(>:nth-child(11)){overflow-y:auto;max-height:54dvh;padding:4px;overscroll-behavior:contain;scrollbar-width:thin}
+#openMask .gridWrap{width:min(100%,700px);height:auto;flex:0 1 auto}
+@keyframes handOut{from{opacity:0;transform:translateY(23px) rotateY(-72deg) scale(.84)}}
+#openMask .opActions{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;max-width:490px;width:100%;margin:22px auto 0}
+#openMask .opActions button,#openMask .stagedDone{width:auto;font:600 15px var(--read);padding:8px;min-height:48px;flex:1 0 auto;letter-spacing:.02em;color:var(--light);border:1px solid #cfaa6c;background:#132b3f;border-radius:5px;box-shadow:inset 0 0 0 3px #0002}
+#openMask .opActions button.btnGold,#openMask .stagedDone{background:var(--brass);color:#452208}
+#openMask .gainMan{color:#ffdc9b;font:15px/1.5 var(--read);margin-top:22px;text-align:center;letter-spacing:1px}
+body[data-act] .tfoil,body[data-act] .rareFx:before,body[data-act] .foilSkin,body[data-act] .card-face.fx-flow:after{animation-iteration-count:1!important;animation-duration:1.25s!important}
+@media(max-height:600px){#openMask .opResultTitle{font-size:16px;margin-bottom:8px}#openMask .opResult{padding-top:30px}#openMask .opActions,#openMask .gainMan{margin-top:12px}#openMask .p-wrap:after{display:none}}
+@media(prefers-reduced-motion:reduce){body[data-act] #openMask *,body[data-act] #openMask *:before{animation-duration:1ms!important;animation-delay:0s!important;transition:none!important}}
