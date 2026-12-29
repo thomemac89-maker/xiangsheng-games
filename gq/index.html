@@ -3515,11 +3515,26 @@ let _persistTimer=null;
 /* v9.26 防吞卡：写档前把磁盘上的旧存档与本标签存档做保守合并。
    多标签同时开时，每个标签都持有一份内存 save，关闭旧标签会用旧快照覆盖新卡；
    这里在写入前把磁盘里"多出来的卡"取并集补回，draws/man 取较大值，避免回档吞卡。 */
+/* 主动扣卡（融铸等）先记一笔"本标签刚扣掉、还没落盘"的账：
+   _guardMerge 合并磁盘旧快照前要先把这笔减掉，否则磁盘里还是扣卡前的旧值，
+   并集取最大会把刚扣掉的材料原样补回来（融铸材料无限、白刷神卡）。 */
+let _gotSpent={};
+function consumeGot(key,n){
+  n=n||1;
+  const have=save.got[key]||0,d=Math.min(have,n);
+  if(d<=0)return 0;
+  if(have-d>0)save.got[key]=have-d;else delete save.got[key];
+  _gotSpent[key]=(_gotSpent[key]||0)+d;
+  return d;
+}
 function _guardMerge(disk){
   if(!disk||typeof disk!=='object')return;
   try{
     const got=disk.got||{};
-    Object.keys(got).forEach(k=>{if((save.got[k]||0)<(got[k]||0))save.got[k]=got[k]});
+    Object.keys(got).forEach(k=>{
+      const want=(got[k]||0)-(_gotSpent[k]||0);
+      if((save.got[k]||0)<want)save.got[k]=want;
+    });
     if(Array.isArray(disk.blacklist))disk.blacklist.forEach(k=>{
       if(save.blkRm&&save.blkRm[k])return;/* 用户主动解除过的，别再补回来 */
       if((save.blacklist||[]).indexOf(k)<0)save.blacklist.push(k)});
@@ -3552,6 +3567,7 @@ function persistNow(){
     try{const disk=JSON.parse(localStorage.getItem(SKEY)||'null');if(disk&&typeof disk==='object')_guardMerge(disk)}catch(e){}
     save._t=Date.now();
     localStorage.setItem(SKEY,JSON.stringify(save));
+    _gotSpent={};   /* 扣后的值已经落盘，挂账清零 */
   }catch(e){}
   scheduleCloudBackup()
 }
@@ -8133,8 +8149,8 @@ function renderSynth(){
 }
 function doSynth(){
   if(!synthReady()){toast('融铸材料不足');return}
-  SYNTH_H.forEach(x=>{const n=(save.got[x.key]||0)-1;if(n>0)save.got[x.key]=n;else delete save.got[x.key]});
-  const g=synthGateAvail()[0];const gn=(save.got[g]||0)-1;if(gn>0)save.got[g]=gn;else delete save.got[g];
+  SYNTH_H.forEach(x=>{consumeGot(x.key,1)});
+  const g=synthGateAvail()[0];consumeGot(g,1);
   const c=SYNTH_CARDS[Math.floor(Math.random()*SYNTH_CARDS.length)];
   save.got[c.key]=(save.got[c.key]||0)+1;
   save.man+=MAN_GAIN.SH;gainExpByRarity('SH',true);
